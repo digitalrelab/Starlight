@@ -2,6 +2,8 @@ import type { HookCallbackMatcher } from "@anthropic-ai/claude-agent-sdk";
 import { Schema } from "effect";
 import { delegationInstructions, MAX_SUBAGENTS } from "#adapters/delegation.ts";
 
+export const SUBAGENT_TASK = "local_agent";
+
 const TYPES = ["Explore", "general-purpose"] as const;
 
 const NESTED = "Subagents can't start other subagents. Do this work yourself.";

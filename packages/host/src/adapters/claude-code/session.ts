@@ -28,7 +28,14 @@ import { Effect, Option } from "effect";
 import { isCoding, startedBy } from "#adapters/agent.ts";
 import { agentEnv } from "#adapters/shell.ts";
 import { makeStop } from "#adapters/stop-process.ts";
-import { actionOf, SEARCH_TOOLS, START_SUBAGENT, WORKSPACE_TOOLS } from "./actions.ts";
+import {
+  actionOf,
+  RUN_COMMAND,
+  runsInBackground,
+  SEARCH_TOOLS,
+  START_SUBAGENT,
+  WORKSPACE_TOOLS,
+} from "./actions.ts";
 import { openCommandPolicy } from "./command-policy.ts";
 import { makePendingEdits } from "./edits.ts";
 import { decide, refuse } from "./hook-decisions.ts";
@@ -36,7 +43,13 @@ import { isEffort } from "./models.ts";
 import { projectInstructionsFor } from "./project-instructions.ts";
 import { ASK_USER, questionHook } from "./questions.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED, turnFailed } from "./result.ts";
-import { briefingHook, refusalOf, SUBAGENT_INSTRUCTIONS, SUBAGENT_LIMITS } from "./subagents.ts";
+import {
+  briefingHook,
+  refusalOf,
+  SUBAGENT_INSTRUCTIONS,
+  SUBAGENT_LIMITS,
+  SUBAGENT_TASK,
+} from "./subagents.ts";
 import { isStarlightTool, makeToolServer } from "./tools.ts";
 
 const ANSWER_TIMEOUT_MS = 2000;
@@ -44,7 +57,15 @@ const ANSWER_TIMEOUT_MS = 2000;
 const COMPACT_COMMAND =
   "/compact Keep the user's requests, rules and decisions, and what's done so far. Leave out large file contents and command output.";
 
-const NO_BACKGROUND_TASKS = { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
+const SESSION_ENV = {
+  CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: undefined,
+  CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1",
+};
+
+const FOREGROUND_COMMANDS = "Leave out run_in_background. Use start_process for work that keeps running.";
+
+const isIdle = (message: SDKMessage) =>
+  message.type === "system" && message.subtype === "session_state_changed" && message.state === "idle";
 
 const answerTo = <Answer>(request: Promise<Answer>) =>
   Promise.race([request, setTimeout(ANSWER_TIMEOUT_MS, undefined)]).catch(() => undefined);
@@ -171,6 +192,7 @@ export const openSession = async (
       const refusal = refusalOf(toolInput, event.agent_id);
       return refusal === undefined ? decide("allow") : refuse(refusal);
     }
+    if (name === RUN_COMMAND && runsInBackground(toolInput)) return refuse(FOREGROUND_COMMANDS);
     if (isStarlightTool(name)) tools.recordCaller(toolUseId, event.agent_id);
     if (isStarlightTool(name) || SEARCH_TOOLS.includes(name)) return decide("allow");
     directories.set(toolUseId, cwd);
@@ -230,7 +252,7 @@ export const openSession = async (
       spawnClaudeCodeProcess: ({ command, args, cwd, env: sessionEnv, signal }) => {
         const spawned = spawn(command, args, {
           cwd,
-          env: { ...sessionEnv, ...NO_BACKGROUND_TASKS, ...SUBAGENT_LIMITS },
+          env: { ...sessionEnv, ...SESSION_ENV, ...SUBAGENT_LIMITS },
           signal,
           stdio: ["pipe", "pipe", "ignore"],
         });
@@ -274,11 +296,32 @@ export const openSession = async (
   let stopped = false;
   let held: Array<AgentMessage> | undefined;
   const unread = new Map<UUID, AgentMessage>();
+  const foreground = new Map<string, string>();
+
+  const trackSubagents = (message: SDKMessage) => {
+    if (message.type !== "system") return;
+    if (message.subtype === "task_started") {
+      const {
+        task_type: type,
+        task_id: taskId,
+        tool_use_id: toolUseId,
+        is_backgrounded: backgrounded,
+      } = message;
+      if (type === SUBAGENT_TASK && toolUseId !== undefined && !backgrounded)
+        foreground.set(taskId, toolUseId);
+    } else if (
+      message.subtype === "task_notification" ||
+      (message.subtype === "task_updated" && message.patch.is_backgrounded)
+    ) {
+      foreground.delete(message.task_id);
+    }
+  };
 
   const next = async () => {
     const { value, done } = await query.next();
     if (done) throw new Error(STOPPED);
     if (value.type === "system" && value.subtype === "init") id = value.session_id;
+    trackSubagents(value);
     return value;
   };
 
@@ -383,6 +426,7 @@ export const openSession = async (
       const request = [...prompt];
       let overflow: SDKResultMessage | undefined;
       let recovered = false;
+      let answered = false;
       send(toMessageContent(prompt), { uuid: turnId as UUID });
       steerable = true;
       for (;;) {
@@ -398,12 +442,14 @@ export const openSession = async (
         } else {
           yield value;
         }
-        if (value.type !== "result" || unread.size > 0) continue;
+        if (value.type === "result") answered = true;
+        if (!answered || !isIdle(value) || unread.size > 0) continue;
         if (!overflow || recovered) {
           steerable = false;
           return;
         }
         recovered = true;
+        answered = false;
         yield* recover(overflow, request);
       }
     },
@@ -416,7 +462,11 @@ export const openSession = async (
       const problem = yield* compact();
       if (problem !== undefined) throw turnFailed(problem);
     },
-    steer: (message: AgentMessage) => {
+    steer: async (message: AgentMessage) => {
+      if (!steerable) return;
+      const running = [...foreground.values()];
+      if (running.length > 0)
+        await answerTo(Promise.all(running.map((toolUseId) => query.backgroundTasks(toolUseId))));
       if (!steerable) return;
       if (held) held.push(message);
       else sendSteer(message);
