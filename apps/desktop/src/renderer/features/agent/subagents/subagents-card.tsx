@@ -43,7 +43,7 @@ const Row = ({ subagent, open, onOpenChange }: RowProps) => {
   const status = useStatusOf()(subagent);
   const look = STATUS_LOOKS[status];
   const title = reveal(subagent.title);
-  const live = status === "running" || status === "waiting" || status === "background";
+  const live = subagent.status === "running";
   const waiting = useHeld(status === "waiting", !live);
   const step = useHeld(useCurrentStep(subagent.steps), !live);
   const detail = waiting ? STATUS_LOOKS.waiting.label : <SubagentActivity step={step} />;
