@@ -14,9 +14,8 @@ import type { Pool } from "./pool.ts";
 import { turnFailureOf } from "./result.ts";
 import type { Session, SessionMessage } from "./session.ts";
 import { actionOf, STEPLESS_TOOLS, webLookupOf } from "./actions.ts";
+import { SUBAGENT_TASK } from "./subagents.ts";
 import { toolNameOf } from "./tools.ts";
-
-const SUBAGENT_TASK = "local_agent";
 
 interface ToolUse {
   readonly id: string;
@@ -183,7 +182,11 @@ export const respond = (pool: Pool) => (input: AgentTurnInput) =>
         const replying = yield* Deferred.make<void>();
         const running = yield* Queue.unbounded<SessionMessage>();
         yield* Deferred.await(replying).pipe(
-          Effect.andThen(Effect.forever(Effect.map(nextSteer, claude.steer))),
+          Effect.andThen(
+            Effect.forever(
+              Effect.flatMap(nextSteer, (message) => Effect.promise(() => claude.steer(message))),
+            ),
+          ),
           Effect.forkScoped,
         );
         return Stream.fromAsyncIterable(

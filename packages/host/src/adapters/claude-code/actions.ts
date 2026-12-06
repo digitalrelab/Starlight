@@ -5,8 +5,9 @@ import { marked } from "#adapters/hunks.ts";
 import { ASK_USER } from "./questions.ts";
 
 export const EDIT_TOOLS = ["Edit", "Write"];
+export const RUN_COMMAND = "Bash";
 export const START_SUBAGENT = "Agent";
-export const WORKSPACE_TOOLS = ["Bash", "Read", ...EDIT_TOOLS, START_SUBAGENT];
+export const WORKSPACE_TOOLS = [RUN_COMMAND, "Read", ...EDIT_TOOLS, START_SUBAGENT];
 const TOOL_SEARCH = "ToolSearch";
 const WEB_SEARCH = "WebSearch";
 export const SEARCH_TOOLS = [TOOL_SEARCH, WEB_SEARCH];
@@ -16,6 +17,7 @@ const decodeCommand = Schema.decodeUnknownOption(Schema.Struct({ command: Schema
 const staysSandboxed = Schema.is(
   Schema.Struct({ dangerouslyDisableSandbox: Schema.optionalKey(Schema.Literal(false)) }),
 );
+export const runsInBackground = Schema.is(Schema.Struct({ run_in_background: Schema.Literal(true) }));
 const decodeSearch = Schema.decodeUnknownOption(Schema.Struct({ query: Schema.String }));
 const decodeFile = Schema.decodeUnknownOption(Schema.Struct({ file_path: Schema.String }));
 const decodeEdit = Schema.decodeUnknownOption(
@@ -41,7 +43,7 @@ export const actionOf = (
   directory: string | undefined,
 ): Option.Option<AgentAction> => {
   switch (name) {
-    case "Bash":
+    case RUN_COMMAND:
       return directory === undefined
         ? Option.none()
         : Option.map(decodeCommand(input), ({ command }) => ({ _tag: "Command", command, directory }));

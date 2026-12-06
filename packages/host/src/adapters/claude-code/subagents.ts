@@ -1,6 +1,8 @@
-import type { HookCallbackMatcher } from "@anthropic-ai/claude-agent-sdk";
+import type { HookCallbackMatcher, Query, SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { Schema } from "effect";
 import { delegationInstructions, MAX_SUBAGENTS } from "#adapters/delegation.ts";
+
+export const SUBAGENT_TASK = "local_agent";
 
 const TYPES = ["Explore", "general-purpose"] as const;
 
@@ -51,3 +53,24 @@ export const briefingHook = (instructions: ReadonlyArray<string>): HookCallbackM
 
 export const refusalOf = (input: unknown, requesterId: string | undefined) =>
   requesterId === undefined ? RULES.find(({ allows }) => !allows(input))?.refusal : NESTED;
+
+export const makeForegroundSubagents = () => {
+  const running = new Map<string, string>();
+  return {
+    track: (message: SDKMessage) => {
+      if (message.type !== "system") return;
+      if (message.subtype === "task_started") {
+        const { task_type, task_id, tool_use_id, is_backgrounded } = message;
+        if (task_type === SUBAGENT_TASK && tool_use_id !== undefined && !is_backgrounded)
+          running.set(task_id, tool_use_id);
+      } else if (
+        message.subtype === "task_notification" ||
+        (message.subtype === "task_updated" && message.patch.is_backgrounded)
+      ) {
+        running.delete(message.task_id);
+      }
+    },
+    moveToBackground: (query: Query) =>
+      Promise.all([...running.values()].map((toolUseId) => query.backgroundTasks(toolUseId))),
+  };
+};
