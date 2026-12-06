@@ -62,7 +62,7 @@ const SESSION_ENV = {
   CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: "1",
 };
 
-const FOREGROUND_COMMANDS = "Leave out run_in_background. Use start_process for work that keeps running.";
+const NO_BACKGROUND_COMMANDS = "Leave out run_in_background. Use start_process for work that keeps running.";
 
 const isIdle = (message: SDKMessage) =>
   message.type === "system" && message.subtype === "session_state_changed" && message.state === "idle";
@@ -192,7 +192,7 @@ export const openSession = async (
       const refusal = refusalOf(toolInput, event.agent_id);
       return refusal === undefined ? decide("allow") : refuse(refusal);
     }
-    if (name === RUN_COMMAND && runsInBackground(toolInput)) return refuse(FOREGROUND_COMMANDS);
+    if (name === RUN_COMMAND && runsInBackground(toolInput)) return refuse(NO_BACKGROUND_COMMANDS);
     if (isStarlightTool(name)) tools.recordCaller(toolUseId, event.agent_id);
     if (isStarlightTool(name) || SEARCH_TOOLS.includes(name)) return decide("allow");
     directories.set(toolUseId, cwd);
@@ -301,14 +301,9 @@ export const openSession = async (
   const trackSubagents = (message: SDKMessage) => {
     if (message.type !== "system") return;
     if (message.subtype === "task_started") {
-      const {
-        task_type: type,
-        task_id: taskId,
-        tool_use_id: toolUseId,
-        is_backgrounded: backgrounded,
-      } = message;
-      if (type === SUBAGENT_TASK && toolUseId !== undefined && !backgrounded)
-        foreground.set(taskId, toolUseId);
+      const { task_type, task_id, tool_use_id, is_backgrounded } = message;
+      if (task_type === SUBAGENT_TASK && tool_use_id !== undefined && !is_backgrounded)
+        foreground.set(task_id, tool_use_id);
     } else if (
       message.subtype === "task_notification" ||
       (message.subtype === "task_updated" && message.patch.is_backgrounded)

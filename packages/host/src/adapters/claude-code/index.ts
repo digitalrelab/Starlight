@@ -57,7 +57,7 @@ const status = readStatus({
 export const makeClaudeCodeDriver = (workingDirectory: string): AgentProviderDriver => {
   const pool = makePool(async (resume, workspace) => {
     const executable = await requireExecutable();
-    if (Option.isSome(workspace)) await requireSupported(executable);
+    await requireSupported(executable);
     return openSession(executable, workingDirectory, resume, workspace);
   });
   const models = makeModels(pool);
