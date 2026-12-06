@@ -1,7 +1,7 @@
 import type { CliId, CliStatus, DeviceCode } from "@starlight/client";
 import { CloudSolidIcon, GitHubIcon } from "@starlight/icons";
-import { Button, StatusPill } from "@starlight/ui";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { ActionProgress, Button, StatusPill } from "@starlight/ui";
+import { type UseMutationOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import {
   ConnectionErrorRow,
@@ -64,12 +64,29 @@ const SignInRow = ({ cli, action, message, onCancel }: SignInRowProps) => {
   );
 };
 
+interface DisconnectButtonProps {
+  readonly name: string;
+  readonly signOut: UseMutationOptions<void>;
+}
+
+const DisconnectButton = ({ name, signOut }: DisconnectButtonProps) => {
+  const { mutate, isPending } = useMutation({ ...signOut, meta: { failure: `Couldn’t disconnect ${name}` } });
+  return isPending ? (
+    <ActionProgress className="shimmer-text">Disconnecting…</ActionProgress>
+  ) : (
+    <Button intent="secondary" onClick={() => mutate()}>
+      Disconnect
+    </Button>
+  );
+};
+
 interface CliRowProps {
   readonly cli: CliId;
   readonly status: CliStatus | undefined;
+  readonly signOut?: UseMutationOptions<void>;
 }
 
-export const CliRow = ({ cli, status }: CliRowProps) => {
+export const CliRow = ({ cli, status, signOut }: CliRowProps) => {
   const { mutations } = useStarlight();
   const { mutate } = useMutation({
     ...mutations.cancelCliSetup(cli),
@@ -111,7 +128,12 @@ export const CliRow = ({ cli, status }: CliRowProps) => {
         <ConnectionRow
           {...connection}
           description={<span className="truncate">{status.account}</span>}
-          action={<StatusPill tone="success">Connected</StatusPill>}
+          action={
+            <div className="flex shrink-0 items-center gap-2">
+              <StatusPill tone="success">Connected</StatusPill>
+              {signOut ? <DisconnectButton name={connection.name} signOut={signOut} /> : null}
+            </div>
+          }
         />
       );
     case "Failed":

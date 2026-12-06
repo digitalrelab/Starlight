@@ -764,6 +764,12 @@ const createMutations = (
 
   cancelCliSetup: (cli: CliId) => mutationOptions({ mutationFn: () => client.clis.cancelSetup(cli) }),
 
+  signOutOfCloudflare: () =>
+    mutationOptions({
+      mutationFn: () => client.cloudflare.signOut(),
+      onSettled: () => queryClient.invalidateQueries(queries.cli("cloudflare")),
+    }),
+
   signInToStarchive: () =>
     mutationOptions({
       mutationKey: ["signInToStarchive"],

@@ -14,7 +14,7 @@ export const Route = createFileRoute("/settings/cloudflare")({
 });
 
 function Cloudflare() {
-  const { queries } = useStarlight();
+  const { queries, mutations } = useStarlight();
   const { data, isFetching, refetch } = useQuery({ ...queries.cli("cloudflare"), throwOnError: true });
 
   return (
@@ -23,7 +23,7 @@ function Cloudflare() {
       titleActions={<RefreshButton refreshing={isFetching} onRefresh={() => void refetch()} />}
     >
       <Item.List>
-        <CliRow cli="cloudflare" status={data} />
+        <CliRow cli="cloudflare" status={data} signOut={mutations.signOutOfCloudflare()} />
       </Item.List>
     </SettingsPage>
   );

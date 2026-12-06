@@ -321,6 +321,9 @@ export const createClient = (ports: PortSources) => {
         host((c) => Stream.runForEach(c.SignInCli({ cli }), (code) => Effect.sync(() => onCode(code)))),
       cancelSetup: (cli: CliId) => host((c) => c.CancelCliSetup({ cli })),
     },
+    cloudflare: {
+      signOut: () => host((c) => c.SignOutOfCloudflare()),
+    },
     starchive: {
       status: () => host((c) => c.GetStarchiveStatus()),
       signIn: () => host((c) => c.SignInToStarchive()),

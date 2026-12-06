@@ -5,6 +5,7 @@ import {
   Chats,
   ChatTitles,
   Clis,
+  CloudflareCli,
   Comparisons,
   CurrentActor,
   DatabaseMeter,
@@ -57,6 +58,7 @@ const HandlersLive = HostRpcs.toLayer(
     const pullRequests = yield* PullRequests;
     const git = yield* Git;
     const clis = yield* Clis;
+    const cloudflare = yield* CloudflareCli;
     const starchive = yield* Starchive;
     const worktrees = yield* Worktrees;
     return HostRpcs.of({
@@ -136,6 +138,7 @@ const HandlersLive = HostRpcs.toLayer(
       InstallCli: ({ cli }) => clis[cli].install,
       SignInCli: ({ cli }) => clis[cli].signIn,
       CancelCliSetup: ({ cli }) => clis[cli].cancelSetup,
+      SignOutOfCloudflare: () => cloudflare.signOut,
       GetStarchiveStatus: () => starchive.status,
       SignInToStarchive: () => starchive.signIn,
       CancelStarchiveSignIn: () => starchive.cancelSignIn,

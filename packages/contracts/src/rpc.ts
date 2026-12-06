@@ -400,6 +400,9 @@ export class HostRpcs extends RpcGroup.make(
   Rpc.make("CancelCliSetup", {
     payload: { cli: CliId },
   }),
+  Rpc.make("SignOutOfCloudflare", {
+    error: SetupFailed,
+  }),
   Rpc.make("GetStarchiveStatus", {
     success: StarchiveStatus,
   }),

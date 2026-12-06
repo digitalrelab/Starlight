@@ -1095,6 +1095,7 @@ export class CloudflareCli extends Context.Service<
       (command: CloudflareCommand) => Effect.Effect<CommandResult, Error>,
       CliStatus
     >;
+    readonly signOut: Effect.Effect<void, SetupFailed>;
   }
 >()("@starlight/core/CloudflareCli") {}
 
