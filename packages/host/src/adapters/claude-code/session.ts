@@ -45,10 +45,10 @@ import { ASK_USER, questionHook } from "./questions.ts";
 import { CAUSE_SEPARATOR, failureOf, hasOverflowed, STOPPED, turnFailed } from "./result.ts";
 import {
   briefingHook,
+  makeForegroundSubagents,
   refusalOf,
   SUBAGENT_INSTRUCTIONS,
   SUBAGENT_LIMITS,
-  SUBAGENT_TASK,
 } from "./subagents.ts";
 import { isStarlightTool, makeToolServer } from "./tools.ts";
 
@@ -296,27 +296,13 @@ export const openSession = async (
   let stopped = false;
   let held: Array<AgentMessage> | undefined;
   const unread = new Map<UUID, AgentMessage>();
-  const foreground = new Map<string, string>();
-
-  const trackSubagents = (message: SDKMessage) => {
-    if (message.type !== "system") return;
-    if (message.subtype === "task_started") {
-      const { task_type, task_id, tool_use_id, is_backgrounded } = message;
-      if (task_type === SUBAGENT_TASK && tool_use_id !== undefined && !is_backgrounded)
-        foreground.set(task_id, tool_use_id);
-    } else if (
-      message.subtype === "task_notification" ||
-      (message.subtype === "task_updated" && message.patch.is_backgrounded)
-    ) {
-      foreground.delete(message.task_id);
-    }
-  };
+  const subagents = makeForegroundSubagents();
 
   const next = async () => {
     const { value, done } = await query.next();
     if (done) throw new Error(STOPPED);
     if (value.type === "system" && value.subtype === "init") id = value.session_id;
-    trackSubagents(value);
+    subagents.track(value);
     return value;
   };
 
@@ -459,9 +445,7 @@ export const openSession = async (
     },
     steer: async (message: AgentMessage) => {
       if (!steerable) return;
-      const running = [...foreground.values()];
-      if (running.length > 0)
-        await answerTo(Promise.all(running.map((toolUseId) => query.backgroundTasks(toolUseId))));
+      await answerTo(subagents.moveToBackground(query));
       if (!steerable) return;
       if (held) held.push(message);
       else sendSteer(message);
