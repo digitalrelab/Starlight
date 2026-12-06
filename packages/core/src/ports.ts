@@ -744,6 +744,7 @@ export type AgentTurnEvent =
       readonly id: SubagentId;
       readonly title: string;
     })
+  | { readonly _tag: "SubagentBackgrounded"; readonly id: SubagentId }
   | {
       readonly _tag: "SubagentFinished";
       readonly id: SubagentId;
