@@ -68,7 +68,6 @@ export type {
   NumberedHunk,
   ProcessPage,
   Project,
-  ProjectCandidate,
   Property,
   PropertyDefinition,
   PropertyGroup,

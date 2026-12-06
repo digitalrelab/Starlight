@@ -303,7 +303,6 @@ export interface FoundPullRequest extends Omit<PullRequest, "notice">, CopyPullR
 export class PullRequestHost extends Context.Service<
   PullRequestHost,
   {
-    readonly repositoryName: (remoteUrl: string) => string | null;
     readonly find: (
       remoteUrl: string,
       branches: ReadonlyArray<string>,

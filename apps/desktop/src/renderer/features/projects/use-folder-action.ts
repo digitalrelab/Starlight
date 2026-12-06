@@ -10,13 +10,23 @@ export const useFolderAction = <T>(
   const { mutations } = useStarlight();
   const meta = { failure };
   const act = useMutation({ ...options, meta });
+  const apply = (folder: EntryRef) => act.mutate(folder, onDone && { onSuccess: onDone });
   const pick = useMutation({
     ...mutations.pickDirectory(),
     meta,
     onSuccess: (root) => {
-      if (root) act.mutate(root, onDone && { onSuccess: onDone });
+      if (root) apply(root);
     },
   });
+  const pending = pick.isPending || act.isPending;
 
-  return { run: () => pick.mutate(), pending: pick.isPending || act.isPending };
+  return {
+    choose: () => {
+      if (!pending) pick.mutate();
+    },
+    apply: (folder: EntryRef) => {
+      if (!pending) apply(folder);
+    },
+    pending,
+  };
 };

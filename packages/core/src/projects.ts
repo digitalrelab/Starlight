@@ -113,9 +113,7 @@ export interface ResolvedEntry {
 export class Projects extends Context.Service<
   Projects,
   {
-    readonly inspectFolder: (
-      folder: EntryRef,
-    ) => Effect.Effect<Pick<ProjectCandidate, "folder" | "project">, ProjectFolderError>;
+    readonly inspectFolder: (folder: EntryRef) => Effect.Effect<ProjectCandidate, ProjectFolderError>;
     readonly create: (project: NewProject) => Effect.Effect<Project, ProjectFolderError, CurrentActor>;
     readonly createCopy: (
       project: Project,
