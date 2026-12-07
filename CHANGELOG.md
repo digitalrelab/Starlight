@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.36.0](https://github.com/digitalrelab/Starlight/compare/v0.35.0...v0.36.0) (2026-12-06)
+
+
+### Features
+
+* **agent:** show when a subagent moves to the background ([#647](https://github.com/digitalrelab/Starlight/issues/647)) ([804d6bb](https://github.com/digitalrelab/Starlight/commit/804d6bbc16cab2da862cb82bacc8c5674a708f3d))
+* **claude-code:** steer the main agent while its subagents run ([#646](https://github.com/digitalrelab/Starlight/issues/646)) ([000df85](https://github.com/digitalrelab/Starlight/commit/000df8542be456561843ef9849e0200b6a41c964))
+* **desktop:** option-click an inspector value to exclude it from the filter ([#639](https://github.com/digitalrelab/Starlight/issues/639)) ([8b55c9f](https://github.com/digitalrelab/Starlight/commit/8b55c9f48b5376856786f4f227668c0bc29bd36b))
+* **desktop:** press up in an empty composer to edit the last queued message ([#641](https://github.com/digitalrelab/Starlight/issues/641)) ([125dcc6](https://github.com/digitalrelab/Starlight/commit/125dcc61b74ce3c6bbbea25badfae5c90626c4a1))
+* **projects:** open folders in one click everywhere ([#644](https://github.com/digitalrelab/Starlight/issues/644)) ([d09c579](https://github.com/digitalrelab/Starlight/commit/d09c5795fd73563fd08d9ee99253a47c5b0f394c))
+* **settings:** disconnect Cloudflare to sign in again ([#645](https://github.com/digitalrelab/Starlight/issues/645)) ([487d7f1](https://github.com/digitalrelab/Starlight/commit/487d7f1ff22141e595ec723f2cb4afa0a6a2d55a))
+* **updates:** name the release in update notes and split fixes from performance ([#638](https://github.com/digitalrelab/Starlight/issues/638)) ([682abd0](https://github.com/digitalrelab/Starlight/commit/682abd0624fc554d5cc72666d5c7c8cd404ce009))
+* **welcome:** suggest folders and open them in one click ([#642](https://github.com/digitalrelab/Starlight/issues/642)) ([a40666f](https://github.com/digitalrelab/Starlight/commit/a40666f9ea2d5032caf632e088bb9cfc705985d6))
+
 ## [0.35.0](https://github.com/digitalrelab/Starlight/compare/v0.34.0...v0.35.0) (2026-12-05)
 
 
