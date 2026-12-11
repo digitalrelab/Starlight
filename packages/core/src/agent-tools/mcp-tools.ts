@@ -5,7 +5,7 @@ import {
   type McpServerId,
   type McpServerStatus,
 } from "@starlight/contracts";
-import { Array as Arr, Effect, Option, Predicate, Schema } from "effect";
+import { Array as Arr, Effect, Fiber, Option, Predicate, Schema } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
 import {
   type AgentContent,
@@ -90,6 +90,8 @@ export const makeMcpTools = Effect.gen(function* () {
       Effect.flatMap((connection) =>
         Effect.map(connection.tools, (tools) => tools.map((each) => toolOf(id, connection, each))),
       ),
+      Effect.forkDetach,
+      Effect.flatMap(Fiber.join),
       Effect.timeout(CONNECT_TIMEOUT),
       Effect.orElseSucceed((): ReadonlyArray<Tool> => []),
     );

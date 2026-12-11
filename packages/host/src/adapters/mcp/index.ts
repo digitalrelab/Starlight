@@ -143,22 +143,22 @@ export const McpServersLive = Layer.effect(McpServers)(
       if (cached) return cached;
       const listed = listTools(client);
       toolLists.set(client, listed);
-      listed.catch(() => toolLists.delete(client));
+      listed.catch(() => {
+        if (toolLists.get(client) === listed) toolLists.delete(client);
+      });
       return listed;
     };
 
     const connectionOf = (id: McpServerId, client: Client): McpConnection => {
-      const endedIfSignedOut = (error: Error) =>
-        isSignInNeeded(error) ? Effect.andThen(disconnect(id), Effect.fail(ENDED)) : Effect.fail(error);
+      const ended = Effect.andThen(disconnect(id), Effect.fail(ENDED));
       return {
         tools: attempt(() => toolsOf(client)).pipe(
-          Effect.catch(endedIfSignedOut),
           Effect.catch((error) =>
-            error instanceof Error
-              ? Effect.logWarning("Couldn't list the MCP server's tools", error).pipe(
+            isSignInNeeded(error)
+              ? ended
+              : Effect.logWarning("Couldn't list the MCP server's tools", error).pipe(
                   Effect.andThen(Effect.fail(UNREACHABLE)),
-                )
-              : Effect.fail(error),
+                ),
           ),
         ),
         call: (name, input) =>
@@ -168,7 +168,10 @@ export const McpServersLive = Layer.effect(McpServers)(
               timeout: CALL_TIMEOUT,
               resetTimeoutOnProgress: true,
             }),
-          ).pipe(Effect.map(resultOf), Effect.catch(endedIfSignedOut)),
+          ).pipe(
+            Effect.map(resultOf),
+            Effect.catch((error) => (isSignInNeeded(error) ? ended : Effect.fail(error))),
+          ),
       };
     };
 
