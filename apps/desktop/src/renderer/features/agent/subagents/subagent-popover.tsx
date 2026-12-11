@@ -1,4 +1,4 @@
-import { PopoverContent, type PopoverContentProps, ScrollArea } from "@starlight/ui";
+import { cn, PopoverContent, type PopoverContentProps, popupHeightCap, ScrollArea } from "@starlight/ui";
 import { use } from "react";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { ChatSubagents } from "./chat-subagents.ts";
@@ -19,7 +19,7 @@ export const SubagentPopover = ({ subagent, side }: Props) => {
       align="start"
       boundary={viewport}
       aria-label={title}
-      className="max-h-[min(28rem,var(--available-height))] w-[min(24rem,var(--available-width))] p-0"
+      className={cn(popupHeightCap, "w-[min(24rem,var(--available-width))] p-0")}
     >
       <ScrollArea contentClassName="flex flex-col gap-2 p-3">
         <div className="flex items-baseline gap-2">
