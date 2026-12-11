@@ -68,7 +68,9 @@ export const ChatViewer = ({ chat, messages, draft, item, onShow, onClose }: Pro
       ? {
           title: CHAT_IMAGE,
           actions: <ExportImageButton size="md" chatId={chatId} projectId={projectId} file={item.image} />,
-          children: <ChatImageStage key={item.image} chatId={chatId} imageId={item.image} />,
+          children: (
+            <ChatImageStage key={item.image} chatId={chatId} projectId={projectId} imageId={item.image} />
+          ),
         }
       : fileView;
 

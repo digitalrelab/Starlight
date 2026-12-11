@@ -6,6 +6,7 @@ import { ExportImageButton } from "#renderer/features/export/export-actions.tsx"
 import { reveal } from "#renderer/lib/reveal.ts";
 import { DOT_TILE } from "./bouncing-dots.tsx";
 import { IMAGE_UNAVAILABLE, type RenderImage, useChatImage } from "./chat-image.ts";
+import { chatImageProps } from "./chat-image-target.ts";
 import { LoadingPlaceholder } from "./loading-placeholder.tsx";
 
 const SQUARE = { width: 1, height: 1 };
@@ -25,6 +26,7 @@ const GeneratedImage = ({ chatId, projectId, state, onOpen }: Props) => {
   return (
     <div className="flex flex-col gap-2">
       <button
+        {...(imageId && chatImageProps({ chatId, projectId, file: imageId }))}
         type="button"
         aria-label={state._tag === "Generating" ? "Generating image" : "Open image"}
         disabled={!url}

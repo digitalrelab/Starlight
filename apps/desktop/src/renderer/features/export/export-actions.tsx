@@ -1,7 +1,6 @@
 import {
   type Entry,
   type EntryRef,
-  type FileId,
   entryTargetOf,
   type FileSource,
   fileKindOf,
@@ -15,7 +14,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
 import { fetchFile, fetchPicture } from "#renderer/features/files/fetch-file.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { chatPageFormats, documentFormats, imageFormats, projectPageFormats } from "./export-formats.ts";
+import {
+  type ChatImage,
+  chatPageFormats,
+  documentFormats,
+  imageFormats,
+  projectPageFormats,
+} from "./export-formats.ts";
 import { type ExportRequest, exportRequest } from "./export-request.ts";
 import { markdownDocument, type ReadImage } from "./markdown-document.tsx";
 
@@ -37,11 +42,7 @@ const ExportButton = ({ request, ...props }: ButtonProps) => (
   />
 );
 
-interface ChatFileProps extends Pick<IconButtonProps, "size"> {
-  readonly chatId: string;
-  readonly projectId: string;
-  readonly file: FileId;
-}
+interface ChatFileProps extends ChatImage, Pick<IconButtonProps, "size"> {}
 
 interface PageProps extends ChatFileProps {
   readonly title: string;
@@ -67,11 +68,21 @@ export const ExportPageButton = ({ chatId, projectId, file, title, ...props }: P
   );
 };
 
+const imageRequest = ({ chatId, projectId, file }: ChatImage): ExportRequest => ({
+  projectId,
+  name: IMAGE_NAME,
+  directory: null,
+  formats: imageFormats({ chatId, file }),
+});
+
 export const ExportImageButton = ({ chatId, projectId, file, ...props }: ChatFileProps) => (
-  <ExportButton
-    {...props}
-    request={{ projectId, name: IMAGE_NAME, directory: null, formats: imageFormats({ chatId, file }) }}
-  />
+  <ExportButton {...props} request={imageRequest({ chatId, projectId, file })} />
+);
+
+export const ExportImageItem = (image: ChatImage) => (
+  <Menu.Item icon={ExportIcon} onClick={() => exportRequest.set(imageRequest(image))}>
+    {LABEL}
+  </Menu.Item>
 );
 
 interface EntryProps {

@@ -11,7 +11,7 @@ import {
 import { HistoryControls } from "#renderer/features/history/history-controls.tsx";
 import { PageHeaderHost } from "#renderer/features/shell/page-header.tsx";
 import { SidebarSlot } from "#renderer/features/shell/sidebar.tsx";
-import { LinkMenu } from "./link-menu.tsx";
+import { TargetMenu } from "./target-menu.tsx";
 import { useSidebarWidth } from "./sidebar-width.ts";
 
 export const AppShell = ({ children }: { readonly children: ReactNode }) => {
@@ -51,7 +51,7 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
       >
         <PageHeaderHost leading={<HistoryControls />}>
           <SidebarSlot.Target value={sidebar}>
-            <LinkMenu>{children}</LinkMenu>
+            <TargetMenu>{children}</TargetMenu>
           </SidebarSlot.Target>
         </PageHeaderHost>
       </Card>
