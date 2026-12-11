@@ -7,7 +7,7 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { formatItems } from "#renderer/lib/format.ts";
 import { byFolder } from "#renderer/features/files/by-folder.ts";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
-import { toastUnmoved } from "#renderer/features/files/toast-unmoved.ts";
+import { toastFailedItems } from "#renderer/features/files/toast-failed-items.ts";
 
 interface Props {
   readonly projectId: string;
@@ -24,7 +24,8 @@ export const TrashDialog = ({ projectId, trailOf, entries, onClose, finalFocus }
   );
   const trash = useMutation({
     ...mutations.trashEntries(projectId),
-    onSuccess: ({ failed }) => toastUnmoved(failed, (items) => `Couldn’t move ${items} to the Trash`),
+    onSuccess: ({ failed }) =>
+      toastFailedItems(failed, (items) => `Couldn’t move ${items} to the Trash`, "moved"),
     meta: { failure: "Couldn’t move to the Trash" },
   });
   const [only] = entries;

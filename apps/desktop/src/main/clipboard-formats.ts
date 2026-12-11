@@ -1,8 +1,16 @@
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { PageFormat } from "@starlight/contracts";
 import { clipboard, ClipboardItem } from "electron";
 
 type Paths = readonly [string, ...Array<string>];
+
+type OsFormat = `electron application/osclipboard;format="${string}"`;
+
+interface FileList {
+  readonly type: OsFormat;
+  readonly write: (paths: Paths) => Record<string, string>;
+  readonly read: (text: string) => ReadonlyArray<string>;
+}
 
 const PDF_MIME_TYPE = "application/pdf";
 
@@ -13,26 +21,51 @@ const PDF_FORMATS: Partial<Record<NodeJS.Platform, ReadonlyArray<string>>> = {
 
 const XML_ESCAPES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
 
-const osFormat = (format: string) => `electron application/osclipboard;format="${format}"`;
-
-const escapeXml = (text: string) => text.replace(/[&<>]/g, (char) => XML_ESCAPES[char] ?? char);
+const XML_UNESCAPES = Object.fromEntries(
+  Object.entries(XML_ESCAPES).map(([char, escaped]) => [escaped, char]),
+);
 
 const PLIST_HEADER =
   '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">';
 
-const pathList = (paths: Paths) =>
+const PLIST_STRING = /<string>([^<]*)<\/string>/g;
+
+const osFormat = (format: string): OsFormat => `electron application/osclipboard;format="${format}"`;
+
+const escapeXml = (text: string) => text.replace(/[&<>]/g, (char) => XML_ESCAPES[char] ?? char);
+
+const unescapeXml = (text: string) =>
+  text.replace(/&(?:amp|lt|gt);/g, (escaped) => XML_UNESCAPES[escaped] ?? escaped);
+
+const plistOf = (paths: Paths) =>
   `${PLIST_HEADER}<plist version="1.0"><array>${paths.map((path) => `<string>${escapeXml(path)}</string>`).join("")}</array></plist>`;
 
-const FILE_FORMATS: Partial<Record<NodeJS.Platform, (paths: Paths) => Record<string, string>>> = {
-  darwin: (paths) => ({
-    [osFormat("NSFilenamesPboardType")]: pathList(paths),
-    [osFormat("public.file-url")]: pathToFileURL(paths[0]).href,
-  }),
+const PATH_LIST_TYPE = osFormat("NSFilenamesPboardType");
+
+const URI_LIST_TYPE = osFormat("text/uri-list");
+
+const FILE_LISTS: Partial<Record<NodeJS.Platform, FileList>> = {
+  darwin: {
+    type: PATH_LIST_TYPE,
+    write: (paths) => ({
+      [PATH_LIST_TYPE]: plistOf(paths),
+      [osFormat("public.file-url")]: pathToFileURL(paths[0]).href,
+    }),
+    read: (text) => Array.from(text.matchAll(PLIST_STRING), ([, path = ""]) => unescapeXml(path)),
+  },
 };
 
-const uriList = (paths: Paths) => ({
-  [osFormat("text/uri-list")]: paths.map((path) => pathToFileURL(path).href).join("\r\n"),
-});
+const URI_LIST: FileList = {
+  type: URI_LIST_TYPE,
+  write: (paths) => ({ [URI_LIST_TYPE]: paths.map((path) => pathToFileURL(path).href).join("\r\n") }),
+  read: (text) =>
+    text
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("file:"))
+      .map((line) => fileURLToPath(line)),
+};
+
+const FILE_LIST = FILE_LISTS[process.platform] ?? URI_LIST;
 
 const CLIPBOARD_TYPES: Record<PageFormat, ReadonlyArray<string>> = {
   png: ["image/png"],
@@ -47,4 +80,13 @@ export const writeClipboard = (format: PageFormat, content: Uint8Array<ArrayBuff
 };
 
 export const writeClipboardFiles = (paths: Paths) =>
-  clipboard.write([new ClipboardItem((FILE_FORMATS[process.platform] ?? uriList)(paths))]);
+  clipboard.write([new ClipboardItem(FILE_LIST.write(paths))]);
+
+export const readClipboardFiles = async () => {
+  const [item] = await clipboard.read();
+  const text = await item?.getType(FILE_LIST.type).then(
+    (blob) => blob.text(),
+    () => "",
+  );
+  return text ? FILE_LIST.read(text) : [];
+};

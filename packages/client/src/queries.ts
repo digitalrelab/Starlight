@@ -160,6 +160,14 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
   suggestedFolders: () =>
     queryOptions({ queryKey: ["suggestedFolders"], queryFn: () => client.shell.suggestFolders() }),
 
+  clipboardEntries: () =>
+    queryOptions({
+      queryKey: ["clipboardEntries"],
+      queryFn: () => client.shell.readClipboardEntries(),
+      staleTime: 0,
+      gcTime: 0,
+    }),
+
   notesFolder: (projectId: string) =>
     queryOptions({
       queryKey: ["notesFolder", projectId],
@@ -994,6 +1002,16 @@ const createMutations = (
       onSettled: (_outcome, _error, { directory, into }) => {
         void refreshListings(queryClient, queries, projectId, [into, directory]);
       },
+    }),
+
+  pasteEntries: (projectId: string) =>
+    mutationOptions({
+      mutationFn: async (directory: EntryRef) => {
+        const entries = await client.shell.readClipboardEntries();
+        return entries.length === 0 ? null : client.entries.paste(projectId, directory, entries);
+      },
+      onSettled: (_outcome, _error, directory) =>
+        refreshListings(queryClient, queries, projectId, [directory]),
     }),
 
   trashEntries: (projectId: string) =>

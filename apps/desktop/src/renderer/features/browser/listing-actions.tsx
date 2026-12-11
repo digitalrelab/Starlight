@@ -1,5 +1,5 @@
 import type { Entry, EntryRef } from "@starlight/client";
-import { ContextMenu, Menu } from "@starlight/ui";
+import { ContextMenu, isEditable, Menu } from "@starlight/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { EntryMenuItems } from "#renderer/features/entry-actions/entry-menu-items.tsx";
 import { SystemMenuItems } from "#renderer/features/entry-actions/system-menu-items.tsx";
@@ -12,6 +12,7 @@ import { prepareBlueprints } from "./naming/blueprints.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
 import { startRenaming } from "./naming/session.ts";
 import { selectedEntries, selectionId } from "./selection.ts";
+import { PasteMenuItem, usePasteEntries } from "./paste-entries.tsx";
 
 interface Props {
   readonly projectId: string;
@@ -38,6 +39,7 @@ export const ListingActions = ({
   const [target, setTarget] = useState<Entry | null>(null);
   const [trashing, setTrashing] = useState<ReadonlyArray<Entry>>([]);
   const listing = useRef<HTMLDivElement>(null);
+  const paste = usePasteEntries(projectId);
 
   const folder = target && trailOf(target).at(-1);
 
@@ -66,6 +68,11 @@ export const ListingActions = ({
             event.preventDefault();
             confirmTrash();
           }}
+          onPaste={(event) => {
+            if (!directory || isEditable(event.target)) return;
+            event.preventDefault();
+            paste(directory);
+          }}
         >
           {children}
         </ContextMenu.Trigger>
@@ -88,6 +95,7 @@ export const ListingActions = ({
               {directory ? (
                 <>
                   <Menu.Separator />
+                  <PasteMenuItem directory={directory} paste={paste} />
                   <SystemMenuItems target={{ ref: directory, kind: "directory", relativePath: null }} />
                 </>
               ) : null}

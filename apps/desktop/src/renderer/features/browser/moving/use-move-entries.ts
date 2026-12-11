@@ -2,7 +2,7 @@ import type { Crumb, MoveRequest } from "@starlight/client";
 import { addToast, toastFailure } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { toastUnmoved } from "#renderer/features/files/toast-unmoved.ts";
+import { toastFailedItems } from "#renderer/features/files/toast-failed-items.ts";
 import { formatItems } from "#renderer/lib/format.ts";
 import { batchesOutside, type Carried, countOf } from "./transfer.ts";
 
@@ -13,7 +13,7 @@ export const useMoveEntries = (projectId: string) => {
   const send = (request: MoveRequest): Promise<MoveRequest> =>
     mutateAsync(request).then(
       ({ moved, failed }) => {
-        toastUnmoved(failed, (items) => `Couldn’t move ${items}`);
+        toastFailedItems(failed, (items) => `Couldn’t move ${items}`, "moved");
         return { ...request, entries: moved };
       },
       (error: Error) => {

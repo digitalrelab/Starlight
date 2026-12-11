@@ -17,6 +17,7 @@ import {
   type MoveOutcome,
   type NamingError,
   NotAFile,
+  type PasteOutcome,
   type ProjectId,
   type ProjectNotFound,
   type SourceKey,
@@ -89,6 +90,11 @@ export class Entries extends Context.Service<
       file: EntryRef,
       report: (copied: number) => void,
     ) => Effect.Effect<EntryRef, ImportError, CurrentActor>;
+    readonly paste: (
+      projectId: ProjectId,
+      directory: EntryRef,
+      entries: ReadonlyArray<EntryRef>,
+    ) => Effect.Effect<PasteOutcome, DirectoryError, CurrentActor>;
     readonly rename: (
       projectId: ProjectId,
       entry: EntryRef,
@@ -132,16 +138,16 @@ export class Entries extends Context.Service<
 
       const copyInto = Effect.fnUntraced(function* (
         destination: LocatedDirectory,
-        file: EntryRef,
+        from: EntryRef,
+        entry: SourceEntry,
+        action: string,
         report: (copied: number) => void,
       ) {
-        const entry = yield* destination.driver.stat(file.id);
-        if (entry.kind !== "file") return yield* new NotAFile({ entry: file });
         const ref = yield* addCopy(destination, entry, report);
         yield* audit.record({
           actor: yield* CurrentActor,
-          action: "ImportFile",
-          target: JSON.stringify({ from: file, to: ref }),
+          action,
+          target: JSON.stringify({ from, to: ref }),
         });
         return ref;
       });
@@ -155,7 +161,13 @@ export class Entries extends Context.Service<
         ) =>
           projects.locateFile(projectId, file).pipe(
             Effect.map(({ ref }) => ref),
-            Effect.catchTag("OutsideProject", () => copyInto(destination, file, report)),
+            Effect.catchTag("OutsideProject", () =>
+              Effect.gen(function* () {
+                const entry = yield* destination.driver.stat(file.id);
+                if (entry.kind !== "file") return yield* new NotAFile({ entry: file });
+                return yield* copyInto(destination, file, entry, "ImportFile", report);
+              }),
+            ),
           ),
       );
 
@@ -256,6 +268,16 @@ export class Entries extends Context.Service<
               yield* Queue.end(events);
             }),
           ),
+
+        paste: Effect.fn("Entries.paste")(function* (projectId, requested, entries) {
+          const destination = yield* projects.locateDirectory(projectId, requested);
+          const [, failed] = yield* Effect.partition(entries, (from) =>
+            destination.driver
+              .stat(from.id)
+              .pipe(Effect.flatMap((entry) => copyInto(destination, from, entry, "PasteEntry", () => {}))),
+          );
+          return { failed };
+        }),
 
         rename: Effect.fn("Entries.rename")(function* (projectId, requested, sourceKey, name) {
           if (!isValidEntryName(name)) return yield* new InvalidName({ name });
