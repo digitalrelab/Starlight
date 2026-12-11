@@ -3,12 +3,14 @@ import {
   type EditedFile,
   entryKey,
   entryName,
+  entryReference,
   fileKindOf,
   sumLineTotals,
 } from "@starlight/client";
 import { cn, ListTooltip, PanelCard, rowStyle } from "@starlight/ui";
 import { LineCounts } from "#renderer/features/diffs/line-counts.tsx";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
+import { linkedReferenceProps } from "#renderer/features/references/linked-references.ts";
 import type { ChatEditsItem } from "#renderer/features/navigation/opened-item.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { editedFilesIn } from "./edited-files-in.ts";
@@ -23,6 +25,7 @@ const FileRow = ({ file, onOpen }: FileRowProps) => {
   const name = entryName(file.ref);
   return (
     <button
+      {...linkedReferenceProps(entryReference(file.ref))}
       type="button"
       data-tooltip={file.path}
       className={cn(
