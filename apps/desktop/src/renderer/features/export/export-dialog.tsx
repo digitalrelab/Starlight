@@ -21,11 +21,13 @@ import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { useCopyChatImage, useReadChatImage } from "./chat-image-files.ts";
+import { convertImage } from "#renderer/lib/convert-image.ts";
 import type { ExportFormat } from "./export-formats.ts";
 import { closeExport, type ExportRequest, exportRequest } from "./export-request.ts";
 
-type LocalFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
+type ImageFormat = Extract<ExportFormat, { readonly _tag: "Image" }>;
+
+type TextFormat = Extract<ExportFormat, { readonly _tag: "ChatHtml" | "Markup" }>;
 
 const HTML = "text/html";
 
@@ -45,8 +47,6 @@ const Form = ({ request, project, submitRef }: FormProps) => {
   const formatId = useId();
   const toastSaved = useToastSaved();
   const readChatFile = useReadChatFile();
-  const readChatImage = useReadChatImage();
-  const copyChatImage = useCopyChatImage();
   const [first] = request.formats;
   const [extension, setExtension] = useState(first.extension);
   const [name, setName] = useState(request.name);
@@ -60,7 +60,11 @@ const Form = ({ request, project, submitRef }: FormProps) => {
   const fileName = `${stem}.${format.extension}`;
   const nameOf = (ref: EntryRef) => folderNameOf(project, { ref, name: entryName(ref) });
 
-  const writeClipboard = async (format: LocalFormat) => {
+  const readImage = async ({ chatFile, type }: ImageFormat) => {
+    const image = await readChatFile(chatFile.chatId, chatFile.file);
+    return image.type === type ? image : convertImage(image, { type });
+  };
+  const writeText = async (format: TextFormat) => {
     switch (format._tag) {
       case "ChatHtml":
         return navigator.clipboard.writeText(
@@ -68,8 +72,6 @@ const Form = ({ request, project, submitRef }: FormProps) => {
         );
       case "Markup":
         return navigator.clipboard.writeText(format.html);
-      case "Image":
-        return copyChatImage(format.chatFile);
     }
   };
 
@@ -95,9 +97,10 @@ const Form = ({ request, project, submitRef }: FormProps) => {
     ...exported,
   });
   const copyRendered = useMutation({ ...mutations.copyPage(), ...copied });
-  const copyLocal = useMutation({ mutationFn: writeClipboard, ...copied });
+  const copyImage = useMutation({ ...mutations.copyChatImage(), ...copied });
+  const copyText = useMutation({ mutationFn: writeText, ...copied });
   const exporting = exportRendered.isPending || exportSource.isPending || exportContent.isPending;
-  const copying = copyRendered.isPending || copyLocal.isPending;
+  const copying = copyRendered.isPending || copyImage.isPending || copyText.isPending;
   const valid = stem !== "" && isValidEntryName(fileName);
 
   const save = () => {
@@ -109,11 +112,20 @@ const Form = ({ request, project, submitRef }: FormProps) => {
       case "Markup":
         return exportContent.mutate(async () => new Blob([format.html], { type: HTML }));
       case "Image":
-        return exportContent.mutate(() => readChatImage(format.chatFile, format.type));
+        return exportContent.mutate(() => readImage(format));
     }
   };
-  const copy = () =>
-    format._tag === "Rendered" ? copyRendered.mutate(format.page) : copyLocal.mutate(format);
+  const copy = () => {
+    switch (format._tag) {
+      case "Rendered":
+        return copyRendered.mutate(format.page);
+      case "Image":
+        return copyImage.mutate(format.chatFile);
+      case "ChatHtml":
+      case "Markup":
+        return copyText.mutate(format);
+    }
+  };
 
   return (
     <>

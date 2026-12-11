@@ -60,6 +60,7 @@ export class ChatFiles extends Context.Service<
     readonly remove: (chatId: ChatId, files: ReadonlyArray<FileId>) => Effect.Effect<void>;
     readonly open: (chatId: ChatId, file: FileId) => Effect.Effect<OpenedChatFile, ChatFileError>;
     readonly source: (chatId: ChatId, file: FileId) => Effect.Effect<FileSource, ChatFileError>;
+    readonly locate: (chatId: ChatId, file: FileId) => Effect.Effect<EntryRef, ChatFileError>;
     readonly saveAll: (
       chatId: ChatId,
       files: ReadonlyArray<NamedChatFile>,
@@ -149,6 +150,9 @@ export class ChatFiles extends Context.Service<
             version: versionOf(entry),
             dimensions: Option.getOrNull(yield* driver.extractors.dimensions.extract(entry)),
           };
+        }),
+        locate: Effect.fn("ChatFiles.locate")(function* (chatId, file) {
+          return (yield* locate(chatId, file)).ref;
         }),
         saveAll: Effect.fn("ChatFiles.saveAll")(function* (chatId, files, destination) {
           const loaded = yield* Effect.forEach(files, (file) => load(chatId, file));
