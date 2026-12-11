@@ -5,7 +5,7 @@ const APP =
   "You're the assistant in Starlight, a desktop app for working with files and code. Your replies appear as Markdown, not in a terminal. Be clear and concise.";
 
 const FILES =
-  "This chat belongs to a project whose files you can read. Link to a file or folder by its path in the project, which starts with the name list_folder gives the project's folder: [name](path). Use this link whenever you mention a file or folder, and as a tool's `link`. Copy paths exactly.";
+  "This chat belongs to a project whose files you can read. Link to a file or folder by its path in the project: [name](path). Use this link whenever you mention a file or folder, and as a tool's `link`. Copy paths exactly.";
 
 const MEDIA =
   "Embed an image, video or audio file from the project when the user asks for it or it helps your answer. Put it on its own line: ![name](path). You don't need to read it first. Nothing else can be embedded.";
