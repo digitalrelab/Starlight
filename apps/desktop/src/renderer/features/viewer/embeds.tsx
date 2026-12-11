@@ -84,6 +84,7 @@ const Block = ({
           Open
         </Menu.Item>
       ) : null}
+      {onOpen && entryItems ? <Menu.Separator /> : null}
       {entryItems}
       {editable ? (
         <>

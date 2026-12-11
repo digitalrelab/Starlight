@@ -1,5 +1,5 @@
 import { type Entry, entryName, mediaKindOf } from "@starlight/client";
-import { CopyIcon, ExternalLinkIcon } from "@starlight/icons";
+import { ClipboardIcon, CopyIcon, ExternalLinkIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { copied, copyText } from "#renderer/lib/clipboard.ts";
@@ -32,8 +32,8 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     ...mutations.copyImage(),
     ...copied("Couldn’t copy the image"),
   });
-  const entryLabel = target.kind === "directory" ? "Folder" : "File";
-  const copyEntries = useCopyEntries(`Couldn’t copy the ${entryLabel.toLowerCase()}`);
+  const copyEntries = useCopyEntries(`Couldn’t copy the ${target.kind === "directory" ? "folder" : "file"}`);
+  const isImage = target.kind === "file" && mediaKindOf(entryName(target.ref)) === "image";
   const readAll = () => {
     const targets = readTargets?.() ?? [];
     return targets.length > 0 ? targets : [target];
@@ -44,24 +44,20 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
   };
   return (
     <>
-      {target.kind === "file" ? (
-        <Menu.Item icon={ExternalLinkIcon} onClick={() => open(target.ref)}>
-          Open in Default App
-        </Menu.Item>
-      ) : null}
-      <ShowInFileManagerItem onClick={() => show(target.ref)} />
+      <Menu.Item icon={CopyIcon} onClick={() => copyEntries(readAll())}>
+        Copy
+      </Menu.Item>
       <Menu.Submenu>
-        <Menu.SubmenuTrigger icon={CopyIcon}>Copy</Menu.SubmenuTrigger>
+        <Menu.SubmenuTrigger icon={ClipboardIcon}>Copy As</Menu.SubmenuTrigger>
         <Menu.Popup>
-          <Menu.Item icon={undefined} onClick={() => copyEntries(readAll())}>
-            {entryLabel}
-          </Menu.Item>
-          {target.kind === "file" && mediaKindOf(entryName(target.ref)) === "image" ? (
-            <Menu.Item icon={undefined} onClick={() => copyImage(target.ref)}>
-              Image
-            </Menu.Item>
+          {isImage ? (
+            <>
+              <Menu.Item icon={undefined} onClick={() => copyImage(target.ref)}>
+                Image
+              </Menu.Item>
+              <Menu.Separator />
+            </>
           ) : null}
-          <Menu.Separator />
           <Menu.Item icon={undefined} onClick={() => copyEach("name", ({ ref }) => entryName(ref))}>
             Name
           </Menu.Item>
@@ -75,6 +71,13 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
           )}
         </Menu.Popup>
       </Menu.Submenu>
+      <Menu.Separator />
+      {target.kind === "file" ? (
+        <Menu.Item icon={ExternalLinkIcon} onClick={() => open(target.ref)}>
+          Open in Default App
+        </Menu.Item>
+      ) : null}
+      <ShowInFileManagerItem onClick={() => show(target.ref)} />
     </>
   );
 };
