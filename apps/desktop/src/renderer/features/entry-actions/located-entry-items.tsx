@@ -1,7 +1,7 @@
 import type { Crumb, Entry, EntryRef, LocatedEntry } from "@starlight/client";
-import { Menu } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { usePathIn } from "#renderer/features/navigation/folder-names.ts";
+import { MissingItem } from "#renderer/features/references/missing-item.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { SystemMenuItems } from "./system-menu-items.tsx";
 
@@ -30,12 +30,6 @@ export const LocatedEntryItems = ({ located: { entry, location, trail } }: Props
 export const LinkedEntryItems = ({ entry }: { readonly entry: EntryRef }) => {
   const { queries } = useStarlight();
   const { data: located, isError } = useQuery(queries.locatedEntry(entry));
-  if (isError) {
-    return (
-      <Menu.Item icon={undefined} disabled>
-        Can’t find this file
-      </Menu.Item>
-    );
-  }
+  if (isError) return <MissingItem />;
   return located ? <LocatedEntryItems located={located} /> : null;
 };

@@ -7,6 +7,7 @@ import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
 import { LinkedEntryItems } from "#renderer/features/entry-actions/located-entry-items.tsx";
 import type { ChatImage } from "#renderer/features/export/export-formats.ts";
 import { linkedReferenceAt } from "#renderer/features/references/linked-references.ts";
+import { MissingItem } from "#renderer/features/references/missing-item.tsx";
 import { useChatReference } from "#renderer/features/references/use-reference.ts";
 
 type Target =
@@ -21,8 +22,9 @@ const targetAt = (eventTarget: EventTarget): Target | null => {
 };
 
 const LinkedChatItems = ({ id }: { readonly id: string }) => {
-  const { chat } = useChatReference(id);
-  return chat ? <ChatMenuItems chat={chat} /> : null;
+  const { chat, unresolved } = useChatReference(id);
+  if (chat) return <ChatMenuItems chat={chat} />;
+  return unresolved ? <MissingItem /> : null;
 };
 
 const TargetItems = ({ target }: { readonly target: Target }) => {
