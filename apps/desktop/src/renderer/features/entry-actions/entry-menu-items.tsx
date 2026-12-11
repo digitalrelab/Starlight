@@ -18,7 +18,7 @@ interface Props {
   readonly onTrash: () => void;
 }
 
-const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
+export const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 
 const exportDirectoryOf = (entry: Entry, trailOf: TrailOf) =>
   canExport(entry) ? trailOf(entry).at(-1)?.ref : undefined;

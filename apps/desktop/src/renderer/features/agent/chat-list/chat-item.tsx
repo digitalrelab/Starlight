@@ -10,6 +10,7 @@ import { ChatNameField } from "#renderer/features/agent/chat-name-field.tsx";
 import { activeStatus, needsAttention } from "#renderer/features/agent/chat-status.ts";
 import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
+import { OpenMenuItems } from "#renderer/features/navigation/open-menu-items.tsx";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
 import { headName } from "#renderer/features/repositories/head.ts";
 import { ChatCard } from "./chat-card.tsx";
@@ -59,11 +60,16 @@ export const ChatItem = ({ chat, age, idleIcon, detailed = false, rowSelection }
     );
   }
 
-  const items = <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} />;
+  const link = chatLink(chat);
+  const items = (
+    <OpenMenuItems open={link}>
+      <ChatMenuItems chat={chat} onRename={() => setRenaming(true)} />
+    </OpenMenuItems>
+  );
 
   return (
     <NavItem
-      render={<Link ref={row} {...chatLink(chat)} />}
+      render={<Link ref={row} {...link} />}
       menu={{ label: "Chat actions", items: rowSelection?.menuFor(items) ?? items }}
       selected={rowSelection?.selected}
       onClick={rowSelection?.onClick}

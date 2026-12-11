@@ -1,5 +1,5 @@
 import { type EntryTarget, entryTargetOf, type LinkBase, type LinkedEntry } from "@starlight/client";
-import { ExternalLinkIcon, PencilSquareIcon, TrashIcon } from "@starlight/icons";
+import { PencilSquareIcon, TrashIcon } from "@starlight/icons";
 import { EMBED_CONTROLS, embedBlocks, type EmbedLink, isOnEmbedControls } from "@starlight/markdown/editor";
 import { ActionsMenu, cn, ContextMenu, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -79,12 +79,6 @@ const Block = ({
   };
   const items = (
     <>
-      {onOpen ? (
-        <Menu.Item icon={ExternalLinkIcon} onClick={onOpen}>
-          Open
-        </Menu.Item>
-      ) : null}
-      {onOpen && entryItems ? <Menu.Separator /> : null}
       {entryItems}
       {editable ? (
         <>

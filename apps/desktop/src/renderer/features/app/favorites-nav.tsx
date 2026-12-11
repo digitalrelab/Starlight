@@ -5,7 +5,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { ChatItem } from "#renderer/features/agent/chat-list/chat-item.tsx";
 import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
-import { locationLink } from "#renderer/features/navigation/entry-links.ts";
+import { locationLink, revealLink } from "#renderer/features/navigation/entry-links.ts";
+import { OpenMenuItems } from "#renderer/features/navigation/open-menu-items.tsx";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { AskAgentMenuItem } from "#renderer/features/entry-actions/ask-agent.tsx";
 import { SystemMenuItems } from "#renderer/features/entry-actions/system-menu-items.tsx";
@@ -24,6 +25,7 @@ interface EntryItemProps {
 
 const EntryItem = ({ project, favorite, current }: EntryItemProps) => {
   const { ref, location, relativePath, missing } = favorite;
+  const link = locationLink(favorite, location);
   const destination = missing
     ? {
         "aria-disabled": true,
@@ -31,26 +33,28 @@ const EntryItem = ({ project, favorite, current }: EntryItemProps) => {
         "data-tooltip": MISSING,
         className: "opacity-50",
       }
-    : { render: <NavLink {...locationLink(favorite, location)} current={current} /> };
+    : { render: <NavLink {...link} current={current} /> };
+  const favoriteItem = <FavoriteMenuItem projectId={project.id} target={entryReference(ref)} />;
   return (
     <NavItem
       icon={<KindIcon kind={itemKindOf(favorite)} />}
       menu={{
         label: "Favorite actions",
-        items: (
-          <>
-            <FavoriteMenuItem projectId={project.id} target={entryReference(ref)} />
-            {missing ? null : (
-              <>
-                <AskAgentMenuItem
-                  projectId={project.id}
-                  readMentions={() => [entryMention(favorite, relativePath)]}
-                />
-                <Menu.Separator />
-                <SystemMenuItems target={favorite} />
-              </>
-            )}
-          </>
+        items: missing ? (
+          favoriteItem
+        ) : (
+          <OpenMenuItems
+            open={link}
+            folder={favorite.kind === "file" ? revealLink(ref, location) : undefined}
+          >
+            {favoriteItem}
+            <AskAgentMenuItem
+              projectId={project.id}
+              readMentions={() => [entryMention(favorite, relativePath)]}
+            />
+            <Menu.Separator />
+            <SystemMenuItems target={favorite} />
+          </OpenMenuItems>
         ),
       }}
       {...destination}

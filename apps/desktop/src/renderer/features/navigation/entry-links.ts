@@ -1,4 +1,4 @@
-import type { Entry, EntryLocation, EntryRef, LocatedEntry } from "@starlight/client";
+import type { Entry, EntryRef, LocatedEntry } from "@starlight/client";
 import { linkOptions } from "@tanstack/react-router";
 import { toDirectorySearch } from "./directory-search.ts";
 import { openedLink } from "./opened-item.ts";
@@ -16,7 +16,7 @@ export const revealLink = (file: EntryRef, { project, directory }: Place) => ({
   state: { revealed: file },
 });
 
-export const locationLink = ({ ref, kind }: Pick<Entry, "ref" | "kind">, location: EntryLocation) => {
+export const locationLink = ({ ref, kind }: Pick<Entry, "ref" | "kind">, location: Place) => {
   switch (kind) {
     case "file":
       return openedLink({ _tag: "File", ref });
