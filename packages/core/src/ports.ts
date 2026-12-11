@@ -1132,14 +1132,15 @@ export interface McpTool {
   readonly name: string;
   readonly description: string;
   readonly parameters: JsonSchema.JsonSchema;
+  readonly readOnly: boolean;
 }
 
 export interface McpConnection {
-  readonly tools: Effect.Effect<ReadonlyArray<McpTool>, Error>;
+  readonly tools: Effect.Effect<ReadonlyArray<McpTool>, McpServerStatus>;
   readonly call: (
     name: string,
     input: Readonly<Record<string, unknown>>,
-  ) => Effect.Effect<McpToolResult, Error>;
+  ) => Effect.Effect<McpToolResult, McpServerStatus | Error>;
 }
 
 export class McpServers extends Context.Service<

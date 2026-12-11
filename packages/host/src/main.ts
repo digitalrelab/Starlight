@@ -131,9 +131,9 @@ const HostLive = CoreLive.pipe(
     ),
   ),
   Layer.provideMerge(ClisLive),
+  Layer.provideMerge(McpServersLive.pipe(Layer.provide(DesktopClientLive))),
   Layer.merge(GitLive),
   Layer.merge(StarchiveLive(starchiveEnvironment).pipe(Layer.provide(DesktopClientLive))),
-  Layer.merge(McpServersLive.pipe(Layer.provide(DesktopClientLive))),
   Layer.merge(DatabaseMeterLive),
 );
 

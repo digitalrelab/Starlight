@@ -23,6 +23,8 @@ export const toolNameOf = (qualified: string) =>
 
 type Callers = ReadonlyMap<string, string>;
 
+const namesOf = ({ tools }: AgentToolkit) => tools.map(({ name }) => name).join("\n");
+
 const stepOf = (callers: Callers, meta: Readonly<Record<string, unknown>> = {}): StartedStep | null => {
   const id = meta[TOOL_USE_ID_KEY];
   return typeof id === "string" ? { id, ...startedBy(callers.get(id)) } : null;
@@ -39,7 +41,10 @@ const toCallToolResult = ({ content, failed }: AgentToolResult): CallToolResult 
 
 const createServer = (initial: AgentToolkit, callers: Callers) => {
   let toolkit = initial;
-  const instance = new McpServer({ name: SERVER, version: "1" }, { capabilities: { tools: {} } });
+  const instance = new McpServer(
+    { name: SERVER, version: "1" },
+    { capabilities: { tools: { listChanged: true } } },
+  );
   instance.server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: toolkit.tools.map(({ name, description, parameters, onDemand }) => ({
       name,
@@ -55,8 +60,10 @@ const createServer = (initial: AgentToolkit, callers: Callers) => {
   );
   return {
     config: { type: "sdk", name: SERVER, instance } satisfies McpSdkServerConfigWithInstance,
-    use: (next: AgentToolkit) => {
+    use: async (next: AgentToolkit) => {
+      const changed = namesOf(next) !== namesOf(toolkit);
       toolkit = next;
+      if (changed) await instance.server.sendToolListChanged();
     },
   };
 };

@@ -38,8 +38,9 @@ export const resultOf = (raw: unknown): McpToolResult => {
   return { content: [...content.map(contentOf), ...structured], failed: isError === true };
 };
 
-export const toolOf = ({ name, title, description, inputSchema }: Tool): McpTool => ({
+export const toolOf = ({ name, title, description, inputSchema, annotations }: Tool): McpTool => ({
   name,
   description: description ?? title ?? "",
   parameters: inputSchema,
+  readOnly: annotations?.readOnlyHint === true,
 });

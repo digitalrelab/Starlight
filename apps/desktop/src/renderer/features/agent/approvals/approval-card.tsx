@@ -1,6 +1,7 @@
 import type { Approval } from "@starlight/client";
 import { CommandCard } from "./command-card.tsx";
 import { EditCard } from "./edit-card.tsx";
+import { McpToolCard } from "./mcp-tool-card.tsx";
 import { ReadCard } from "./read-card.tsx";
 import { SecretCard } from "./secret-card.tsx";
 
@@ -20,6 +21,8 @@ export const ApprovalCard = ({ chatId, approval, others }: Props) => {
       return <ReadCard {...props} id={id} action={action} />;
     case "Edit":
       return <EditCard {...props} id={id} action={action} automatic={automatic} />;
+    case "McpToolCall":
+      return <McpToolCard {...props} id={id} action={action} />;
     case "SecretCommand":
       return <SecretCard {...props} id={id} action={action} remembered={rememberedSecrets} />;
   }

@@ -92,6 +92,8 @@ export const defineTool = <A>(
   };
 };
 
+export type Tool = ReturnType<typeof defineTool>;
+
 export const unnamedStep = (name: string, action: AgentActionKind = "Read"): AgentStep => ({
   _tag: "Tool",
   title: phrase("Use", `\`${name}\``),

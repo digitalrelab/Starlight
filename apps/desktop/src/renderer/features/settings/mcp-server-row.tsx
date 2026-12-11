@@ -1,5 +1,6 @@
 import type { McpServerId, McpServerStatus } from "@starlight/client";
 import { useMutation } from "@tanstack/react-query";
+import { MCP_SERVER_LOOKS } from "#renderer/features/mcp/mcp-server-looks.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import {
   ConnectedActions,
@@ -8,11 +9,6 @@ import {
   ConnectionRowSkeleton,
   ConnectionSetupRow,
 } from "./connection-row.tsx";
-import { RunwayIcon } from "./runway-icon.ts";
-
-const connections = {
-  runway: { icon: RunwayIcon, tile: "bg-neutral text-default", name: "Runway" },
-} satisfies Record<McpServerId, unknown>;
 
 interface ConnectRowProps {
   readonly server: McpServerId;
@@ -28,7 +24,7 @@ const ConnectRow = ({ server, action, message }: ConnectRowProps) => {
   });
   return (
     <ConnectionSetupRow
-      {...connections[server]}
+      {...MCP_SERVER_LOOKS[server]}
       setup={mutations.signInToMcpServer(server)}
       action={action}
       description={message}
@@ -46,7 +42,7 @@ interface McpServerRowProps {
 
 export const McpServerRow = ({ server, status }: McpServerRowProps) => {
   const { mutations } = useStarlight();
-  const connection = connections[server];
+  const connection = MCP_SERVER_LOOKS[server];
   switch (status?._tag) {
     case undefined:
       return <ConnectionRowSkeleton {...connection} />;

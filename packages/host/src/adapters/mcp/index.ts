@@ -1,9 +1,9 @@
 import { auth, UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import type { Tool } from "@modelcontextprotocol/sdk/types.js";
+import { type Tool, ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { McpServerId, McpServerStatus } from "@starlight/contracts";
-import { type McpConnection, McpServers } from "@starlight/core";
+import { type McpConnection, McpServers, type McpTool } from "@starlight/core";
 import { Duration, Effect, Layer, Option, Record, Semaphore } from "effect";
 import { Desktop } from "#adapters/desktop.ts";
 import { attempt } from "#adapters/error.ts";
@@ -45,6 +45,7 @@ export const McpServersLive = Layer.effect(McpServers)(
     const exclusively = <A, E>(task: Effect.Effect<A, E>) => Effect.uninterruptible(lock.withPermit(task));
     const logins = new Map<McpServerId, Option.Option<Login>>();
     const clients = new Map<McpServerId, Client>();
+    const toolLists = new WeakMap<Client, Promise<ReadonlyArray<McpTool>>>();
 
     const load = (id: McpServerId) =>
       Effect.suspend(() => {
@@ -97,8 +98,9 @@ export const McpServersLive = Layer.effect(McpServers)(
       });
 
     const open = (id: McpServerId, login: Login) =>
-      attempt(async () => {
+      attempt(async (signal) => {
         const client = new Client(CLIENT);
+        signal.addEventListener("abort", () => void client.close(), { once: true });
         let closed = false;
         client.onclose = () => {
           closed = true;
@@ -107,6 +109,9 @@ export const McpServersLive = Layer.effect(McpServers)(
         const { provider } = makeProvider(login, {
           authorize: () => Promise.reject(new SignInNeeded()),
           save: (next) => (closed ? Promise.resolve() : Effect.runPromise(keep(id, next))),
+        });
+        client.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+          toolLists.delete(client);
         });
         await client.connect(new StreamableHTTPClientTransport(SERVER_URLS[id], { authProvider: provider }));
         return client;
@@ -133,21 +138,40 @@ export const McpServersLive = Layer.effect(McpServers)(
         }),
       );
 
+    const toolsOf = (client: Client) => {
+      const cached = toolLists.get(client);
+      if (cached) return cached;
+      const listed = listTools(client);
+      toolLists.set(client, listed);
+      listed.catch(() => {
+        if (toolLists.get(client) === listed) toolLists.delete(client);
+      });
+      return listed;
+    };
+
     const connectionOf = (id: McpServerId, client: Client): McpConnection => {
-      const disconnectIfEnded = <A>(task: Effect.Effect<A, Error>) =>
-        Effect.tapError(task, (error) => (isSignInNeeded(error) ? disconnect(id) : Effect.void));
+      const ended = Effect.andThen(disconnect(id), Effect.fail(ENDED));
       return {
-        tools: disconnectIfEnded(attempt(() => listTools(client))),
+        tools: attempt(() => toolsOf(client)).pipe(
+          Effect.catch((error) =>
+            isSignInNeeded(error)
+              ? ended
+              : Effect.logWarning("Couldn't list the MCP server's tools", error).pipe(
+                  Effect.andThen(Effect.fail(UNREACHABLE)),
+                ),
+          ),
+        ),
         call: (name, input) =>
-          disconnectIfEnded(
-            attempt((signal) =>
-              client.callTool({ name, arguments: input }, undefined, {
-                signal,
-                timeout: CALL_TIMEOUT,
-                resetTimeoutOnProgress: true,
-              }),
-            ),
-          ).pipe(Effect.map(resultOf)),
+          attempt((signal) =>
+            client.callTool({ name, arguments: input }, undefined, {
+              signal,
+              timeout: CALL_TIMEOUT,
+              resetTimeoutOnProgress: true,
+            }),
+          ).pipe(
+            Effect.map(resultOf),
+            Effect.catch((error) => (isSignInNeeded(error) ? ended : Effect.fail(error))),
+          ),
       };
     };
 
