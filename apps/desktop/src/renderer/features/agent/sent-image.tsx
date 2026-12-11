@@ -108,7 +108,7 @@ const SentImageChip = ({ chatId, projectId, image, label, onOpen }: SentChipProp
     <ImageChip
       label={label}
       url={unavailable ? undefined : url}
-      target={unavailable ? undefined : chatImageProps({ chatId, projectId, file: image.file })}
+      menuTarget={unavailable ? undefined : chatImageProps({ chatId, projectId, file: image.file })}
       onClick={() => onOpen(image.file)}
     />
   );

@@ -13,10 +13,10 @@ type Target =
   | { readonly _tag: "Reference"; readonly reference: Reference }
   | { readonly _tag: "ChatImage"; readonly image: ChatImage };
 
-const targetAt = (element: EventTarget): Target | null => {
-  const image = chatImageAt(element);
+const targetAt = (eventTarget: EventTarget): Target | null => {
+  const image = chatImageAt(eventTarget);
   if (image) return { _tag: "ChatImage", image };
-  const reference = linkedReferenceAt(element);
+  const reference = linkedReferenceAt(eventTarget);
   return reference && { _tag: "Reference", reference };
 };
 

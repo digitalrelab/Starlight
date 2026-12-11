@@ -30,16 +30,16 @@ export interface ChipProps {
   readonly label: ReactNode;
   readonly link?: LinkOptions | undefined;
   readonly unresolved?: string | undefined;
-  readonly target?: Readonly<Record<`data-${string}`, string>> | undefined;
+  readonly menuTarget?: Readonly<Record<`data-${string}`, string>> | undefined;
   readonly onClick?: ((event: MouseEvent) => void) | undefined;
 }
 
-export const Chip = ({ icon, label, link, unresolved, target, onClick }: ChipProps) => {
+export const Chip = ({ icon, label, link, unresolved, menuTarget, onClick }: ChipProps) => {
   const list = use(ChipListContext);
   const style = list ? LOOKS.row : LOOKS.chip;
   const hint = unresolved === label ? undefined : unresolved;
   const props = {
-    ...target,
+    ...menuTarget,
     "aria-description": hint,
     className: cn(style.base, unresolved ? style.unresolved : style.resolved),
     children: (

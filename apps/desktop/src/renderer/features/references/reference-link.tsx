@@ -25,7 +25,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
       label={label}
       link={link}
       unresolved={unresolved}
-      target={located ? linkedReferenceProps(entryReference(entry)) : undefined}
+      menuTarget={located ? linkedReferenceProps(entryReference(entry)) : undefined}
     />
   );
 };
@@ -57,7 +57,7 @@ const ChatChip = ({ id, label }: { readonly id: string; readonly label: ReactNod
       label={label}
       link={link}
       unresolved={unresolved}
-      target={chat && linkedReferenceProps(chatReference(id))}
+      menuTarget={chat && linkedReferenceProps(chatReference(id))}
     />
   );
 };

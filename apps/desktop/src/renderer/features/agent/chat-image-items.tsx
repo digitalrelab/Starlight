@@ -7,10 +7,8 @@ import type { ChatImage } from "#renderer/features/export/export-formats.ts";
 import { copied } from "#renderer/lib/clipboard.ts";
 
 export const ChatImageItems = ({ image }: { readonly image: ChatImage }) => {
-  const { mutate: copy } = useMutation({
-    mutationFn: useCopyChatImage(),
-    ...copied("Couldn’t copy the image"),
-  });
+  const copyImage = useCopyChatImage();
+  const { mutate: copy } = useMutation({ mutationFn: copyImage, ...copied("Couldn’t copy the image") });
   return (
     <>
       <Menu.Item icon={CopyIcon} onClick={() => copy(image)}>
