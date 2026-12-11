@@ -34,7 +34,7 @@ interface EntryScope {
 
 interface EntryGroups {
   readonly groups: ReadonlyArray<CommandGroup>;
-  readonly settled: boolean;
+  readonly answered: boolean;
 }
 
 export const useEntryGroups = (text: string, { preferred, within }: EntryScope): EntryGroups => {
@@ -64,10 +64,8 @@ export const useEntryGroups = (text: string, { preferred, within }: EntryScope):
       preferred,
     ),
   );
-  if (!searching) return { groups: [], settled: false };
-  const settled = [folderSearch, fileSearch].every(
-    ({ isSuccess, isPlaceholderData }) => isSuccess && !isPlaceholderData,
-  );
+  if (!searching) return { groups: [], answered: false };
+  const answered = [folderSearch, fileSearch].every(({ isSuccess }) => isSuccess);
   const folders = folderSearch.data ?? [];
   const files = fileSearch.data ?? [];
   const detailOf = disambiguate([...folders, ...files, ...colored]);
@@ -88,7 +86,7 @@ export const useEntryGroups = (text: string, { preferred, within }: EntryScope):
     };
   };
   return {
-    settled,
+    answered,
     groups: [
       { label: color?.name ?? "", items: colored.map(itemOf) },
       { label: "Folders", items: folders.map(itemOf) },
