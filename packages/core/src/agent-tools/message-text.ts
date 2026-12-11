@@ -52,6 +52,7 @@ export const messageText = (parts: ReadonlyArray<MessagePart>) => {
         case "Page":
           return part.state._tag === "Ready" ? [`[Page: ${part.title} (ID: ${part.id})]`] : [];
         case "ProcessEnded":
+        case "GenerationEnded":
         case "PullRequestMerged":
           return [updateText(part)];
         case "Compaction":
