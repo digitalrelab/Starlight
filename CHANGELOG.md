@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.40.0](https://github.com/digitalrelab/Starlight/compare/v0.39.0...v0.40.0) (2026-12-11)
+
+
+### Features
+
+* **files:** Copy puts a single image's pixels on the clipboard ([#680](https://github.com/digitalrelab/Starlight/issues/680)) ([4ed543c](https://github.com/digitalrelab/Starlight/commit/4ed543ce3931740e6bdd4f5b95b638261bacc641))
+* **menus:** Open and Go to Folder first in every item menu ([#683](https://github.com/digitalrelab/Starlight/issues/683)) ([8a23d5d](https://github.com/digitalrelab/Starlight/commit/8a23d5de0b377261ab959f0dd3a3d83afed76418))
+
+
+### Reverts
+
+* **files:** Copy copies the file again, matching ⌘C ([#682](https://github.com/digitalrelab/Starlight/issues/682)) ([d2da515](https://github.com/digitalrelab/Starlight/commit/d2da515f31267e2f78aecfe421e5b6ef2a154460))
+
 ## [0.39.0](https://github.com/digitalrelab/Starlight/compare/v0.38.0...v0.39.0) (2026-12-11)
 
 
