@@ -53,9 +53,10 @@ const listTools = async (client: Client) => {
 export const McpServersLive = Layer.effect(McpServers)(
   Effect.gen(function* () {
     const desktop = yield* Desktop;
-    const lock = yield* Semaphore.make(1);
+    const locks = yield* Effect.all(Record.map(SERVERS, () => Semaphore.make(1)));
     const signIns = yield* Effect.all(Record.map(SERVERS, () => makeSignIns));
-    const exclusively = <A, E>(task: Effect.Effect<A, E>) => Effect.uninterruptible(lock.withPermit(task));
+    const exclusively = <A, E>(id: McpServerId, task: Effect.Effect<A, E>) =>
+      Effect.uninterruptible(locks[id].withPermit(task));
     const logins = new Map<McpServerId, Option.Option<Login>>();
     const clients = new Map<McpServerId, Client>();
     const toolLists = new WeakMap<Client, Promise<ReadonlyArray<McpTool>>>();
@@ -131,7 +132,7 @@ export const McpServersLive = Layer.effect(McpServers)(
       });
 
     const connectClient = (id: McpServerId) =>
-      lock.withPermit(
+      locks[id].withPermit(
         Effect.gen(function* () {
           const cached = clients.get(id);
           if (cached) return cached;
@@ -252,13 +253,13 @@ export const McpServersLive = Layer.effect(McpServers)(
       signIn: (id) =>
         signIns[id].run(
           authorize(id).pipe(
-            Effect.flatMap((login) => exclusively(replace(id, Option.some(login)))),
+            Effect.flatMap((login) => exclusively(id, replace(id, Option.some(login)))),
             Effect.flatMap(revoke(id)),
           ),
         ),
       cancelSignIn: (id) => signIns[id].cancel,
       signOut: (id) =>
-        exclusively(replace(id, Option.none())).pipe(
+        exclusively(id, replace(id, Option.none())).pipe(
           Effect.flatMap(revoke(id)),
           Effect.catchTag("DesktopFailed", failWith("Couldn’t access your saved login. Try again.")),
         ),
