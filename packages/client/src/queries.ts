@@ -75,9 +75,12 @@ export interface MoveRequest extends EntryBatch {
 
 export type FilterRequest = Omit<FilterQuery, "cursor" | "limit">;
 
-export interface ChatFileSave {
+export interface StoredChatFile {
   readonly chatId: string;
   readonly file: FileId;
+}
+
+export interface ChatFileSave extends StoredChatFile {
   readonly name: string;
   readonly directory: EntryRef;
 }
@@ -826,6 +829,12 @@ const createMutations = (
     }),
 
   stopReply: () => mutationOptions({ mutationFn: (chatId: string) => client.chats.stop(chatId) }),
+
+  copyChatImage: () =>
+    mutationOptions({
+      mutationFn: async ({ chatId, file }: StoredChatFile) =>
+        client.shell.copyImage(await client.chats.locateFile(chatId, file)),
+    }),
 
   saveChatFile: () =>
     mutationOptions({
