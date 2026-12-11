@@ -1,9 +1,9 @@
 import type { Reference } from "@starlight/client";
 import { ChatImageItems } from "#renderer/features/agent/chat-image-items.tsx";
-import { chatImage } from "#renderer/features/agent/chat-image-target.ts";
+import { chatImageTarget } from "#renderer/features/agent/chat-image-target.ts";
 import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
 import { LinkedEntryItems } from "#renderer/features/entry-actions/located-entry-items.tsx";
-import { linkedReference } from "#renderer/features/references/linked-references.ts";
+import { linkedReferenceTarget } from "#renderer/features/references/linked-references.ts";
 import { MissingItem } from "#renderer/features/references/missing-item.tsx";
 import { useChatReference } from "#renderer/features/references/use-reference.ts";
 import { menuTargetItems } from "#renderer/lib/target-menu.tsx";
@@ -22,6 +22,6 @@ const LinkedReferenceItems = ({ reference }: { readonly reference: Reference }) 
   );
 
 export const MENU_TARGETS = [
-  menuTargetItems(linkedReference, (reference) => <LinkedReferenceItems reference={reference} />),
-  menuTargetItems(chatImage, (image) => <ChatImageItems image={image} />),
+  menuTargetItems(linkedReferenceTarget, (reference) => <LinkedReferenceItems reference={reference} />),
+  menuTargetItems(chatImageTarget, (image) => <ChatImageItems image={image} />),
 ];

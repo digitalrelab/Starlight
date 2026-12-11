@@ -2,7 +2,7 @@ import { isFileId } from "@starlight/client";
 import type { ChatImage } from "#renderer/features/export/export-formats.ts";
 import { type MenuTarget, menuTargetProps } from "#renderer/lib/target-menu.tsx";
 
-export const chatImage: MenuTarget<ChatImage> = {
+export const chatImageTarget: MenuTarget<ChatImage> = {
   kind: "chat-image",
   encode: ({ chatId, projectId, file }) => new URLSearchParams({ chatId, projectId, file }).toString(),
   decode: (text) => {
@@ -14,4 +14,4 @@ export const chatImage: MenuTarget<ChatImage> = {
   },
 };
 
-export const chatImageProps = (image: ChatImage) => menuTargetProps(chatImage, image);
+export const chatImageProps = (image: ChatImage) => menuTargetProps(chatImageTarget, image);
