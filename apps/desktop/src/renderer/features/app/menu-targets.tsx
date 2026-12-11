@@ -6,7 +6,7 @@ import { LinkedEntryItems } from "#renderer/features/entry-actions/located-entry
 import { linkedReference } from "#renderer/features/references/linked-references.ts";
 import { MissingItem } from "#renderer/features/references/missing-item.tsx";
 import { useChatReference } from "#renderer/features/references/use-reference.ts";
-import { targetItems } from "#renderer/lib/target-menu.tsx";
+import { menuTargetItems } from "#renderer/lib/target-menu.tsx";
 
 const LinkedChatItems = ({ id }: { readonly id: string }) => {
   const { chat, unresolved } = useChatReference(id);
@@ -22,6 +22,6 @@ const LinkedReferenceItems = ({ reference }: { readonly reference: Reference }) 
   );
 
 export const MENU_TARGETS = [
-  targetItems(linkedReference, (reference) => <LinkedReferenceItems reference={reference} />),
-  targetItems(chatImage, (image) => <ChatImageItems image={image} />),
+  menuTargetItems(linkedReference, (reference) => <LinkedReferenceItems reference={reference} />),
+  menuTargetItems(chatImage, (image) => <ChatImageItems image={image} />),
 ];

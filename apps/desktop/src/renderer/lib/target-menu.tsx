@@ -18,15 +18,15 @@ export const menuTargetProps = <Value,>(
   value: Value,
 ): MenuTargetProps => ({ [KIND]: kind, [VALUE]: encode(value) });
 
-export interface TargetItems {
+export interface MenuTargetItems {
   readonly kind: string;
   readonly itemsFor: (text: string) => ReactNode;
 }
 
-export const targetItems = <Value,>(
+export const menuTargetItems = <Value,>(
   { kind, decode }: MenuTarget<Value>,
   render: (value: Value) => ReactNode,
-): TargetItems => ({
+): MenuTargetItems => ({
   kind,
   itemsFor: (text) => {
     const value = decode(text);
@@ -34,7 +34,7 @@ export const targetItems = <Value,>(
   },
 });
 
-const itemsAt = (eventTarget: EventTarget, targets: ReadonlyArray<TargetItems>) => {
+const itemsAt = (eventTarget: EventTarget, targets: ReadonlyArray<MenuTargetItems>) => {
   const element = eventTarget instanceof Element ? eventTarget.closest(`[${KIND}]`) : null;
   const kind = element?.getAttribute(KIND);
   const items = targets.find((target) => target.kind === kind)?.itemsFor(element?.getAttribute(VALUE) ?? "");
@@ -42,7 +42,7 @@ const itemsAt = (eventTarget: EventTarget, targets: ReadonlyArray<TargetItems>) 
 };
 
 interface Props {
-  readonly targets: ReadonlyArray<TargetItems>;
+  readonly targets: ReadonlyArray<MenuTargetItems>;
   readonly children: ReactNode;
 }
 
