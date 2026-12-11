@@ -39,10 +39,7 @@ export const MoveOutcome = Schema.Struct({
 });
 export type MoveOutcome = typeof MoveOutcome.Type;
 
-export const PasteOutcome = Schema.Struct({
-  pasted: Schema.Array(EntryRef),
-  failed: Schema.Array(SourceError),
-});
+export const PasteOutcome = Schema.Struct({ failed: Schema.Array(SourceError) });
 export type PasteOutcome = typeof PasteOutcome.Type;
 
 export const TrashOutcome = Schema.Struct({

@@ -37,6 +37,9 @@ const escapeXml = (text: string) => text.replace(/[&<>]/g, (char) => XML_ESCAPES
 const unescapeXml = (text: string) =>
   text.replace(/&(?:amp|lt|gt);/g, (escaped) => XML_UNESCAPES[escaped] ?? escaped);
 
+const plistOf = (paths: Paths) =>
+  `${PLIST_HEADER}<plist version="1.0"><array>${paths.map((path) => `<string>${escapeXml(path)}</string>`).join("")}</array></plist>`;
+
 const PATH_LIST_TYPE = osFormat("NSFilenamesPboardType");
 
 const URI_LIST_TYPE = osFormat("text/uri-list");
@@ -45,7 +48,7 @@ const FILE_LISTS: Partial<Record<NodeJS.Platform, FileList>> = {
   darwin: {
     type: PATH_LIST_TYPE,
     write: (paths) => ({
-      [PATH_LIST_TYPE]: `${PLIST_HEADER}<plist version="1.0"><array>${paths.map((path) => `<string>${escapeXml(path)}</string>`).join("")}</array></plist>`,
+      [PATH_LIST_TYPE]: plistOf(paths),
       [osFormat("public.file-url")]: pathToFileURL(paths[0]).href,
     }),
     read: (text) => Array.from(text.matchAll(PLIST_STRING), ([, path = ""]) => unescapeXml(path)),

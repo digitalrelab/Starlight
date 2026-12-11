@@ -271,12 +271,12 @@ export class Entries extends Context.Service<
 
         paste: Effect.fn("Entries.paste")(function* (projectId, requested, entries) {
           const destination = yield* projects.locateDirectory(projectId, requested);
-          const [pasted, failed] = yield* Effect.partition(entries, (from) =>
+          const [, failed] = yield* Effect.partition(entries, (from) =>
             destination.driver
               .stat(from.id)
               .pipe(Effect.flatMap((entry) => copyInto(destination, from, entry, "PasteEntry", () => {}))),
           );
-          return { pasted, failed };
+          return { failed };
         }),
 
         rename: Effect.fn("Entries.rename")(function* (projectId, requested, sourceKey, name) {
