@@ -48,6 +48,7 @@ import {
   copyIdOf,
   type ModelChoice,
   ModelUnavailable,
+  type GenerationEnded,
   type ProcessEnded,
   type ProcessOutput,
   type ProjectId,
@@ -60,7 +61,6 @@ import {
   type StepTitle,
   type StoredImage,
   type UpdatePart,
-  type GenerationEnded,
 } from "@starlight/contracts";
 import {
   Array as Arr,
@@ -117,12 +117,12 @@ import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
 import { CopyHeads } from "./copy-heads.ts";
 import { CONTINUE, INTERRUPTED, unansweredPrompts } from "./continuation.ts";
+import { type EndedGeneration, Generations } from "./generations.ts";
 import { handoffOf } from "./handoff.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { limitLength } from "./limit-length.ts";
 import { planRewind } from "./plan-rewind.ts";
-import { type EndedGeneration, Generations } from "./generations.ts";
 import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { makeRewoundPeriods } from "./rewound-periods.ts";

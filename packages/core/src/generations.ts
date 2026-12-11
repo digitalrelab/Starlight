@@ -46,8 +46,7 @@ export class Generations extends Context.Service<
       const endings = yield* Queue.unbounded<EndedGeneration>();
 
       const keep = (chatId: ChatId, { server, task, kind }: StoredGeneration) =>
-        servers.connect(server).pipe(
-          Effect.flatMap((connection) => connection.follow({ task, kind })),
+        servers.follow(server, { task, kind }).pipe(
           Effect.flatMap(({ type, content }) => {
             const file = FileId.generate();
             return Effect.as(files.add(chatId, [{ id: file, type, content }]), {

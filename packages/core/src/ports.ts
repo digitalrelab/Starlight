@@ -1172,7 +1172,6 @@ export interface McpConnection {
     name: string,
     input: Readonly<Record<string, unknown>>,
   ) => Effect.Effect<McpToolResult, McpServerStatus | Error>;
-  readonly follow: (job: McpJob) => Effect.Effect<McpMedia, McpServerStatus | Error>;
 }
 
 export class McpServers extends Context.Service<
@@ -1183,6 +1182,7 @@ export class McpServers extends Context.Service<
     readonly cancelSignIn: (id: McpServerId) => Effect.Effect<void>;
     readonly signOut: (id: McpServerId) => Effect.Effect<void, SetupFailed>;
     readonly connect: (id: McpServerId) => Effect.Effect<McpConnection, McpServerStatus>;
+    readonly follow: (id: McpServerId, job: McpJob) => Effect.Effect<McpMedia, McpServerStatus | Error>;
   }
 >()("@starlight/core/McpServers") {}
 
