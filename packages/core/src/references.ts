@@ -1,5 +1,4 @@
 import type {
-  Condition,
   DirectoryError,
   EntryRef,
   LinkBase,
@@ -12,6 +11,7 @@ import type {
   SourceId,
   SourceUnavailable,
 } from "@starlight/contracts";
+import { FILES, FOLDERS } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
@@ -30,9 +30,6 @@ import { EntrySearch } from "./search.ts";
 const FOLDER_LIMIT = 8;
 const FILE_LIMIT = 24;
 const CHAT_LIMIT = 6;
-
-const FOLDERS: Condition = { _tag: "Kind", kinds: ["folder"] };
-const FILES: Condition = { _tag: "Not", condition: FOLDERS };
 
 const NO_PATHS: (ref: EntryRef) => string | null = () => null;
 

@@ -1,13 +1,14 @@
 import { Autocomplete, Dialog as BaseDialog } from "@base-ui/react";
 import { CheckIcon, Icon } from "@starlight/icons";
 import { cn } from "cn";
-import { createContext, type ReactNode, use } from "react";
-import { dialogOption, dialogRows } from "./dialog.ts";
+import { createContext, type ReactNode, type Ref, use } from "react";
+import { dialogOption, dialogRows, dialogRowsInset } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { groupLabel } from "./group-label.ts";
 import { ItemHint, ItemLeading } from "./list.tsx";
 import { rankMatches } from "./rank-matches.ts";
 import { ScrollArea } from "./scroll-area.tsx";
+import { matchesShortcut, type ShortcutBinding } from "./shortcuts.tsx";
 import { useSteady } from "./steady.tsx";
 import { useDwell } from "./use-dwell.ts";
 import { useHasChanged } from "./use-has-changed.ts";
@@ -97,49 +98,72 @@ interface RootProps {
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
   readonly groups: ReadonlyArray<CommandGroup>;
+  readonly inputRef?: Ref<HTMLInputElement> | undefined;
+  readonly inputShortcut?: ShortcutBinding | undefined;
+  readonly footer?: ReactNode;
 }
 
 const labelOf = (item: CommandItem) => item.label;
 
 const prepare = (item: CommandItem) => void item.prepare?.();
 
-const Root = ({ placeholder, query, onQueryChange, groups }: RootProps) => (
-  <Autocomplete.Root
-    inline
-    open
-    items={useSteady(groups)}
-    filter={null}
-    autoHighlight="always"
-    keepHighlight
-    value={query}
-    onValueChange={(value, { reason }) => {
-      if (reason !== "item-press") onQueryChange(value);
-    }}
-    itemToStringValue={labelOf}
-    onItemHighlighted={useDwell(prepare)}
-  >
-    <Autocomplete.Input
-      autoFocus={use(ViewChanged)}
-      aria-label={placeholder}
-      placeholder={placeholder}
-      className="h-14 shrink-0 bg-transparent px-dialog text-lg outline-none placeholder:text-subtlest"
-    />
-    <Autocomplete.Empty className="px-dialog pb-4 text-subtlest empty:hidden">No results</Autocomplete.Empty>
-    <ScrollArea className="max-h-[min(30rem,60vh)]">
-      <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>
-        {(group: CommandGroup) => (
-          <Autocomplete.Group key={group.label} items={group.items} className="flex flex-col gap-0.5">
-            <Autocomplete.GroupLabel className={cn("flex h-8 items-center px-dialog-row", groupLabel)}>
-              {group.label}
-            </Autocomplete.GroupLabel>
-            <Autocomplete.Collection>
-              {(item: CommandItem) => <Row key={item.key} item={item} />}
-            </Autocomplete.Collection>
-          </Autocomplete.Group>
+const Root = ({ placeholder, query, onQueryChange, groups, inputRef, inputShortcut, footer }: RootProps) => (
+  <>
+    <Autocomplete.Root
+      inline
+      open
+      items={useSteady(groups)}
+      filter={null}
+      autoHighlight="always"
+      keepHighlight
+      value={query}
+      onValueChange={(value, { reason }) => {
+        if (reason !== "item-press") onQueryChange(value);
+      }}
+      itemToStringValue={labelOf}
+      onItemHighlighted={useDwell(prepare)}
+    >
+      <Autocomplete.Input
+        ref={inputRef}
+        onKeyDown={(event) => {
+          if (!inputShortcut?.run || !matchesShortcut(inputShortcut.shortcut, event.nativeEvent)) return;
+          event.preventDefault();
+          inputShortcut.run();
+        }}
+        autoFocus={use(ViewChanged)}
+        aria-label={placeholder}
+        placeholder={placeholder}
+        className="h-14 shrink-0 bg-transparent px-dialog text-lg outline-none placeholder:text-subtlest"
+      />
+      <Autocomplete.Empty className="px-dialog pb-4 text-subtlest empty:hidden">
+        No results
+      </Autocomplete.Empty>
+      <ScrollArea className="max-h-[min(30rem,60vh)]">
+        <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>
+          {(group: CommandGroup) => (
+            <Autocomplete.Group key={group.label} items={group.items} className="flex flex-col gap-0.5">
+              <Autocomplete.GroupLabel className={cn("flex h-8 items-center px-dialog-row", groupLabel)}>
+                {group.label}
+              </Autocomplete.GroupLabel>
+              <Autocomplete.Collection>
+                {(item: CommandItem) => <Row key={item.key} item={item} />}
+              </Autocomplete.Collection>
+            </Autocomplete.Group>
+          )}
+        </Autocomplete.List>
+      </ScrollArea>
+    </Autocomplete.Root>
+    {footer ? (
+      <div
+        className={cn(
+          "flex h-11 shrink-0 items-center justify-between gap-3 border-t border-default",
+          dialogRowsInset,
         )}
-      </Autocomplete.List>
-    </ScrollArea>
-  </Autocomplete.Root>
+      >
+        {footer}
+      </div>
+    ) : null}
+  </>
 );
 
 const rank = (items: ReadonlyArray<CommandItem>, query: string) =>

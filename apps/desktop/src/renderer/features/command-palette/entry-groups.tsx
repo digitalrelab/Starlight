@@ -1,4 +1,12 @@
-import { colorNamed, type EntryMatch } from "@starlight/client";
+import {
+  colorNamed,
+  type Condition,
+  type EntryMatch,
+  FILES,
+  FOLDERS,
+  insideFolders,
+  type Project,
+} from "@starlight/client";
 import { useStore } from "@starlight/store";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -13,33 +21,56 @@ import { useLinkActions } from "./use-link-actions.ts";
 
 const MIN_QUERY = 2;
 const COLOR_LIMIT = 24;
+const FOLDER_LIMIT = 8;
+const FILE_LIMIT = 24;
 
-export const useEntryGroups = (text: string, projectId: string | null): ReadonlyArray<CommandGroup> => {
+const inside = (condition: Condition, project: Project | null) =>
+  project ? insideFolders(condition, [project.folder.ref]) : condition;
+
+interface EntryScope {
+  readonly preferred: string | null;
+  readonly within: Project | null;
+}
+
+interface EntryGroups {
+  readonly groups: ReadonlyArray<CommandGroup>;
+  readonly settled: boolean;
+}
+
+export const useEntryGroups = (text: string, { preferred, within }: EntryScope): EntryGroups => {
   const { queries } = useStarlight();
   const linkActions = useLinkActions();
   const prefetchEntry = usePrefetchEntry();
   const includeHidden = useStore(hiddenFiles) === "show";
   const searching = text.length >= MIN_QUERY;
   const color = colorNamed(text);
-  const { data = [] } = useQuery({
-    ...queries.referenceSearch(text, projectId, includeHidden),
-    enabled: searching,
+  const search = (where: Condition, limit: number) => ({
+    ...queries.entrySearch(
+      searching ? { text, where: inside(where, within), includeHidden, limit } : null,
+      preferred,
+    ),
     placeholderData: keepPreviousData,
-    select: (matches) => matches.filter((match) => match._tag === "Entry"),
   });
+  const folderSearch = useQuery(search(FOLDERS, FOLDER_LIMIT));
+  const fileSearch = useQuery(search(FILES, FILE_LIMIT));
   const { data: colored = [] } = useQuery(
     queries.entrySearch(
       color && {
         text: "",
-        where: { _tag: "Color", color: color.query },
+        where: inside({ _tag: "Color", color: color.query }, within),
         includeHidden,
         limit: COLOR_LIMIT,
       },
-      projectId,
+      preferred,
     ),
   );
-  if (!searching) return [];
-  const detailOf = disambiguate([...data, ...colored]);
+  if (!searching) return { groups: [], settled: false };
+  const settled = [folderSearch, fileSearch].every(
+    ({ isSuccess, isPlaceholderData }) => isSuccess && !isPlaceholderData,
+  );
+  const folders = folderSearch.data ?? [];
+  const files = fileSearch.data ?? [];
+  const detailOf = disambiguate([...folders, ...files, ...colored]);
   const itemOf = (match: EntryMatch): CommandItem => {
     const { entry, location } = match;
     const link = entryLink(match);
@@ -56,11 +87,12 @@ export const useEntryGroups = (text: string, projectId: string | null): Readonly
       run: () => actions?.run(),
     };
   };
-  const folders = data.filter(({ entry }) => entry.kind === "directory");
-  const files = data.filter(({ entry }) => entry.kind !== "directory");
-  return [
-    { label: color?.name ?? "", items: colored.map(itemOf) },
-    { label: "Folders", items: folders.map(itemOf) },
-    { label: "Files", items: files.map(itemOf) },
-  ];
+  return {
+    settled,
+    groups: [
+      { label: color?.name ?? "", items: colored.map(itemOf) },
+      { label: "Folders", items: folders.map(itemOf) },
+      { label: "Files", items: files.map(itemOf) },
+    ],
+  };
 };

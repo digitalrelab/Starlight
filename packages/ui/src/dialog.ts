@@ -1,7 +1,8 @@
 import { cn } from "cn";
 
-export const dialogRows =
-  "flex flex-col gap-0.5 px-[calc(var(--spacing-dialog)-var(--spacing-dialog-row))] pb-2";
+export const dialogRowsInset = "px-[calc(var(--spacing-dialog)-var(--spacing-dialog-row))]";
+
+export const dialogRows = cn("flex flex-col gap-0.5 pb-2", dialogRowsInset);
 
 const row = "flex h-11 w-full shrink-0 items-center gap-3 rounded-md px-dialog-row text-left outline-none";
 

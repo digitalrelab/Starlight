@@ -24,7 +24,11 @@ interface ChatItems {
   readonly overview: ReadonlyArray<CommandGroup>;
 }
 
-export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }: HeldChats): ChatItems => {
+export const useChatItems = (
+  projects: ReadonlyArray<Project>,
+  { latest, held }: HeldChats,
+  within: string | null,
+): ChatItems => {
   const linkActions = useLinkActions();
   const { chatId: openId } = useParams({ strict: false });
 
@@ -35,7 +39,7 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
     return {
       key: chat.id,
       label: chat.title,
-      detail: projectNames.get(chat.projectId),
+      detail: chat.projectId === within ? undefined : projectNames.get(chat.projectId),
       notice: notice && (
         <span aria-hidden className={notice.color}>
           {notice.label}
@@ -49,6 +53,7 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
   const itemsById = new Map(latest.map((chat) => [chat.id, itemOf(chat)]));
   const itemsOf = (chats: ReadonlyArray<ChatSummary>) => chats.flatMap(({ id }) => itemsById.get(id) ?? []);
 
+  const inScope = ({ projectId }: ChatSummary) => within === null || projectId === within;
   const chats = byRecentlyOpened(held);
   const others = chats.filter(({ id }) => id !== openId);
   const needsYou = itemsOf(
@@ -57,9 +62,9 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
       .toSorted((a, b) => waitingFirst(a.status, b.status) || b.updatedAt - a.updatedAt),
   );
   const collapsedNeedsYou = useCollapsed("needs-you", needsYou, CHAT_ROWS);
-  const recent = itemsOf(others.filter((chat) => !needsAttention(chat)));
+  const recent = itemsOf(others.filter((chat) => inScope(chat) && !needsAttention(chat)));
   return {
-    items: itemsOf(chats),
+    items: itemsOf(chats.filter(inScope)),
     overview: [
       { label: NEEDS_YOU, items: collapsedNeedsYou },
       { label: "Recent", items: recent.slice(0, Math.max(MIN_RECENT_ROWS, CHAT_ROWS - needsYou.length)) },

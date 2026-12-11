@@ -38,6 +38,15 @@ export const Condition: Codec = Schema.Union([
   Schema.TaggedStruct("Not", { condition: nested }),
 ]);
 
+export const FOLDERS: Condition = { _tag: "Kind", kinds: ["folder"] };
+
+export const FILES: Condition = { _tag: "Not", condition: FOLDERS };
+
+export const insideFolders = (
+  condition: Condition,
+  folders: readonly [EntryRef, ...Array<EntryRef>],
+): Condition => ({ _tag: "And", conditions: [condition, { _tag: "Folder", folders }] });
+
 export const requirementsOf = (condition: Condition): ReadonlyArray<Condition> =>
   condition._tag === "And" ? condition.conditions.flatMap(requirementsOf) : [condition];
 

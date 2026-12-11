@@ -15,6 +15,7 @@ const SYMBOLS: Readonly<Record<string, string>> = {
   Meta: "⌘",
   Shift: "⇧",
   Space: "space",
+  Tab: "⇥",
 };
 
 interface Props {

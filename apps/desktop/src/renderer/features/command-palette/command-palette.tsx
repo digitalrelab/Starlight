@@ -1,9 +1,9 @@
-import { GearIcon, Icon, NavigationIcon } from "@starlight/icons";
+import { GearIcon, GlobeIcon, Icon, NavigationIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import { Command, type CommandGroup, type CommandItem } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useEffectEvent } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { Channel } from "#shared/channels.ts";
 import { COMMAND_PALETTE, CREATE_PALETTE, PROJECT_SWITCHER } from "#shared/menu-commands.ts";
 import { useHeldChats } from "#renderer/features/agent/use-held-chats.ts";
@@ -15,7 +15,7 @@ import {
   projectSettingsLink,
 } from "#renderer/features/navigation/project-settings-link.ts";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
-import { commandPalette } from "#renderer/features/navigation/command-palette.ts";
+import { ALL_SCOPE, commandPalette, scopedProjectOf } from "#renderer/features/navigation/command-palette.ts";
 import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
 import {
   useCurrentOrLatestProject,
@@ -28,6 +28,7 @@ import { creationAction, creationItem } from "./creation-item.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 import { useProjectItems } from "./project-items.tsx";
+import { ScopeMenu, scopeShortcut } from "./scope-menu.tsx";
 import { useCollapsed } from "./use-collapsed.tsx";
 
 const OTHER_PROJECT_ROWS = 5;
@@ -72,15 +73,17 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
   const typed = useStore(commandPalette.query);
   const text = typed.trim();
   const projects = useQuery(queries.projects()).data ?? [];
+  const scoped = scopedProjectOf(useStore(commandPalette.scope), project, projects);
+  const inputRef = useRef<HTMLInputElement>(null);
   const heldChats = useHeldChats(useStore(commandPalette.isOpen));
-  const chats = useChatItems(projects, heldChats);
-  const favorites = useFavoriteItems(project ?? undefined, chats.items);
+  const chats = useChatItems(projects, heldChats, scoped?.id ?? null);
+  const favorites = useFavoriteItems(scoped ?? project ?? undefined, chats.items);
   const { alerting, others } = useProjectItems({ projects, chats: heldChats, query: text });
   const isBlank = text === "";
   const browsesProjects = projectsFirst && isBlank;
   const collapsedProjects = useCollapsed("projects", others, OTHER_PROJECT_ROWS);
   const otherProjects = isBlank && !projectsFirst ? collapsedProjects : others;
-  const entries = useEntryGroups(text, project?.id ?? null);
+  const entries = useEntryGroups(text, { preferred: scoped?.id ?? project?.id ?? null, within: scoped });
 
   const pages: ReadonlyArray<CommandItem> = [
     ...(agentProject
@@ -121,16 +124,43 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
   const overviewItems = overview.flatMap(({ items }) => items);
 
   const projectGroup = { label: "Projects", items: [...alerting, ...otherProjects] };
+  const favoriteGroup = {
+    label: "Favorites",
+    items: Command.rank(without(favorites.items, overviewItems), text),
+  };
+  const chatGroup = {
+    label: "Chats",
+    items: isBlank ? [] : Command.rank(without(chats.items, favorites.items), text),
+  };
+  const nothingInScope =
+    scoped !== null &&
+    entries.settled &&
+    [favoriteGroup, chatGroup, ...entries.groups].every(({ items }) => items.length === 0);
+  const widenGroup = {
+    label: "Other projects",
+    items: nothingInScope
+      ? [
+          {
+            key: "search-all-projects",
+            label: `Search all projects for “${text}”`,
+            leading: <Icon icon={GlobeIcon} />,
+            staysOpen: true,
+            run: () => commandPalette.scope.set(ALL_SCOPE),
+          },
+        ]
+      : [],
+  };
 
   const groups: ReadonlyArray<CommandGroup> = [
     ...(browsesProjects ? [projectGroup] : []),
     ...overview,
-    { label: "Favorites", items: Command.rank(without(favorites.items, overviewItems), text) },
+    favoriteGroup,
     ...(browsesProjects ? [] : [projectGroup]),
-    { label: "Chats", items: isBlank ? [] : Command.rank(without(chats.items, favorites.items), text) },
+    chatGroup,
     { label: "Pages", items: Command.rank(pages, text) },
     { label: "Actions", items: Command.rank(actions, text) },
-    ...entries,
+    ...entries.groups,
+    widenGroup,
   ].filter(({ items }) => items.length > 0);
 
   return (
@@ -139,6 +169,9 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
       query={typed}
       onQueryChange={commandPalette.query.set}
       groups={groups}
+      inputRef={inputRef}
+      inputShortcut={scopeShortcut(project)}
+      footer={<ScopeMenu projects={projects} current={project} scoped={scoped} inputRef={inputRef} />}
     />
   );
 };
