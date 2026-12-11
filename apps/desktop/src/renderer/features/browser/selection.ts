@@ -17,10 +17,13 @@ export const useFollowAll = (
   const keys = refs.map(entryKey);
   const wanted = new Set(keys);
   const target = keys.join(ID_SEPARATOR);
-  const joined = (entries ?? [])
-    .filter(({ ref }) => wanted.has(entryKey(ref)))
-    .map(selectionId)
-    .join(ID_SEPARATOR);
+  const joined =
+    wanted.size === 0
+      ? ""
+      : (entries ?? [])
+          .filter(({ ref }) => wanted.has(entryKey(ref)))
+          .map(selectionId)
+          .join(ID_SEPARATOR);
   const followed = useRef({ target, ids: new Set<string>() });
   useLayoutEffect(() => {
     if (followed.current.target !== target) followed.current = { target, ids: new Set() };
