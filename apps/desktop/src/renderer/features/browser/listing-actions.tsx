@@ -11,7 +11,7 @@ import { itemAt, listIn } from "./layouts/events.ts";
 import { prepareBlueprints } from "./naming/blueprints.ts";
 import { NewEntryItems, useNewEntry } from "./naming/new-entry.tsx";
 import { startRenaming } from "./naming/session.ts";
-import { selectedEntries, selectionId } from "./selection.ts";
+import { selectedEntries, selectionId, useFollowAll } from "./selection.ts";
 import { PasteMenuItem, usePasteEntries } from "./paste-entries.tsx";
 
 interface Props {
@@ -39,7 +39,9 @@ export const ListingActions = ({
   const [target, setTarget] = useState<Entry | null>(null);
   const [trashing, setTrashing] = useState<ReadonlyArray<Entry>>([]);
   const listing = useRef<HTMLDivElement>(null);
-  const paste = usePasteEntries(projectId);
+  const [pasted, setPasted] = useState<ReadonlyArray<EntryRef>>([]);
+  useFollowAll(selection, entries, pasted);
+  const paste = usePasteEntries(projectId, setPasted);
 
   const folder = target && trailOf(target).at(-1);
 

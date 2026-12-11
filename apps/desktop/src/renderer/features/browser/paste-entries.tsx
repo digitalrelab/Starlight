@@ -5,13 +5,14 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toastFailedItems } from "#renderer/features/files/toast-failed-items.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-export const usePasteEntries = (projectId: string) => {
+export const usePasteEntries = (projectId: string, onPasted: (pasted: ReadonlyArray<EntryRef>) => void) => {
   const { mutations } = useStarlight();
   const { mutate } = useMutation({
     ...mutations.pasteEntries(projectId),
     onSuccess: (outcome) => {
-      if (outcome) toastFailedItems(outcome.failed, (items) => `Couldn’t paste ${items}`, "pasted");
-      else addToast({ title: "No files to paste" });
+      if (!outcome) return addToast({ title: "No files to paste" });
+      toastFailedItems(outcome.failed, (items) => `Couldn’t paste ${items}`, "pasted");
+      onPasted(outcome.pasted);
     },
     meta: { failure: "Couldn’t paste" },
   });
