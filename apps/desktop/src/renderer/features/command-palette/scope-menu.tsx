@@ -42,7 +42,10 @@ export const ScopeMenu = ({ projects, current, scoped, inputRef }: Props) => {
           <span className="truncate text-default">{scoped?.name ?? ALL_LABEL}</span>
           <Icon icon={ChevronDownIcon} size={14} className="text-subtlest" />
         </Menu.Trigger>
-        <Menu.Popup finalFocus={() => inputRef.current}>
+        <Menu.Popup
+          finalFocus={() => inputRef.current}
+          className="max-h-[min(28rem,var(--available-height))]"
+        >
           <Menu.RadioGroup value={scoped?.id ?? ALL} onValueChange={choose}>
             {current ? (
               <Menu.RadioItem value={current.id} icon={<ProjectAvatar project={current} />} closeOnClick>
@@ -55,26 +58,28 @@ export const ScopeMenu = ({ projects, current, scoped, inputRef }: Props) => {
             {others.length > 0 ? (
               <>
                 <Menu.Separator />
-                <Menu.Group>
-                  <Menu.GroupLabel>{current ? "Other projects" : "Projects"}</Menu.GroupLabel>
-                  {others.map((project) => (
-                    <Menu.RadioItem
-                      key={project.id}
-                      value={project.id}
-                      icon={<ProjectAvatar project={project} />}
-                      closeOnClick
-                    >
-                      {project.name}
-                    </Menu.RadioItem>
-                  ))}
-                </Menu.Group>
+                <Menu.Scroll>
+                  <Menu.Group>
+                    <Menu.GroupLabel>{current ? "Other projects" : "Projects"}</Menu.GroupLabel>
+                    {others.map((project) => (
+                      <Menu.RadioItem
+                        key={project.id}
+                        value={project.id}
+                        icon={<ProjectAvatar project={project} />}
+                        closeOnClick
+                      >
+                        {project.name}
+                      </Menu.RadioItem>
+                    ))}
+                  </Menu.Group>
+                </Menu.Scroll>
               </>
             ) : null}
           </Menu.RadioGroup>
         </Menu.Popup>
       </Menu.Root>
       {current ? (
-        <span className="flex shrink-0 items-center gap-1.5 text-subtlest">
+        <span className="flex shrink-0 items-center gap-1.5 px-2.5 text-subtlest">
           <Kbd shortcut={TOGGLE_SHORTCUT} />
           {scoped?.id === current.id ? ALL_LABEL : current.name}
         </span>
