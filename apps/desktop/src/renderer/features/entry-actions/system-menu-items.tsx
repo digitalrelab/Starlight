@@ -44,12 +44,6 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
   };
   return (
     <>
-      {target.kind === "file" ? (
-        <Menu.Item icon={ExternalLinkIcon} onClick={() => open(target.ref)}>
-          Open in Default App
-        </Menu.Item>
-      ) : null}
-      <ShowInFileManagerItem onClick={() => show(target.ref)} />
       <Menu.Submenu>
         <Menu.SubmenuTrigger icon={CopyIcon}>Copy</Menu.SubmenuTrigger>
         <Menu.Popup>
@@ -75,6 +69,13 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
           )}
         </Menu.Popup>
       </Menu.Submenu>
+      <Menu.Separator />
+      {target.kind === "file" ? (
+        <Menu.Item icon={ExternalLinkIcon} onClick={() => open(target.ref)}>
+          Open in Default App
+        </Menu.Item>
+      ) : null}
+      <ShowInFileManagerItem onClick={() => show(target.ref)} />
     </>
   );
 };

@@ -1,6 +1,6 @@
 import { entryReference, type Favorite, type Project, referenceUrl } from "@starlight/client";
 import { ChatBubbleIcon } from "@starlight/icons";
-import { NavItem, NavSection } from "@starlight/ui";
+import { Menu, NavItem, NavSection } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { ChatItem } from "#renderer/features/agent/chat-list/chat-item.tsx";
@@ -46,6 +46,7 @@ const EntryItem = ({ project, favorite, current }: EntryItemProps) => {
                   projectId={project.id}
                   readMentions={() => [entryMention(favorite, relativePath)]}
                 />
+                <Menu.Separator />
                 <SystemMenuItems target={favorite} />
               </>
             )}
