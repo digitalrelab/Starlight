@@ -6,9 +6,11 @@ import { type BrowserWindow, dialog, type MessagePortMain, shell } from "electro
 import { Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { measureAppData } from "./app-data.ts";
+import { copyImage } from "./copy-image.ts";
 import type { DepartureControl } from "./departure.ts";
 import type { PageExporter } from "./page-export.ts";
 import type { Renditions } from "./renditions.ts";
+import type { ReadStill } from "./stills.ts";
 import { suggestFolders } from "./suggested-folders.ts";
 import type { Updater } from "./updater.ts";
 
@@ -17,6 +19,7 @@ const ShellServerLive = (
   updater: Updater,
   departure: DepartureControl,
   renditions: Renditions,
+  readStill: ReadStill,
   pages: PageExporter,
 ) =>
   RpcServer.layer(ShellRpcs).pipe(
@@ -38,6 +41,7 @@ const ShellServerLive = (
             const failure = await shell.openPath(id);
             if (failure) throw new Error(failure);
           }),
+        CopyImage: ({ entry: { id } }) => attempt(id, () => copyImage(readStill, id)),
         WatchUpdater: () => updater.state,
         CheckForUpdates: () => Effect.sync(updater.check),
         DownloadUpdate: () => Effect.sync(updater.download),
@@ -59,5 +63,6 @@ export const serveShell = (
   updater: Updater,
   departure: DepartureControl,
   renditions: Renditions,
+  readStill: ReadStill,
   pages: PageExporter,
-) => Effect.runFork(serve(port, ShellServerLive(window, updater, departure, renditions, pages)));
+) => Effect.runFork(serve(port, ShellServerLive(window, updater, departure, renditions, readStill, pages)));

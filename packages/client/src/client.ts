@@ -393,6 +393,7 @@ export const createClient = (ports: PortSources) => {
       suggestFolders: () => shell((c) => c.SuggestFolders()),
       showInFileManager: (entry: EntryRef) => shell((c) => c.ShowInFileManager({ entry })),
       openInDefaultApp: (entry: EntryRef) => shell((c) => c.OpenInDefaultApp({ entry })),
+      copyImage: (entry: EntryRef) => shell((c) => c.CopyImage({ entry })),
       renderPage: (request: PageRequest) => shell((c) => c.RenderPage(request)),
       copyPage: (request: PageRequest) => shell((c) => c.CopyPage(request)),
     },

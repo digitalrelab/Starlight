@@ -3,14 +3,13 @@ import {
   CHAT_PAGE_WIDTH,
   PAGE_VIEWPORT,
   PageExportFailed,
-  type PageFormat,
   type PageRequest,
   type PageSource,
 } from "@starlight/contracts";
 import { Effect, Semaphore } from "effect";
-import { clipboard, ClipboardItem, type WebContents } from "electron";
+import type { WebContents } from "electron";
 import { pageUrl } from "#shared/pages.ts";
-import { PDF_CLIPBOARD_TYPES } from "./clipboard-formats.ts";
+import { writeClipboard } from "./clipboard-formats.ts";
 import { verifyLocalFile } from "./local-files.ts";
 import { locateFile } from "./locate-file.ts";
 import { messageOf } from "./message-of.ts";
@@ -118,18 +117,6 @@ const failed = (cause: unknown) => new PageExportFailed({ message: messageOf(cau
 
 const attempt = <A>(task: () => Promise<A>) => Effect.tryPromise({ try: task, catch: failed });
 
-const CLIPBOARD_TYPES: Record<PageFormat, ReadonlyArray<string>> = {
-  png: ["image/png"],
-  pdf: PDF_CLIPBOARD_TYPES,
-};
-
-const copy = (format: PageFormat, content: Uint8Array<ArrayBuffer>) => {
-  const blob = new Blob([content]);
-  return clipboard.write([
-    new ClipboardItem(Object.fromEntries(CLIPBOARD_TYPES[format].map((type) => [type, blob]))),
-  ]);
-};
-
 export const createPageExporter = (key: Buffer, withPageWindow: WithPageWindow) => {
   const limit = Semaphore.makeUnsafe(1);
 
@@ -154,7 +141,7 @@ export const createPageExporter = (key: Buffer, withPageWindow: WithPageWindow) 
   return {
     render,
     copy: (request: PageRequest) =>
-      Effect.flatMap(render(request), (content) => attempt(() => copy(request.format, content))),
+      Effect.flatMap(render(request), (content) => attempt(() => writeClipboard(request.format, content))),
   };
 };
 

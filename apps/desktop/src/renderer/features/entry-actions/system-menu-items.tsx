@@ -1,6 +1,6 @@
-import { type Entry, entryName } from "@starlight/client";
+import { type Entry, entryName, mediaKindOf } from "@starlight/client";
 import { CopyIcon, ExternalLinkIcon } from "@starlight/icons";
-import { Menu } from "@starlight/ui";
+import { addToast, Menu } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { copyText } from "#renderer/lib/clipboard.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -27,6 +27,11 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     meta: { failure: "Couldn’t open the file" },
   });
   const show = useShowInFileManager();
+  const { mutate: copyImage } = useMutation({
+    ...mutations.copyImage(),
+    onSuccess: () => addToast({ title: "Copied" }),
+    meta: { failure: "Couldn’t copy the image" },
+  });
   const copyEach = (noun: string, textOf: (each: SystemTarget) => string | null) => {
     const texts = (readTargets?.() ?? [target]).flatMap((each) => textOf(each) ?? []);
     void copyText(texts.join("\n"), `Couldn’t copy the ${noun}`);
@@ -42,6 +47,14 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
       <Menu.Submenu>
         <Menu.SubmenuTrigger icon={CopyIcon}>Copy</Menu.SubmenuTrigger>
         <Menu.Popup>
+          {target.kind === "file" && mediaKindOf(entryName(target.ref)) === "image" ? (
+            <>
+              <Menu.Item icon={undefined} onClick={() => copyImage(target.ref)}>
+                Image
+              </Menu.Item>
+              <Menu.Separator />
+            </>
+          ) : null}
           <Menu.Item icon={undefined} onClick={() => copyEach("name", ({ ref }) => entryName(ref))}>
             Name
           </Menu.Item>
