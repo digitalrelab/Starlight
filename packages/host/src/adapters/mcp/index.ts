@@ -4,7 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import type { McpServerId, McpServerStatus } from "@starlight/contracts";
 import { type McpConnection, McpServers } from "@starlight/core";
-import { Effect, Layer, Option, Semaphore } from "effect";
+import { Duration, Effect, Layer, Option, Semaphore } from "effect";
 import { Desktop } from "#adapters/desktop.ts";
 import { attempt } from "#adapters/error.ts";
 import { listenForCallback } from "#adapters/oauth-callback.ts";
@@ -15,7 +15,7 @@ import { makeProvider, SignInNeeded } from "./provider.ts";
 import { SERVER_URLS } from "./servers.ts";
 import { ENDED, READY, SIGNED_OUT, UNREACHABLE, UNREADABLE } from "./statuses.ts";
 
-const CALL_TIMEOUT_MS = 10 * 60 * 1000;
+const CALL_TIMEOUT = Duration.toMillis("10 minutes");
 
 const REVOKE_TIMEOUT = "10 seconds";
 
@@ -98,15 +98,17 @@ export const McpServersLive = Layer.effect(McpServers)(
 
     const open = (id: McpServerId, login: Login) =>
       attempt(async () => {
-        const { provider } = makeProvider(login, {
-          authorize: () => Promise.reject(new SignInNeeded()),
-          save: (next) => Effect.runPromise(keep(id, next)),
-        });
         const client = new Client(CLIENT);
-        await client.connect(new StreamableHTTPClientTransport(SERVER_URLS[id], { authProvider: provider }));
+        let closed = false;
         client.onclose = () => {
+          closed = true;
           if (clients.get(id) === client) clients.delete(id);
         };
+        const { provider } = makeProvider(login, {
+          authorize: () => Promise.reject(new SignInNeeded()),
+          save: (next) => (closed ? Promise.resolve() : Effect.runPromise(keep(id, next))),
+        });
+        await client.connect(new StreamableHTTPClientTransport(SERVER_URLS[id], { authProvider: provider }));
         return client;
       });
 
@@ -132,16 +134,16 @@ export const McpServersLive = Layer.effect(McpServers)(
       );
 
     const connectionOf = (id: McpServerId, client: Client): McpConnection => {
-      const forgetIfEnded = <A>(task: Effect.Effect<A, Error>) =>
+      const disconnectIfEnded = <A>(task: Effect.Effect<A, Error>) =>
         Effect.tapError(task, (error) => (isSignInNeeded(error) ? disconnect(id) : Effect.void));
       return {
-        tools: forgetIfEnded(attempt(() => listTools(client))),
+        tools: disconnectIfEnded(attempt(() => listTools(client))),
         call: (name, input) =>
-          forgetIfEnded(
+          disconnectIfEnded(
             attempt((signal) =>
               client.callTool({ name, arguments: input }, undefined, {
                 signal,
-                timeout: CALL_TIMEOUT_MS,
+                timeout: CALL_TIMEOUT,
                 resetTimeoutOnProgress: true,
               }),
             ),
