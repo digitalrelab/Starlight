@@ -12,14 +12,14 @@ import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 
 const ALL = "all";
 
+const ALL_LABEL = "All projects";
+
 const TOGGLE_SHORTCUT = ["Tab"];
 
-export const scopeToggle = (current: Project | null) => ({
+export const scopeShortcut = (current: Project | null) => ({
   shortcut: TOGGLE_SHORTCUT,
   run: current ? toggleScope : undefined,
 });
-
-const ALL_LABEL = "All projects";
 
 interface Props {
   readonly projects: ReadonlyArray<Project>;

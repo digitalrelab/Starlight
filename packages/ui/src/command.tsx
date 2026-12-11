@@ -2,7 +2,7 @@ import { Autocomplete, Dialog as BaseDialog } from "@base-ui/react";
 import { CheckIcon, Icon } from "@starlight/icons";
 import { cn } from "cn";
 import { createContext, type ReactNode, type Ref, use } from "react";
-import { dialogOption, dialogRows } from "./dialog.ts";
+import { dialogOption, dialogRows, dialogRowsInset } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { groupLabel } from "./group-label.ts";
 import { ItemHint, ItemLeading } from "./list.tsx";
@@ -154,7 +154,12 @@ const Root = ({ placeholder, query, onQueryChange, groups, inputRef, inputShortc
       </ScrollArea>
     </Autocomplete.Root>
     {footer ? (
-      <div className="flex h-11 shrink-0 items-center justify-between gap-3 border-t border-default px-[calc(var(--spacing-dialog)-var(--spacing-dialog-row))]">
+      <div
+        className={cn(
+          "flex h-11 shrink-0 items-center justify-between gap-3 border-t border-default",
+          dialogRowsInset,
+        )}
+      >
         {footer}
       </div>
     ) : null}

@@ -28,7 +28,7 @@ import { creationAction, creationItem } from "./creation-item.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 import { useProjectItems } from "./project-items.tsx";
-import { ScopeMenu, scopeToggle } from "./scope-menu.tsx";
+import { ScopeMenu, scopeShortcut } from "./scope-menu.tsx";
 import { useCollapsed } from "./use-collapsed.tsx";
 
 const OTHER_PROJECT_ROWS = 5;
@@ -170,7 +170,7 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
       onQueryChange={commandPalette.query.set}
       groups={groups}
       inputRef={inputRef}
-      inputShortcut={scopeToggle(project)}
+      inputShortcut={scopeShortcut(project)}
       footer={<ScopeMenu projects={projects} current={project} scoped={scoped} inputRef={inputRef} />}
     />
   );
