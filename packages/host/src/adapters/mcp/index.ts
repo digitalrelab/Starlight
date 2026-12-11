@@ -4,7 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
 import type { McpServerId, McpServerStatus } from "@starlight/contracts";
 import { type McpConnection, McpServers } from "@starlight/core";
-import { Duration, Effect, Layer, Option, Semaphore } from "effect";
+import { Duration, Effect, Layer, Option, Record, Semaphore } from "effect";
 import { Desktop } from "#adapters/desktop.ts";
 import { attempt } from "#adapters/error.ts";
 import { listenForCallback } from "#adapters/oauth-callback.ts";
@@ -41,7 +41,7 @@ export const McpServersLive = Layer.effect(McpServers)(
   Effect.gen(function* () {
     const desktop = yield* Desktop;
     const lock = yield* Semaphore.make(1);
-    const signIns = yield* makeSignIns;
+    const signIns = yield* Effect.all(Record.map(SERVER_URLS, () => makeSignIns));
     const exclusively = <A, E>(task: Effect.Effect<A, E>) => Effect.uninterruptible(lock.withPermit(task));
     const logins = new Map<McpServerId, Option.Option<Login>>();
     const clients = new Map<McpServerId, Client>();
@@ -177,13 +177,13 @@ export const McpServersLive = Layer.effect(McpServers)(
           Effect.catch((failure: McpServerStatus) => Effect.succeed(failure)),
         ),
       signIn: (id) =>
-        signIns.run(
+        signIns[id].run(
           authorize(id).pipe(
             Effect.flatMap((login) => exclusively(replace(id, Option.some(login)))),
             Effect.flatMap(revoke(id)),
           ),
         ),
-      cancelSignIn: signIns.cancel,
+      cancelSignIn: (id) => signIns[id].cancel,
       signOut: (id) =>
         exclusively(replace(id, Option.none())).pipe(
           Effect.flatMap(revoke(id)),

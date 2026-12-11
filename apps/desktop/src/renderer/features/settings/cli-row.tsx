@@ -1,9 +1,10 @@
 import type { CliId, CliStatus, DeviceCode } from "@starlight/client";
 import { CloudSolidIcon, GitHubIcon } from "@starlight/icons";
-import { ActionProgress, Button, StatusPill } from "@starlight/ui";
+import { Button } from "@starlight/ui";
 import { type UseMutationOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import {
+  ConnectedActions,
   ConnectionErrorRow,
   ConnectionRow,
   ConnectionRowSkeleton,
@@ -64,22 +65,6 @@ const SignInRow = ({ cli, action, message, onCancel }: SignInRowProps) => {
   );
 };
 
-interface DisconnectButtonProps {
-  readonly name: string;
-  readonly signOut: UseMutationOptions<void>;
-}
-
-const DisconnectButton = ({ name, signOut }: DisconnectButtonProps) => {
-  const { mutate, isPending } = useMutation({ ...signOut, meta: { failure: `Couldn’t disconnect ${name}` } });
-  return isPending ? (
-    <ActionProgress className="shimmer-text">Disconnecting…</ActionProgress>
-  ) : (
-    <Button intent="secondary" onClick={() => mutate()}>
-      Disconnect
-    </Button>
-  );
-};
-
 interface CliRowProps {
   readonly cli: CliId;
   readonly status: CliStatus | undefined;
@@ -128,12 +113,7 @@ export const CliRow = ({ cli, status, signOut }: CliRowProps) => {
         <ConnectionRow
           {...connection}
           description={<span className="truncate">{status.account}</span>}
-          action={
-            <div className="flex shrink-0 items-center gap-2">
-              <StatusPill tone="success">Connected</StatusPill>
-              {signOut ? <DisconnectButton name={connection.name} signOut={signOut} /> : null}
-            </div>
-          }
+          action={<ConnectedActions name={connection.name} signOut={signOut} />}
         />
       );
     case "Failed":

@@ -1147,7 +1147,7 @@ export class McpServers extends Context.Service<
   {
     readonly status: (id: McpServerId) => Effect.Effect<McpServerStatus>;
     readonly signIn: (id: McpServerId) => Effect.Effect<void, SetupFailed>;
-    readonly cancelSignIn: Effect.Effect<void>;
+    readonly cancelSignIn: (id: McpServerId) => Effect.Effect<void>;
     readonly signOut: (id: McpServerId) => Effect.Effect<void, SetupFailed>;
     readonly connect: (id: McpServerId) => Effect.Effect<McpConnection, McpServerStatus>;
   }

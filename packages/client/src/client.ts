@@ -22,6 +22,7 @@ import {
   type FilterQuery,
   type FilterScope,
   type CliId,
+  type McpServerId,
   type DeviceCode,
   type MediaUpdate,
   HostRpcs,
@@ -322,6 +323,12 @@ export const createClient = (ports: PortSources) => {
       signIn: () => host((c) => c.SignInToStarchive()),
       cancelSignIn: () => host((c) => c.CancelStarchiveSignIn()),
       signOut: () => host((c) => c.SignOutOfStarchive()),
+    },
+    mcpServers: {
+      status: (server: McpServerId) => host((c) => c.GetMcpServerStatus({ server })),
+      signIn: (server: McpServerId) => host((c) => c.SignInToMcpServer({ server })),
+      cancelSignIn: (server: McpServerId) => host((c) => c.CancelMcpServerSignIn({ server })),
+      signOut: (server: McpServerId) => host((c) => c.SignOutOfMcpServer({ server })),
     },
     chats: {
       list: () => host((c) => c.ListChats()),

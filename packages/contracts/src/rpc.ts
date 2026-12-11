@@ -78,6 +78,7 @@ import {
 } from "./pull-request.ts";
 import { ProjectRepository, Repository } from "./repository.ts";
 import { EntryMatch, ReferenceMatch, SearchQuery } from "./search.ts";
+import { McpServerId, McpServerStatus } from "./mcp.ts";
 import { StarchiveStatus } from "./starchive.ts";
 import { UpdateChanges, UpdaterState } from "./update.ts";
 import { ProcessOutput } from "./process.ts";
@@ -417,6 +418,21 @@ export class HostRpcs extends RpcGroup.make(
   }),
   Rpc.make("CancelStarchiveSignIn"),
   Rpc.make("SignOutOfStarchive", {
+    error: SetupFailed,
+  }),
+  Rpc.make("GetMcpServerStatus", {
+    payload: { server: McpServerId },
+    success: McpServerStatus,
+  }),
+  Rpc.make("SignInToMcpServer", {
+    payload: { server: McpServerId },
+    error: SetupFailed,
+  }),
+  Rpc.make("CancelMcpServerSignIn", {
+    payload: { server: McpServerId },
+  }),
+  Rpc.make("SignOutOfMcpServer", {
+    payload: { server: McpServerId },
     error: SetupFailed,
   }),
   Rpc.make("ListChats", {

@@ -110,3 +110,26 @@ export const ConnectionSetupRow = ({
 export const ConnectionRowSkeleton = (connection: Connection) => (
   <ConnectionRow {...connection} description={<Skeleton className="h-2.5 w-32" />} />
 );
+
+interface ConnectedActionsProps {
+  readonly name: string;
+  readonly signOut?: UseMutationOptions<void> | undefined;
+}
+
+const DisconnectButton = ({ name, signOut }: Required<ConnectedActionsProps>) => {
+  const { mutate, isPending } = useMutation({ ...signOut, meta: { failure: `Couldn’t disconnect ${name}` } });
+  return isPending ? (
+    <ActionProgress className="shimmer-text">Disconnecting…</ActionProgress>
+  ) : (
+    <Button intent="secondary" onClick={() => mutate()}>
+      Disconnect
+    </Button>
+  );
+};
+
+export const ConnectedActions = ({ name, signOut }: ConnectedActionsProps) => (
+  <div className="flex shrink-0 items-center gap-2">
+    <StatusPill tone="success">Connected</StatusPill>
+    {signOut ? <DisconnectButton name={name} signOut={signOut} /> : null}
+  </div>
+);
