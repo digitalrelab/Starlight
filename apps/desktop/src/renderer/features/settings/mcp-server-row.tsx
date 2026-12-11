@@ -1,5 +1,4 @@
 import type { McpServerId, McpServerStatus } from "@starlight/client";
-import { VideoSolidIcon } from "@starlight/icons";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import {
@@ -9,9 +8,10 @@ import {
   ConnectionRowSkeleton,
   ConnectionSetupRow,
 } from "./connection-row.tsx";
+import { RunwayIcon } from "./runway-icon.ts";
 
 const connections = {
-  runway: { icon: VideoSolidIcon, tile: "bg-neutral text-default", name: "Runway" },
+  runway: { icon: RunwayIcon, tile: "bg-neutral text-default", name: "Runway" },
 } satisfies Record<McpServerId, unknown>;
 
 interface ConnectRowProps {
