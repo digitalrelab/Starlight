@@ -40,6 +40,8 @@ import type {
   DatabaseUsage,
   DeviceCode,
   GitStatus,
+  McpServerId,
+  McpServerStatus,
   SetupFailed,
   StarchiveStatus,
   SourceError,
@@ -1110,6 +1112,43 @@ export class Starchive extends Context.Service<
     readonly signOut: Effect.Effect<void, SetupFailed>;
   }
 >()("@starlight/core/Starchive") {}
+
+export type McpContent =
+  | { readonly _tag: "Text"; readonly text: string }
+  | { readonly _tag: "Media"; readonly mediaType: string; readonly data: string }
+  | {
+      readonly _tag: "Link";
+      readonly url: string;
+      readonly name: string;
+      readonly mediaType: Option.Option<string>;
+    };
+
+export interface McpToolResult {
+  readonly content: ReadonlyArray<McpContent>;
+  readonly failed: boolean;
+}
+
+export interface McpTool {
+  readonly name: string;
+  readonly description: string;
+  readonly parameters: JsonSchema.JsonSchema;
+}
+
+export interface McpConnection {
+  readonly tools: Effect.Effect<ReadonlyArray<McpTool>, Error>;
+  readonly call: (name: string, input: unknown) => Effect.Effect<McpToolResult, Error>;
+}
+
+export class McpServers extends Context.Service<
+  McpServers,
+  {
+    readonly status: (id: McpServerId) => Effect.Effect<McpServerStatus>;
+    readonly signIn: (id: McpServerId) => Effect.Effect<void, SetupFailed>;
+    readonly cancelSignIn: Effect.Effect<void>;
+    readonly signOut: (id: McpServerId) => Effect.Effect<void, SetupFailed>;
+    readonly connect: (id: McpServerId) => Effect.Effect<McpConnection, McpServerStatus>;
+  }
+>()("@starlight/core/McpServers") {}
 
 export class IdGenerator extends Context.Service<IdGenerator, { readonly next: Effect.Effect<string> }>()(
   "@starlight/core/IdGenerator",

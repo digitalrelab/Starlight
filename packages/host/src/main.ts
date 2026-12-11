@@ -36,6 +36,7 @@ import { LocalServersLive } from "./adapters/local-servers.ts";
 import { makeLocalSource } from "./adapters/local-source/index.ts";
 import { CommandShellLive } from "./adapters/shell.ts";
 import { SqliteLive } from "./adapters/sqlite/index.ts";
+import { McpServersLive } from "./adapters/mcp/index.ts";
 import { StarchiveLive } from "./adapters/starchive/index.ts";
 import { requireEnv } from "./require-env.ts";
 import { LifecycleServerLive } from "./rpc/lifecycle-server.ts";
@@ -132,6 +133,7 @@ const HostLive = CoreLive.pipe(
   Layer.provideMerge(ClisLive),
   Layer.merge(GitLive),
   Layer.merge(StarchiveLive(starchiveEnvironment).pipe(Layer.provide(DesktopClientLive))),
+  Layer.merge(McpServersLive.pipe(Layer.provide(DesktopClientLive))),
   Layer.merge(DatabaseMeterLive),
 );
 

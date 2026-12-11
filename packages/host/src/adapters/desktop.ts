@@ -25,9 +25,9 @@ export class Desktop extends Context.Service<
     readonly showBadge: (count: number) => Effect.Effect<void>;
     readonly openLink: (url: string) => Effect.Effect<void, DesktopFailed>;
     readonly showApp: Effect.Effect<void>;
-    readonly readLogin: Effect.Effect<Option.Option<Redacted.Redacted>, DesktopFailed>;
-    readonly saveLogin: (login: Redacted.Redacted) => Effect.Effect<void, DesktopFailed>;
-    readonly deleteLogin: Effect.Effect<void, DesktopFailed>;
+    readonly readLogin: (name: string) => Effect.Effect<Option.Option<Redacted.Redacted>, DesktopFailed>;
+    readonly saveLogin: (name: string, login: Redacted.Redacted) => Effect.Effect<void, DesktopFailed>;
+    readonly deleteLogin: (name: string) => Effect.Effect<void, DesktopFailed>;
   }
 >()("@starlight/host/Desktop") {}
 
@@ -61,11 +61,10 @@ export const DesktopLive = (port: () => Promise<MainPortLike>) =>
         showBadge: (count) => Effect.orDie(client.ShowBadge({ count })),
         openLink: (url) => Effect.mapError(client.OpenLink({ url }), asDesktopFailed),
         showApp: Effect.orDie(client.ShowApp()),
-        readLogin: client
-          .ReadLogin()
-          .pipe(Effect.map(Option.fromNullishOr), Effect.mapError(asDesktopFailed)),
-        saveLogin: (login) => Effect.mapError(client.SaveLogin({ login }), asDesktopFailed),
-        deleteLogin: Effect.mapError(client.DeleteLogin(), asDesktopFailed),
+        readLogin: (name) =>
+          client.ReadLogin({ name }).pipe(Effect.map(Option.fromNullishOr), Effect.mapError(asDesktopFailed)),
+        saveLogin: (name, login) => Effect.mapError(client.SaveLogin({ name, login }), asDesktopFailed),
+        deleteLogin: (name) => Effect.mapError(client.DeleteLogin({ name }), asDesktopFailed),
       }),
     ),
   ).pipe(Layer.provide(layerMainPort(port)));
