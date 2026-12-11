@@ -2,7 +2,7 @@ import { readFile, stat } from "node:fs/promises";
 import { mediaTypeOf } from "@starlight/contracts";
 import { readImageDimensions } from "@starlight/host/image-dimensions";
 import { LARGEST_RENDITION_SIZE } from "#shared/renditions.ts";
-import { isPng, writeClipboardImage } from "./clipboard-formats.ts";
+import { writeClipboardImage } from "./clipboard-formats.ts";
 import type { ReadStill } from "./stills.ts";
 
 const renderPng = async (readStill: ReadStill, path: string) => {
@@ -16,7 +16,6 @@ const renderPng = async (readStill: ReadStill, path: string) => {
 };
 
 export const copyImage = async (readStill: ReadStill, path: string) => {
-  const original = new Blob([new Uint8Array(await readFile(path))], { type: mediaTypeOf(path) ?? "" });
-  const png = isPng(original.type) ? original : await renderPng(readStill, path);
-  await writeClipboardImage(original, png);
+  const original = new Blob([await readFile(path)], { type: mediaTypeOf(path) ?? "" });
+  await writeClipboardImage(original, () => renderPng(readStill, path));
 };

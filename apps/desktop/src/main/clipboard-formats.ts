@@ -95,11 +95,10 @@ export const writeClipboard = (format: PageFormat, content: Uint8Array<ArrayBuff
   ]);
 };
 
-export const isPng = (type: string | undefined) => type === PNG_TYPE;
-
-export const writeClipboardImage = (original: Blob, png: Blob) => {
+export const writeClipboardImage = async (original: Blob, renderPng: () => Promise<Blob>) => {
   const format = IMAGE_FORMATS[process.platform]?.[original.type];
-  return clipboard.write([
+  const png = original.type === PNG_TYPE ? original : await renderPng();
+  await clipboard.write([
     new ClipboardItem({ ...(format ? { [osFormat(format)]: original } : {}), [PNG_TYPE]: png }),
   ]);
 };
