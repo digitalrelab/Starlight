@@ -43,6 +43,7 @@ export * from "./nav-section.tsx";
 export * from "./panel-card.tsx";
 export * from "./picker-trigger.ts";
 export * from "./popover.tsx";
+export { popupHeightCap } from "./popup.ts";
 export * from "./progress-ring.tsx";
 export { closePopups, OpenPopup } from "./open-popups.ts";
 export { Prompt, usePromptOpen } from "./prompt.tsx";

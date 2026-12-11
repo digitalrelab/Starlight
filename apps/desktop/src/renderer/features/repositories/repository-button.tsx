@@ -1,6 +1,6 @@
 import type { EntryRef, Repository } from "@starlight/client";
 import { GitBranchIcon, Icon } from "@starlight/icons";
-import { Popover, PopoverContent, PopoverTrigger } from "@starlight/ui";
+import { cn, Popover, PopoverContent, PopoverTrigger, popupHeightCap } from "@starlight/ui";
 import { useState } from "react";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { headName } from "./head.ts";
@@ -30,12 +30,7 @@ export const RepositoryButton = ({ projectId, directory }: Props) => {
         <Icon icon={GitBranchIcon} size={12} className="shrink-0" />
         <span className="truncate">{label}</span>
       </PopoverTrigger>
-      <PopoverContent
-        side="top"
-        align="end"
-        aria-label={label}
-        className="max-h-[min(28rem,var(--available-height))] w-96 gap-3"
-      >
+      <PopoverContent side="top" align="end" aria-label={label} className={cn(popupHeightCap, "w-96 gap-3")}>
         <RepositoryDetails repository={repository} onNavigate={() => setOpen(false)} />
       </PopoverContent>
     </Popover>

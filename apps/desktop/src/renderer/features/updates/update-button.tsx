@@ -6,6 +6,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  popupHeightCap,
   ProgressRing,
   ScrollArea,
 } from "@starlight/ui";
@@ -49,7 +50,7 @@ export const UpdateButton = ({ className }: { readonly className?: string }) => 
         side="top"
         align="end"
         aria-label={`Starlight ${formatVersion(update.version)}`}
-        className="max-h-[min(28rem,var(--available-height))] w-80 gap-3"
+        className={cn(popupHeightCap, "w-80 gap-3")}
       >
         {update.changes ? (
           <ScrollArea className="-mx-3" contentClassName="px-3">

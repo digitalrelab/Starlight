@@ -1,6 +1,6 @@
 import type { Project } from "@starlight/client";
 import { ChevronDownIcon, GlobeIcon, Icon } from "@starlight/icons";
-import { Button, Kbd, Menu } from "@starlight/ui";
+import { Button, Kbd, Menu, popupHeightCap } from "@starlight/ui";
 import type { RefObject } from "react";
 import {
   ALL_SCOPE,
@@ -42,10 +42,7 @@ export const ScopeMenu = ({ projects, current, scoped, inputRef }: Props) => {
           <span className="truncate text-default">{scoped?.name ?? ALL_LABEL}</span>
           <Icon icon={ChevronDownIcon} size={14} className="text-subtlest" />
         </Menu.Trigger>
-        <Menu.Popup
-          finalFocus={() => inputRef.current}
-          className="max-h-[min(28rem,var(--available-height))]"
-        >
+        <Menu.Popup finalFocus={() => inputRef.current} className={popupHeightCap}>
           <Menu.RadioGroup value={scoped?.id ?? ALL} onValueChange={choose}>
             {current ? (
               <Menu.RadioItem value={current.id} icon={<ProjectAvatar project={current} />} closeOnClick>
