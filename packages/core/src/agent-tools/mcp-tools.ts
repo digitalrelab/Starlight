@@ -1,11 +1,11 @@
 import {
-  ChatImageType,
+  isChatImageType,
   MCP_SERVER_NAMES,
   MCP_SERVERS,
   type McpServerId,
   type McpServerStatus,
 } from "@starlight/contracts";
-import { Array as Arr, Effect, Fiber, Option, Predicate, Schema } from "effect";
+import { Array as Arr, Effect, Fiber, Option, Predicate } from "effect";
 import { Approvals } from "#agent-access/approvals.ts";
 import {
   type AgentContent,
@@ -20,7 +20,8 @@ import { phrase, text, type Tool, ToolFailed } from "./tool.ts";
 
 const CONNECT_TIMEOUT = "3 seconds";
 
-const isChatImageType = Schema.is(ChatImageType);
+const FOLLOWED =
+  "Starlight follows this task and shows the result in the chat when it's ready, then tells you. Don't check on it or wait for it. Tell the user it's on its way and end your reply.";
 
 const toolNameOf = (id: McpServerId, name: string) => `${id}_${name}`;
 
@@ -78,8 +79,13 @@ export const makeMcpTools = Effect.gen(function* () {
             } as const;
             if (!(yield* approvals.request(chat.id, action, started))) return yield* refused;
           }
-          const { content, failed } = yield* Effect.mapError(connection.call(name, input), failureOf(id));
-          return { content: content.map(contentOf), failed };
+          const { content, failed, jobs } = yield* Effect.mapError(
+            connection.call(name, input),
+            failureOf(id),
+          );
+          if (jobs.length > 0) yield* chat.generate(id, jobs);
+          const followed = jobs.length > 0 ? [{ _tag: "Text" as const, text: FOLLOWED }] : [];
+          return { content: [...content.map(contentOf), ...followed], failed };
         }).pipe(Effect.catch((error) => Effect.succeed(text(error.message, true)))),
       step: () => Effect.succeed(step),
     };

@@ -1,5 +1,7 @@
 import {
   type ChatId,
+  type GenerationEnded,
+  MCP_SERVER_NAMES,
   type ChatMessage,
   isUpdate,
   type MessagePart,
@@ -31,8 +33,25 @@ const mergeText = ({ number, target, by }: PullRequestMerged) =>
     ? `The user merged pull request #${number} into ${target}.`
     : `Pull request #${number} was merged into ${target}.`;
 
-export const updateText = (update: UpdatePart) =>
-  starlightUpdate(update._tag === "ProcessEnded" ? endingText(update) : mergeText(update));
+const generationText = ({ server, kind, task, result }: GenerationEnded) => {
+  const generated = `${MCP_SERVER_NAMES[server]}’s ${kind} (task ID: ${task})`;
+  return result._tag === "Ready"
+    ? `${generated} is ready and shown in the chat.`
+    : `${generated} failed: ${result.message}.`;
+};
+
+const textOf = (update: UpdatePart) => {
+  switch (update._tag) {
+    case "ProcessEnded":
+      return endingText(update);
+    case "GenerationEnded":
+      return generationText(update);
+    case "PullRequestMerged":
+      return mergeText(update);
+  }
+};
+
+export const updateText = (update: UpdatePart) => starlightUpdate(textOf(update));
 
 const FROM_AGENT: ReadonlySet<MessagePart["_tag"]> = new Set([
   "Text",

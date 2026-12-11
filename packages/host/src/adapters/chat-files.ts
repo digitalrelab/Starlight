@@ -1,16 +1,10 @@
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join, parse } from "node:path";
-import { localRef } from "@starlight/contracts";
+import { localRef, MEDIA_EXTENSIONS } from "@starlight/contracts";
 import { ChatFileFailed, ChatFileStore, type ChatFileType } from "@starlight/core";
 import { Effect, Layer } from "effect";
 
-const EXTENSIONS: Readonly<Record<ChatFileType, string>> = {
-  "image/png": ".png",
-  "image/jpeg": ".jpg",
-  "image/gif": ".gif",
-  "image/webp": ".webp",
-  "text/html": ".html",
-};
+const EXTENSIONS: Readonly<Record<ChatFileType, string>> = { ...MEDIA_EXTENSIONS, "text/html": "html" };
 
 const attempt = (task: () => Promise<void>) =>
   Effect.tryPromise({ try: task, catch: (cause) => new ChatFileFailed({ cause }) });
@@ -28,7 +22,7 @@ export const ChatFileStoreLive = (root: string) => {
       attempt(async () => {
         const folder = folderOf(chatId);
         await mkdir(folder, { recursive: true });
-        await writeFile(join(folder, file + EXTENSIONS[type]), content, { flag: "wx" });
+        await writeFile(join(folder, `${file}.${EXTENSIONS[type]}`), content, { flag: "wx" });
       }),
     remove: ({ id }) => attempt(() => rm(id, { force: true })),
     removeAll: (chatId) => attempt(() => rm(folderOf(chatId), { recursive: true, force: true })),

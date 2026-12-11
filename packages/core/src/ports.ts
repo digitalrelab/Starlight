@@ -40,6 +40,8 @@ import type {
   DatabaseUsage,
   DeviceCode,
   GitStatus,
+  GeneratedMediaKind,
+  GeneratedMediaType,
   McpServerId,
   McpServerStatus,
   SetupFailed,
@@ -955,7 +957,7 @@ export class CleanupStore extends Context.Service<
   }
 >()("@starlight/core/CleanupStore") {}
 
-export type ChatFileType = ChatImageType | "text/html";
+export type ChatFileType = GeneratedMediaType | "text/html";
 
 export class ChatFileFailed extends Data.TaggedError("ChatFileFailed")<{ readonly cause: unknown }> {
   override get message() {
@@ -1035,6 +1037,24 @@ export interface StoredProcess {
   readonly name: string;
   readonly startedAt: number;
 }
+
+export interface StoredGeneration {
+  readonly id: string;
+  readonly chatId: ChatId;
+  readonly server: McpServerId;
+  readonly kind: GeneratedMediaKind;
+  readonly task: string;
+  readonly startedAt: number;
+}
+
+export class GenerationStore extends Context.Service<
+  GenerationStore,
+  {
+    readonly add: (generation: StoredGeneration) => Effect.Effect<void>;
+    readonly remove: (id: string) => Effect.Effect<void>;
+    readonly all: Effect.Effect<ReadonlyArray<StoredGeneration>>;
+  }
+>()("@starlight/core/GenerationStore") {}
 
 export class ProcessStore extends Context.Service<
   ProcessStore,
@@ -1123,9 +1143,20 @@ export type McpContent =
       readonly mediaType: Option.Option<string>;
     };
 
+export interface McpJob {
+  readonly task: string;
+  readonly kind: GeneratedMediaKind;
+}
+
 export interface McpToolResult {
   readonly content: ReadonlyArray<McpContent>;
   readonly failed: boolean;
+  readonly jobs: ReadonlyArray<McpJob>;
+}
+
+export interface McpMedia {
+  readonly type: GeneratedMediaType;
+  readonly content: Uint8Array;
 }
 
 export interface McpTool {
@@ -1141,6 +1172,7 @@ export interface McpConnection {
     name: string,
     input: Readonly<Record<string, unknown>>,
   ) => Effect.Effect<McpToolResult, McpServerStatus | Error>;
+  readonly follow: (job: McpJob) => Effect.Effect<McpMedia, McpServerStatus | Error>;
 }
 
 export class McpServers extends Context.Service<

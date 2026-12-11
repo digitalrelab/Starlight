@@ -27,6 +27,7 @@ import { MediaLibrary } from "./media.ts";
 import { MessageExports } from "./message-exports.ts";
 import { Notes } from "./notes.ts";
 import { NotesFolders } from "./notes-folders.ts";
+import { Generations } from "./generations.ts";
 import { Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
 import { PullRequests } from "./pull-requests.ts";
@@ -83,7 +84,7 @@ export const CoreLive = Layer.mergeAll(
     Chats.layer.pipe(
       Layer.provide([AgentTools.layer, AgentWorkspaces.layer]),
       Layer.merge(AppBadgeUpdaterLive),
-      Layer.provide([Approvals.layer, Processes.layer]),
+      Layer.provide([Approvals.layer, Processes.layer, Generations.layer]),
       Layer.provide(StepEndings.layer),
     ),
   ),

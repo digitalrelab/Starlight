@@ -38,6 +38,10 @@ const findPictures = ({ role, parts }: PictureMessage) =>
     switch (part._tag) {
       case "Image":
         return part.state._tag === "Ready" ? [{ _tag: "Image", image: part.state.file }] : [];
+      case "GenerationEnded":
+        return part.kind === "image" && part.result._tag === "Ready"
+          ? [{ _tag: "Image", image: part.result.file }]
+          : [];
       case "Text":
         if (role === "user") return [];
         return embedsIn(part.text).flatMap((url) => {

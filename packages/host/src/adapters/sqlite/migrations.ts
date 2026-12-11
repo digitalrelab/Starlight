@@ -830,4 +830,17 @@ export const migrations = Migrator.fromRecord({
     yield* sql`DROP INDEX folders_by_parent`;
     yield* sql`CREATE INDEX folders_by_id ON entries (source, id) WHERE kind = 'directory'`;
   }),
+  "0062_generations": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`
+      CREATE TABLE generations (
+        id TEXT PRIMARY KEY,
+        chat_id TEXT NOT NULL REFERENCES chats (id) ON DELETE CASCADE,
+        server TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        task TEXT NOT NULL,
+        started_at INTEGER NOT NULL
+      ) WITHOUT ROWID
+    `;
+  }),
 });

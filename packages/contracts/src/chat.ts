@@ -3,6 +3,7 @@ import { AgentActionKind, AgentQuestion, Approval, QuestionAnswers } from "./acc
 import { AgentProviderId, ModelId } from "./agent.ts";
 import { LineTotals } from "./diff.ts";
 import { SourceError, SourceUnavailable } from "./errors.ts";
+import { Generation, GenerationEnded } from "./generation.ts";
 import { EntryRef, FileId, ProjectId, SubagentId } from "./ids.ts";
 import { PagePart, StoredPage } from "./page.ts";
 import { AgentProcess, ProcessEnded } from "./process.ts";
@@ -53,11 +54,6 @@ export const ChatSummary = Schema.Struct({
   head: Schema.NullOr(RepositoryHead),
 });
 export type ChatSummary = typeof ChatSummary.Type;
-
-export const ChatImageType = Schema.Literals(["image/png", "image/jpeg", "image/gif", "image/webp"]);
-export type ChatImageType = typeof ChatImageType.Type;
-
-export const isChatImageType = Schema.is(ChatImageType);
 
 export const MAX_PROMPT_IMAGES = 10;
 export const MAX_AGENT_IMAGE_BYTES = 3.75 * 1024 ** 2;
@@ -197,8 +193,10 @@ export const MessagePart = Schema.Union([
     answers: Schema.optionalKey(QuestionAnswers),
   }),
   Schema.TaggedStruct("Image", { id: Schema.String, state: ImageState }),
+  Generation,
   PagePart,
   ProcessEnded,
+  GenerationEnded,
   PullRequestMerged,
   CompactionPart,
   FreshContextPart,
@@ -211,10 +209,10 @@ export type SubagentPart = Extract<MessagePart, { readonly _tag: "Subagent" }>;
 export type ToolPart = Extract<MessagePart, { readonly _tag: "Tool" }>;
 export type QuestionsPart = Extract<MessagePart, { readonly _tag: "Questions" }>;
 
-export type UpdatePart = ProcessEnded | PullRequestMerged;
+export type UpdatePart = ProcessEnded | GenerationEnded | PullRequestMerged;
 
 export const isUpdatePart = (part: MessagePart): part is UpdatePart =>
-  part._tag === "ProcessEnded" || part._tag === "PullRequestMerged";
+  part._tag === "ProcessEnded" || part._tag === "GenerationEnded" || part._tag === "PullRequestMerged";
 
 export const imagesIn = (parts: ReadonlyArray<MessagePart>): ReadonlyArray<StoredImage> =>
   parts.flatMap((part) => (part._tag === "Image" && part.state._tag === "Ready" ? [part.state] : []));
@@ -247,6 +245,7 @@ export const endTool = (tool: ToolPart, status: "stopped" | "interrupted"): Tool
 
 export const filesIn = (parts: ReadonlyArray<MessagePart>) =>
   parts.flatMap((part) => {
+    if (part._tag === "GenerationEnded") return part.result._tag === "Ready" ? [part.result.file] : [];
     if ((part._tag !== "Image" && part._tag !== "Page") || part.state._tag !== "Ready") return [];
     const { state } = part;
     return "preview" in state && state.preview ? [state.file, state.preview] : [state.file];
@@ -339,6 +338,8 @@ export const DraftChange = Schema.Union([
   CompactionMeasured,
   FreshContextPart,
   ProcessEnded,
+  Generation,
+  GenerationEnded,
 ]);
 export type DraftChange = typeof DraftChange.Type;
 
@@ -454,6 +455,8 @@ const changeParts = (
       return parts.map((part) => (part === latest ? { ...latest, tokens: change.tokens } : part));
     }
     case "ProcessEnded":
+    case "Generation":
+    case "GenerationEnded":
       return [...parts, change];
   }
 };

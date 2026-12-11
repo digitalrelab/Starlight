@@ -25,7 +25,7 @@ import { useCopyChatImage, useReadChatImage } from "./chat-image-files.ts";
 import type { ExportFormat } from "./export-formats.ts";
 import { closeExport, type ExportRequest, exportRequest } from "./export-request.ts";
 
-type LocalFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
+type LocalFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" | "ChatMedia" }>;
 
 const HTML = "text/html";
 
@@ -105,6 +105,7 @@ const Form = ({ request, project, submitRef }: FormProps) => {
       case "Rendered":
         return exportRendered.mutate({ ...format.page, directory, name: fileName });
       case "ChatHtml":
+      case "ChatMedia":
         return exportSource.mutate({ ...format.chatFile, name: stem, directory });
       case "Markup":
         return exportContent.mutate(async () => new Blob([format.html], { type: HTML }));
@@ -112,8 +113,12 @@ const Form = ({ request, project, submitRef }: FormProps) => {
         return exportContent.mutate(() => readChatImage(format.chatFile, format.type));
     }
   };
-  const copy = () =>
-    format._tag === "Rendered" ? copyRendered.mutate(format.page) : copyLocal.mutate(format);
+  const copy =
+    format._tag === "Rendered"
+      ? () => copyRendered.mutate(format.page)
+      : format._tag === "ChatMedia"
+        ? null
+        : () => copyLocal.mutate(format);
 
   return (
     <>
@@ -171,15 +176,17 @@ const Form = ({ request, project, submitRef }: FormProps) => {
               {exporting ? "Exporting…" : valid ? `Export “${fileName}”` : "Export"}
             </span>
           </button>
-          <button
-            type="button"
-            disabled={exporting || copying}
-            className={cn(dialogRow, "disabled:text-subtlest")}
-            onClick={copy}
-          >
-            <Icon icon={CopyIcon} className="text-subtle" />
-            {copying ? "Copying…" : "Copy"}
-          </button>
+          {copy ? (
+            <button
+              type="button"
+              disabled={exporting || copying}
+              className={cn(dialogRow, "disabled:text-subtlest")}
+              onClick={copy}
+            >
+              <Icon icon={CopyIcon} className="text-subtle" />
+              {copying ? "Copying…" : "Copy"}
+            </button>
+          ) : null}
           <DialogCancel />
         </div>
       </form>

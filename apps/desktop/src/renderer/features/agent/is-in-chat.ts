@@ -1,4 +1,4 @@
-import { type ChatDetail, imagesIn } from "@starlight/client";
+import { type ChatDetail, filesIn } from "@starlight/client";
 import type { OpenedItem } from "#renderer/features/navigation/opened-item.ts";
 
 const partsOf = ({ messages, draft, queue }: ChatDetail) =>
@@ -12,7 +12,7 @@ export const isInChat = (item: OpenedItem, detail: ChatDetail) => {
     case "Edits":
       return detail.messages.some(({ id }) => id === item.messageId);
     case "Image":
-      return imagesIn(partsOf(detail)).some(({ file }) => file === item.image);
+      return filesIn(partsOf(detail)).includes(item.image);
     case "Page":
       return partsOf(detail).some((part) => part._tag === "Page" && part.id === item.pageId);
   }

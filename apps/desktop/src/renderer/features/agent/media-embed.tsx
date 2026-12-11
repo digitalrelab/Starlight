@@ -23,7 +23,7 @@ import {
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-const frame = "relative overflow-hidden rounded-md font-sans text-base text-default select-none";
+export const EMBED_FRAME = "relative overflow-hidden rounded-md font-sans text-base text-default select-none";
 
 const placeholderSize = (target: EntryTarget) =>
   target._tag === "Path" && mediaPresentationOf(target.path) === "audio"
@@ -53,7 +53,7 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
       <Link
         {...link}
         {...linkedEntry}
-        className={cn(frame, "block cursor-zoom-in no-underline focus-ring")}
+        className={cn(EMBED_FRAME, "block cursor-zoom-in no-underline focus-ring")}
         style={style}
         onClick={(event) => {
           event.preventDefault();
@@ -70,7 +70,7 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
       {...linkedEntry}
       role="group"
       aria-label={label || entry.name}
-      className={cn(frame, "group/embed", className)}
+      className={cn(EMBED_FRAME, "group/embed", className)}
       style={style}
     >
       {content}
