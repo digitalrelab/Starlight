@@ -21,8 +21,6 @@ const insideProject = ({ relativePath }: SystemTarget) => {
   return below.length > 0 ? below.join("/") : null;
 };
 
-const isImage = ({ kind, ref }: SystemTarget) => kind === "file" && mediaKindOf(entryName(ref)) === "image";
-
 export const SystemMenuItems = ({ target, readTargets }: Props) => {
   const { mutations } = useStarlight();
   const { mutate: open } = useMutation({
@@ -35,15 +33,10 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     ...copied("Couldn’t copy the image"),
   });
   const copyEntries = useCopyEntries(`Couldn’t copy the ${target.kind === "directory" ? "folder" : "file"}`);
+  const isImage = target.kind === "file" && mediaKindOf(entryName(target.ref)) === "image";
   const readAll = () => {
     const targets = readTargets?.() ?? [];
     return targets.length > 0 ? targets : [target];
-  };
-  const copy = () => {
-    const targets = readAll();
-    const [only, ...rest] = targets;
-    if (only && rest.length === 0 && isImage(only)) copyImage(only.ref);
-    else copyEntries(targets);
   };
   const copyEach = (noun: string, textOf: (each: SystemTarget) => string | null) => {
     const texts = readAll().flatMap((each) => textOf(each) ?? []);
@@ -51,16 +44,16 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
   };
   return (
     <>
-      <Menu.Item icon={CopyIcon} onClick={copy}>
+      <Menu.Item icon={CopyIcon} onClick={() => copyEntries(readAll())}>
         Copy
       </Menu.Item>
       <Menu.Submenu>
         <Menu.SubmenuTrigger icon={ClipboardIcon}>Copy As</Menu.SubmenuTrigger>
         <Menu.Popup>
-          {isImage(target) ? (
+          {isImage ? (
             <>
-              <Menu.Item icon={undefined} onClick={() => copyEntries(readAll())}>
-                File
+              <Menu.Item icon={undefined} onClick={() => copyImage(target.ref)}>
+                Image
               </Menu.Item>
               <Menu.Separator />
             </>
