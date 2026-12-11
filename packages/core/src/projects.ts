@@ -356,10 +356,10 @@ export class Projects extends Context.Service<
         resolvePath: Effect.fn("Projects.resolvePath")(function* (id, path) {
           const { folder } = yield* get(id);
           const { source, id: root } = folder.ref;
-          const [name, ...rest] = path.split("/").filter((segment) => segment !== "" && segment !== ".");
-          if (name !== folder.name) return yield* new PathNotFound({ path });
+          const segments = path.split("/").filter((segment) => segment !== "" && segment !== ".");
+          const inside = segments[0] === folder.name ? segments.slice(1) : segments;
           const driver = yield* driverFor(source);
-          const resolved = driver.resolve(root, rest.join("/"));
+          const resolved = driver.resolve(root, inside.join("/"));
           if (!driver.contains(root, resolved)) return yield* new PathNotFound({ path });
           return { source, id: resolved };
         }),
