@@ -1,10 +1,11 @@
 import { type Entry, entryName, mediaKindOf } from "@starlight/client";
 import { CopyIcon, ExternalLinkIcon } from "@starlight/icons";
-import { addToast, Menu } from "@starlight/ui";
+import { Menu } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { copyText } from "#renderer/lib/clipboard.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { ShowInFileManagerItem, useShowInFileManager } from "#renderer/lib/file-manager.tsx";
+import { copied, useCopyEntries } from "./copy-entries.ts";
 
 export interface SystemTarget extends Pick<Entry, "ref" | "kind"> {
   readonly relativePath: string | null;
@@ -14,8 +15,6 @@ interface Props {
   readonly target: SystemTarget;
   readonly readTargets?: () => ReadonlyArray<SystemTarget>;
 }
-
-const copied = (failure: string) => ({ onSuccess: () => addToast({ title: "Copied" }), meta: { failure } });
 
 const insideProject = ({ relativePath }: SystemTarget) => {
   const [, ...below] = relativePath?.split("/") ?? [];
@@ -34,10 +33,7 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     ...copied("Couldn’t copy the image"),
   });
   const entryLabel = target.kind === "directory" ? "Folder" : "File";
-  const { mutate: copyEntries } = useMutation({
-    ...mutations.copyEntries(),
-    ...copied(`Couldn’t copy the ${entryLabel.toLowerCase()}`),
-  });
+  const copyEntries = useCopyEntries(`Couldn’t copy the ${entryLabel.toLowerCase()}`);
   const readAll = () => {
     const [first = target, ...rest] = readTargets?.() ?? [];
     return [first, ...rest] as const;

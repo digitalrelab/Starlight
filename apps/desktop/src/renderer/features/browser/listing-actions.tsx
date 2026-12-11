@@ -1,6 +1,7 @@
 import type { Entry, EntryRef } from "@starlight/client";
 import { ContextMenu, isEditable, Menu } from "@starlight/ui";
 import { type ReactNode, useRef, useState } from "react";
+import { useCopyEntries } from "#renderer/features/entry-actions/copy-entries.ts";
 import { EntryMenuItems } from "#renderer/features/entry-actions/entry-menu-items.tsx";
 import { SystemMenuItems } from "#renderer/features/entry-actions/system-menu-items.tsx";
 import { TrashDialog } from "#renderer/features/entry-actions/trash-dialog.tsx";
@@ -42,6 +43,7 @@ export const ListingActions = ({
   const [pasted, setPasted] = useState<ReadonlyArray<EntryRef>>([]);
   useFollowAll(selection, entries, pasted);
   const paste = usePasteEntries(projectId, setPasted);
+  const copyEntries = useCopyEntries("Couldn’t copy the selection");
 
   const folder = target && trailOf(target).at(-1);
 
@@ -69,6 +71,12 @@ export const ListingActions = ({
             if (!isDeleteKey(event)) return;
             event.preventDefault();
             confirmTrash();
+          }}
+          onCopy={(event) => {
+            const [first, ...rest] = readSelected();
+            if (!first || isEditable(event.target)) return;
+            event.preventDefault();
+            copyEntries([first.ref, ...rest.map(({ ref }) => ref)]);
           }}
           onPaste={(event) => {
             if (!directory || isEditable(event.target)) return;
