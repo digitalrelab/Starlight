@@ -1,6 +1,8 @@
 import type { Crumb, Entry, EntryRef, LocatedEntry } from "@starlight/client";
 import { useQuery } from "@tanstack/react-query";
+import { entryLink, revealLink } from "#renderer/features/navigation/entry-links.ts";
 import { usePathIn } from "#renderer/features/navigation/folder-names.ts";
+import { OpenMenuItems } from "#renderer/features/navigation/open-menu-items.tsx";
 import { MissingItem } from "#renderer/features/references/missing-item.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { SystemMenuItems } from "./system-menu-items.tsx";
@@ -20,12 +22,22 @@ interface Props {
   readonly located: LocatedEntry;
 }
 
-export const LocatedEntryItems = ({ located: { entry, location, trail } }: Props) =>
+const SystemItems = ({ located: { entry, location, trail } }: Props) =>
   location ? (
     <ProjectEntryItems projectId={location.project} trail={trail} entry={entry} />
   ) : (
     <SystemMenuItems target={{ ...entry, relativePath: null }} />
   );
+
+export const LocatedEntryItems = ({ located }: Props) => {
+  const { entry, location, browsable } = located;
+  const folder = entry.kind === "file" && location && browsable ? revealLink(entry.ref, location) : undefined;
+  return (
+    <OpenMenuItems open={entryLink(located)} folder={folder}>
+      <SystemItems located={located} />
+    </OpenMenuItems>
+  );
+};
 
 export const LinkedEntryItems = ({ entry }: { readonly entry: EntryRef }) => {
   const { queries } = useStarlight();
