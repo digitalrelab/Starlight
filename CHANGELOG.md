@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.38.0](https://github.com/digitalrelab/Starlight/compare/v0.37.0...v0.38.0) (2026-12-11)
+
+
+### Features
+
+* **command-palette:** scope search to the current project ([#657](https://github.com/digitalrelab/Starlight/issues/657)) ([5c9ef4f](https://github.com/digitalrelab/Starlight/commit/5c9ef4f1e3aa4bf4db1cc7b3417ff91b96d2003c))
+* **files:** copy selected files with ⌘C ([#656](https://github.com/digitalrelab/Starlight/issues/656)) ([97a0053](https://github.com/digitalrelab/Starlight/commit/97a00533bf19b44afedb64dd27239256ac52b637))
+* **files:** paste files and folders from the clipboard ([#651](https://github.com/digitalrelab/Starlight/issues/651)) ([0d6c835](https://github.com/digitalrelab/Starlight/commit/0d6c835fb9313a5be1a46338955b8ffee162f5a1))
+* **files:** select pasted items ([#655](https://github.com/digitalrelab/Starlight/issues/655)) ([58f096a](https://github.com/digitalrelab/Starlight/commit/58f096a7bd07c57774653867ac555be36a0fbb83))
+* **mcp:** connect and sign in to MCP servers ([#658](https://github.com/digitalrelab/Starlight/issues/658)) ([7e322a3](https://github.com/digitalrelab/Starlight/commit/7e322a37170d421afa6c29c00c6f33089df63b69))
+
+
+### Bug Fixes
+
+* **files:** keep the original image when copying an image ([#659](https://github.com/digitalrelab/Starlight/issues/659)) ([f4007eb](https://github.com/digitalrelab/Starlight/commit/f4007eb860f0298e9ba2164ded8afca4f8e2f485))
+* **references:** resolve links without the project folder name ([#652](https://github.com/digitalrelab/Starlight/issues/652)) ([903689c](https://github.com/digitalrelab/Starlight/commit/903689c3830741badc83b19014f28e4044bd4e73))
+
 ## [0.37.0](https://github.com/digitalrelab/Starlight/compare/v0.36.0...v0.37.0) (2026-12-11)
 
 
