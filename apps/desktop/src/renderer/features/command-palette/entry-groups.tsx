@@ -32,11 +32,9 @@ interface EntryScope {
   readonly within: Project | null;
 }
 
-type SearchStatus = "idle" | "pending" | "answered";
-
 interface EntryGroups {
   readonly groups: ReadonlyArray<CommandGroup>;
-  readonly status: SearchStatus;
+  readonly status: "idle" | "pending" | "answered";
 }
 
 export const useEntryGroups = (text: string, { preferred, within }: EntryScope): EntryGroups => {
