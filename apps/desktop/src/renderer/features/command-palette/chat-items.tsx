@@ -24,7 +24,11 @@ interface ChatItems {
   readonly overview: ReadonlyArray<CommandGroup>;
 }
 
-export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }: HeldChats): ChatItems => {
+export const useChatItems = (
+  projects: ReadonlyArray<Project>,
+  { latest, held }: HeldChats,
+  within: string | null,
+): ChatItems => {
   const linkActions = useLinkActions();
   const { chatId: openId } = useParams({ strict: false });
 
@@ -35,7 +39,7 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
     return {
       key: chat.id,
       label: chat.title,
-      detail: projectNames.get(chat.projectId),
+      detail: within === null ? projectNames.get(chat.projectId) : undefined,
       notice: notice && (
         <span aria-hidden className={notice.color}>
           {notice.label}
@@ -49,7 +53,7 @@ export const useChatItems = (projects: ReadonlyArray<Project>, { latest, held }:
   const itemsById = new Map(latest.map((chat) => [chat.id, itemOf(chat)]));
   const itemsOf = (chats: ReadonlyArray<ChatSummary>) => chats.flatMap(({ id }) => itemsById.get(id) ?? []);
 
-  const chats = byRecentlyOpened(held);
+  const chats = byRecentlyOpened(held).filter(({ projectId }) => within === null || projectId === within);
   const others = chats.filter(({ id }) => id !== openId);
   const needsYou = itemsOf(
     others

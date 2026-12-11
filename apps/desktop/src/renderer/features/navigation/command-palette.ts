@@ -10,15 +10,26 @@ export const PROJECT_SWITCHER_SHORTCUT = ["Meta", PROJECT_SWITCHER.key];
 
 type Mode = "search" | "create" | "projects";
 
+export type PaletteScope =
+  | { readonly _tag: "Current" }
+  | { readonly _tag: "All" }
+  | { readonly _tag: "Project"; readonly id: string };
+
+export const CURRENT_SCOPE: PaletteScope = { _tag: "Current" };
+
+export const ALL_SCOPE: PaletteScope = { _tag: "All" };
+
 export const commandPalette = {
   isOpen: defineLauncher(),
   mode: createStore<Mode>("search"),
   query: createStore(""),
+  scope: createStore<PaletteScope>(CURRENT_SCOPE),
 };
 
 const open = (mode: Mode, text: string) => {
   commandPalette.mode.set(mode);
   commandPalette.query.set(text);
+  commandPalette.scope.set(CURRENT_SCOPE);
   commandPalette.isOpen.set(true);
 };
 
