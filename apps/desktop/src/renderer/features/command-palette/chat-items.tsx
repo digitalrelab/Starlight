@@ -39,7 +39,7 @@ export const useChatItems = (
     return {
       key: chat.id,
       label: chat.title,
-      detail: within === null ? projectNames.get(chat.projectId) : undefined,
+      detail: chat.projectId === within ? undefined : projectNames.get(chat.projectId),
       notice: notice && (
         <span aria-hidden className={notice.color}>
           {notice.label}
@@ -53,7 +53,8 @@ export const useChatItems = (
   const itemsById = new Map(latest.map((chat) => [chat.id, itemOf(chat)]));
   const itemsOf = (chats: ReadonlyArray<ChatSummary>) => chats.flatMap(({ id }) => itemsById.get(id) ?? []);
 
-  const chats = byRecentlyOpened(held).filter(({ projectId }) => within === null || projectId === within);
+  const inScope = ({ projectId }: ChatSummary) => within === null || projectId === within;
+  const chats = byRecentlyOpened(held);
   const others = chats.filter(({ id }) => id !== openId);
   const needsYou = itemsOf(
     others
@@ -61,9 +62,9 @@ export const useChatItems = (
       .toSorted((a, b) => waitingFirst(a.status, b.status) || b.updatedAt - a.updatedAt),
   );
   const collapsedNeedsYou = useCollapsed("needs-you", needsYou, CHAT_ROWS);
-  const recent = itemsOf(others.filter((chat) => !needsAttention(chat)));
+  const recent = itemsOf(others.filter((chat) => inScope(chat) && !needsAttention(chat)));
   return {
-    items: itemsOf(chats),
+    items: itemsOf(chats.filter(inScope)),
     overview: [
       { label: NEEDS_YOU, items: collapsedNeedsYou },
       { label: "Recent", items: recent.slice(0, Math.max(MIN_RECENT_ROWS, CHAT_ROWS - needsYou.length)) },
