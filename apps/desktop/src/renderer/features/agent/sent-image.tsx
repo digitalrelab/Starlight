@@ -27,7 +27,7 @@ interface ImageProps {
 }
 
 const TILE =
-  "relative inline-block overflow-hidden rounded-md border border-default bg-surface-sunken select-none";
+  "relative inline-block overflow-hidden rounded-md border border-default bg-surface-sunken select-none menu-ring";
 
 const usePreview = (chatId: string, { file, preview = file }: StoredImage) => useChatImage(chatId, preview);
 

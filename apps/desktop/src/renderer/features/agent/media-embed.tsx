@@ -23,7 +23,7 @@ import {
 import { isPicture, mediaPresentationOf } from "#renderer/features/viewer/presentation.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 
-const frame = "relative overflow-hidden rounded-md font-sans text-base text-default select-none";
+const frame = "relative overflow-hidden rounded-md font-sans text-base text-default select-none menu-ring";
 
 const placeholderSize = (target: EntryTarget) =>
   target._tag === "Path" && mediaPresentationOf(target.path) === "audio"
