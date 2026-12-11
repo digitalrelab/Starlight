@@ -12,6 +12,7 @@ import { matchesShortcut, type ShortcutBinding } from "./shortcuts.tsx";
 import { useSteady } from "./steady.tsx";
 import { useDwell } from "./use-dwell.ts";
 import { useHasChanged } from "./use-has-changed.ts";
+import { useHeld } from "./use-held.ts";
 
 export interface CommandItem {
   readonly key: string;
@@ -111,12 +112,14 @@ const labelOf = (item: CommandItem) => item.label;
 
 const prepare = (item: CommandItem) => void item.prepare?.();
 
+const isEmpty = (groups: ReadonlyArray<CommandGroup>) => groups.every(({ items }) => items.length === 0);
+
 const Root = ({
   placeholder,
   query,
   onQueryChange,
   groups,
-  pending,
+  pending = false,
   inputRef,
   inputShortcut,
   footer,
@@ -149,7 +152,7 @@ const Root = ({
         className="h-14 shrink-0 bg-transparent px-dialog text-lg outline-none placeholder:text-subtlest"
       />
       <Autocomplete.Empty className="px-dialog pb-4 text-subtlest empty:hidden">
-        {pending ? null : "No results"}
+        {useHeld(isEmpty(groups), pending) ? "No results" : null}
       </Autocomplete.Empty>
       <ScrollArea className="max-h-[min(30rem,60vh)]">
         <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>
