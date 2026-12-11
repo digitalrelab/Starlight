@@ -428,7 +428,9 @@ export class HostRpcs extends RpcGroup.make(
     payload: { server: McpServerId },
     error: SetupFailed,
   }),
-  Rpc.make("CancelMcpServerSignIn"),
+  Rpc.make("CancelMcpServerSignIn", {
+    payload: { server: McpServerId },
+  }),
   Rpc.make("SignOutOfMcpServer", {
     payload: { server: McpServerId },
     error: SetupFailed,

@@ -804,7 +804,8 @@ const createMutations = (
       onSettled: () => queryClient.invalidateQueries(queries.mcpServer(server)),
     }),
 
-  cancelMcpServerSignIn: () => mutationOptions({ mutationFn: () => client.mcpServers.cancelSignIn() }),
+  cancelMcpServerSignIn: (server: McpServerId) =>
+    mutationOptions({ mutationFn: () => client.mcpServers.cancelSignIn(server) }),
 
   signOutOfMcpServer: (server: McpServerId) =>
     mutationOptions({

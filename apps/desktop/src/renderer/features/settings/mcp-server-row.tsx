@@ -23,7 +23,7 @@ interface ConnectRowProps {
 const ConnectRow = ({ server, action, message }: ConnectRowProps) => {
   const { mutations } = useStarlight();
   const { mutate } = useMutation({
-    ...mutations.cancelMcpServerSignIn(),
+    ...mutations.cancelMcpServerSignIn(server),
     meta: { failure: "Couldn’t cancel the sign-in" },
   });
   return (

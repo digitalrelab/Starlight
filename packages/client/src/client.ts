@@ -327,7 +327,7 @@ export const createClient = (ports: PortSources) => {
     mcpServers: {
       status: (server: McpServerId) => host((c) => c.GetMcpServerStatus({ server })),
       signIn: (server: McpServerId) => host((c) => c.SignInToMcpServer({ server })),
-      cancelSignIn: () => host((c) => c.CancelMcpServerSignIn()),
+      cancelSignIn: (server: McpServerId) => host((c) => c.CancelMcpServerSignIn({ server })),
       signOut: (server: McpServerId) => host((c) => c.SignOutOfMcpServer({ server })),
     },
     chats: {
