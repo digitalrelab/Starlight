@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { McpServerId } from "./mcp.ts";
 import { StartedStep } from "./step.ts";
 
 export const AgentAccess = Schema.Literals(["read", "ask", "edit", "full"]);
@@ -9,6 +10,13 @@ export const AgentCommand = Schema.TaggedStruct("Command", {
   directory: Schema.String,
 });
 export type AgentCommand = typeof AgentCommand.Type;
+
+export const McpToolCall = Schema.TaggedStruct("McpToolCall", {
+  server: McpServerId,
+  tool: Schema.String,
+  input: Schema.String,
+});
+export type McpToolCall = typeof McpToolCall.Type;
 
 export const AgentAction = Schema.Union([
   Schema.TaggedStruct("Edit", { files: Schema.Array(Schema.String), changes: Schema.String }),
@@ -50,7 +58,7 @@ export type AgentQuestions = typeof AgentQuestions.Type;
 export const QuestionAnswers = Schema.Array(Schema.Array(Schema.String));
 export type QuestionAnswers = typeof QuestionAnswers.Type;
 
-export const RequestedAction = Schema.Union([AgentAction, SecretCommand, AgentQuestions]);
+export const RequestedAction = Schema.Union([AgentAction, McpToolCall, SecretCommand, AgentQuestions]);
 export type RequestedAction = typeof RequestedAction.Type;
 
 const SecretValue = Schema.Redacted(Schema.NonEmptyString);

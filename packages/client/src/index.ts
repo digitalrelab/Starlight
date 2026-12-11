@@ -164,6 +164,7 @@ export {
   MAX_PREVIEW_BYTES,
   MAX_PROMPT_IMAGES,
   MAX_TEXT_BYTES,
+  MCP_SERVER_NAMES,
   MCP_SERVERS,
   mediaKindOf,
   mediaTypeOf,

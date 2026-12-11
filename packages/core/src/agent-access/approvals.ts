@@ -9,6 +9,7 @@ import {
   type ChatId,
   EntryId,
   LocalSource,
+  type McpToolCall,
   type ProvidedSecrets,
   type QuestionAnswers,
   type RequestedAction,
@@ -64,7 +65,16 @@ interface Pending {
   asked: boolean;
 }
 
-const commandKey = ({ command, directory }: AgentCommand) => JSON.stringify([directory, command]);
+const repeatKeyOf = (action: RequestedAction) => {
+  switch (action._tag) {
+    case "Command":
+      return JSON.stringify(["Command", action.directory, action.command]);
+    case "McpToolCall":
+      return JSON.stringify(["McpToolCall", action.server, action.tool]);
+    default:
+      return undefined;
+  }
+};
 
 const secretKey = ({ name, label, detail }: SecretCommand["secrets"][number]) =>
   JSON.stringify([name, label, detail ?? null]);
@@ -78,13 +88,31 @@ const verdictOn = (
   if (access === "read") return "deny";
   if (action._tag === "SecretCommand") return "ask";
   if (access === "full" || (access === "edit" && automatic)) return "allow";
-  return action._tag === "Command" && repeats?.has(commandKey(action)) ? "allow" : "ask";
+  const key = repeatKeyOf(action);
+  return key !== undefined && repeats?.has(key) ? "allow" : "ask";
 };
 
-const previewOf = (action: RequestedAction): RequestedAction =>
-  action._tag === "Edit" ? { ...action, changes: limitLength(action.changes, CHANGES_LIMIT) } : action;
+const previewOf = (action: RequestedAction): RequestedAction => {
+  switch (action._tag) {
+    case "Edit":
+      return { ...action, changes: limitLength(action.changes, CHANGES_LIMIT) };
+    case "McpToolCall":
+      return { ...action, input: limitLength(action.input, CHANGES_LIMIT) };
+    default:
+      return action;
+  }
+};
 
-const summaryOf = (action: RequestedAction) => (action._tag === "Edit" ? { files: action.files } : action);
+const summaryOf = (action: RequestedAction) => {
+  switch (action._tag) {
+    case "Edit":
+      return { files: action.files };
+    case "McpToolCall":
+      return { server: action.server, tool: action.tool };
+    default:
+      return action;
+  }
+};
 
 const grantOf = (allowed: boolean): Option.Option<Grant> => (allowed ? Option.some(ALLOWED) : Option.none());
 
@@ -99,7 +127,7 @@ export class Approvals extends Context.Service<
     readonly setAccess: (access: AgentAccess) => Effect.Effect<AgentAccess>;
     readonly request: (
       chatId: ChatId,
-      action: AgentAction,
+      action: AgentAction | McpToolCall,
       step: StartedStep | null,
     ) => Effect.Effect<boolean>;
     readonly blockIfReadOnly: (chatId: ChatId, step: StartedStep | null) => Effect.Effect<boolean>;
@@ -267,14 +295,15 @@ export class Approvals extends Context.Service<
         const { chatId, approval } = pending;
         const { action } = approval;
         if (!(yield* decide(pending, grantOf(answer !== "deny")))) return false;
-        const remembers = answer === "allowRepeats" && action._tag === "Command";
-        if (remembers) repeats.set(chatId, new Set([...(repeats.get(chatId) ?? []), commandKey(action)]));
+        const repeatKey = answer === "allowRepeats" ? repeatKeyOf(action) : undefined;
+        if (repeatKey !== undefined)
+          repeats.set(chatId, new Set([...(repeats.get(chatId) ?? []), repeatKey]));
         yield* audit.record({
           actor: yield* CurrentActor,
           action: "AnswerApproval",
           target: JSON.stringify({ chatId, answer, ...summaryOf(action) }),
         });
-        if (remembers) yield* reconsider;
+        if (repeatKey !== undefined) yield* reconsider;
         return true;
       });
 

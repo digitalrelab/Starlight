@@ -5,6 +5,8 @@ export type McpServerId = typeof McpServerId.Type;
 
 export const MCP_SERVERS = McpServerId.literals;
 
+export const MCP_SERVER_NAMES: Readonly<Record<McpServerId, string>> = { runway: "Runway" };
+
 export const McpServerStatus = Schema.Union([
   Schema.TaggedStruct("Ready", {}),
   Schema.TaggedStruct("SignedOut", {}),
