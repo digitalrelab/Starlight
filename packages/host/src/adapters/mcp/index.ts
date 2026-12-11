@@ -1,36 +1,30 @@
-import { randomBytes } from "node:crypto";
 import { auth, UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { Tool } from "@modelcontextprotocol/sdk/types.js";
-import { type McpServerId, type McpServerStatus, SetupFailed } from "@starlight/contracts";
+import type { McpServerId, McpServerStatus } from "@starlight/contracts";
 import { type McpConnection, McpServers } from "@starlight/core";
-import { Effect, Layer, Option, Predicate, Semaphore } from "effect";
-import { makeCancellation } from "#adapters/cancellation.ts";
+import { Effect, Layer, Option, Semaphore } from "effect";
 import { Desktop } from "#adapters/desktop.ts";
 import { attempt } from "#adapters/error.ts";
 import { listenForCallback } from "#adapters/oauth-callback.ts";
+import { failWith, makeSignIns } from "#adapters/sign-in.ts";
 import { resultOf, toolOf } from "./content.ts";
 import { decodeLogin, encodeLogin, type Login, revokeLogin } from "./login.ts";
 import { makeProvider, SignInNeeded } from "./provider.ts";
 import { SERVER_URLS } from "./servers.ts";
 import { ENDED, READY, SIGNED_OUT, UNREACHABLE, UNREADABLE } from "./statuses.ts";
 
-const SIGN_IN_TIMEOUT = "5 minutes";
-
 const CALL_TIMEOUT_MS = 10 * 60 * 1000;
+
+const REVOKE_TIMEOUT = "10 seconds";
 
 const CLIENT = { name: "Starlight", version: "1" };
 
 const loginName = (id: McpServerId) => `mcp-${id}`;
 
-const randomToken = () => randomBytes(32).toString("base64url");
-
 const isSignInNeeded = (error: unknown) =>
   error instanceof SignInNeeded || error instanceof UnauthorizedError;
-
-const failWith = (reason: string) => (error: unknown) =>
-  Effect.logWarning(reason, error).pipe(Effect.andThen(Effect.fail(new SetupFailed({ reason }))));
 
 const listTools = async (client: Client) => {
   const tools: Array<Tool> = [];
@@ -47,7 +41,7 @@ export const McpServersLive = Layer.effect(McpServers)(
   Effect.gen(function* () {
     const desktop = yield* Desktop;
     const lock = yield* Semaphore.make(1);
-    const { cancelled, cancel } = yield* makeCancellation;
+    const signIns = yield* makeSignIns;
     const exclusively = <A, E>(task: Effect.Effect<A, E>) => Effect.uninterruptible(lock.withPermit(task));
     const logins = new Map<McpServerId, Option.Option<Login>>();
     const clients = new Map<McpServerId, Client>();
@@ -72,6 +66,11 @@ export const McpServersLive = Layer.effect(McpServers)(
         ),
       );
 
+    const forget = (id: McpServerId) =>
+      desktop
+        .deleteLogin(loginName(id))
+        .pipe(Effect.tap(() => Effect.sync(() => logins.set(id, Option.none()))));
+
     const disconnect = (id: McpServerId) =>
       Effect.promise(async () => {
         const client = clients.get(id);
@@ -79,14 +78,27 @@ export const McpServersLive = Layer.effect(McpServers)(
         await client?.close().catch(() => undefined);
       });
 
-    const revoke = (id: McpServerId, login: Login) =>
-      attempt(() => revokeLogin(SERVER_URLS[id], login)).pipe(
-        Effect.catch((error) => Effect.logWarning("Couldn't revoke the MCP server login", error)),
-      );
+    const revoke = (id: McpServerId) =>
+      Option.match({
+        onNone: () => Effect.void,
+        onSome: (login: Login) =>
+          attempt((signal) => revokeLogin(SERVER_URLS[id], login, signal)).pipe(
+            Effect.timeout(REVOKE_TIMEOUT),
+            Effect.catch((error) => Effect.logWarning("Couldn't revoke the MCP server login", error)),
+          ),
+      });
+
+    const replace = (id: McpServerId, next: Option.Option<Login>) =>
+      Effect.gen(function* () {
+        const previous = yield* Effect.orElseSucceed(load(id), Option.none);
+        yield* disconnect(id);
+        yield* Option.match(next, { onNone: () => forget(id), onSome: (login) => keep(id, login) });
+        return previous;
+      });
 
     const open = (id: McpServerId, login: Login) =>
       attempt(async () => {
-        const { provider } = makeProvider(login.redirectUrl, login, {
+        const { provider } = makeProvider(login, {
           authorize: () => Promise.reject(new SignInNeeded()),
           save: (next) => Effect.runPromise(keep(id, next)),
         });
@@ -123,85 +135,59 @@ export const McpServersLive = Layer.effect(McpServers)(
       const forgetIfEnded = <A>(task: Effect.Effect<A, Error>) =>
         Effect.tapError(task, (error) => (isSignInNeeded(error) ? disconnect(id) : Effect.void));
       return {
-        tools: attempt(() => listTools(client)).pipe(forgetIfEnded),
+        tools: forgetIfEnded(attempt(() => listTools(client))),
         call: (name, input) =>
-          attempt((signal) =>
-            client.callTool(
-              { name, arguments: Predicate.isObject(input) ? (input as Record<string, unknown>) : {} },
-              undefined,
-              { signal, timeout: CALL_TIMEOUT_MS, resetTimeoutOnProgress: true },
+          forgetIfEnded(
+            attempt((signal) =>
+              client.callTool({ name, arguments: input }, undefined, {
+                signal,
+                timeout: CALL_TIMEOUT_MS,
+                resetTimeoutOnProgress: true,
+              }),
             ),
-          ).pipe(Effect.map(resultOf), forgetIfEnded),
+          ).pipe(Effect.map(resultOf)),
       };
     };
 
-    const connect = (id: McpServerId) => Effect.map(connectClient(id), (client) => connectionOf(id, client));
-
     const authorize = (id: McpServerId) =>
       Effect.gen(function* () {
-        const state = randomToken();
-        const callback = yield* listenForCallback(state);
+        const { state, redirectUri, code } = yield* listenForCallback;
         const serverUrl = SERVER_URLS[id];
         const { provider, login } = makeProvider(
-          callback.redirectUri,
-          {},
-          {
-            state,
-            authorize: (url) => Effect.runPromise(desktop.openLink(url.href)),
-            save: () => Promise.resolve(),
-          },
+          { redirectUrl: redirectUri },
+          { state, authorize: (url) => Effect.runPromise(desktop.openLink(url.href)) },
         );
         if ((yield* attempt(() => auth(provider, { serverUrl }))) === "REDIRECT") {
-          const code = yield* attempt(() => callback.code);
+          const received = yield* attempt(() => code);
           yield* desktop.showApp;
-          if (code === null) return yield* Effect.fail(new Error("The server didn't return a code"));
-          yield* attempt(() => auth(provider, { serverUrl, authorizationCode: code }));
+          if (received === null) return yield* Effect.fail(new Error("The server didn't return a code"));
+          yield* attempt(() => auth(provider, { serverUrl, authorizationCode: received }));
         }
         const signedIn = login();
         if (!signedIn) return yield* Effect.fail(new Error("The server didn't return a login"));
         return signedIn;
       }).pipe(Effect.scoped);
 
-    const replace = (id: McpServerId, login: Login) =>
-      Effect.gen(function* () {
-        const previous = yield* Effect.orElseSucceed(load(id), Option.none);
-        yield* disconnect(id);
-        yield* keep(id, login);
-        if (Option.isSome(previous)) yield* revoke(id, previous.value);
-      });
-
-    const signIn = (id: McpServerId) =>
-      authorize(id).pipe(
-        Effect.flatMap((login) => exclusively(replace(id, login))),
-        Effect.catch(failWith("Sign-in didn’t finish. Try again.")),
-        Effect.raceFirst(cancelled),
-        Effect.timeoutOrElse({
-          duration: SIGN_IN_TIMEOUT,
-          orElse: () => Effect.fail(new SetupFailed({ reason: "Sign-in timed out. Try again." })),
-        }),
-      );
-
-    const signOut = (id: McpServerId) =>
-      Effect.gen(function* () {
-        const login = yield* load(id);
-        yield* disconnect(id);
-        if (Option.isSome(login)) yield* revoke(id, login.value);
-        yield* desktop.deleteLogin(loginName(id));
-        logins.set(id, Option.none());
-      }).pipe(Effect.catchTag("DesktopFailed", failWith("Couldn’t access your saved login. Try again.")));
-
-    const status = (id: McpServerId) =>
-      connectClient(id).pipe(
-        Effect.as(READY),
-        Effect.catch((failure: McpServerStatus) => Effect.succeed(failure)),
-      );
-
     return {
-      status,
-      signIn,
-      cancelSignIn: cancel,
-      signOut: (id) => exclusively(signOut(id)),
-      connect,
+      status: (id) =>
+        connectClient(id).pipe(
+          Effect.as(READY),
+          Effect.catch((failure: McpServerStatus) => Effect.succeed(failure)),
+        ),
+      signIn: (id) =>
+        signIns.run(
+          authorize(id).pipe(
+            Effect.flatMap((login) => exclusively(replace(id, Option.some(login)))),
+            Effect.flatMap(revoke(id)),
+          ),
+        ),
+      cancelSignIn: signIns.cancel,
+      signOut: (id) =>
+        exclusively(replace(id, Option.none())).pipe(
+          Effect.flatMap(revoke(id)),
+          Effect.catchTag("DesktopFailed", failWith("Couldn’t access your saved login. Try again.")),
+        ),
+      connect: (id) => Effect.map(connectClient(id), (client) => connectionOf(id, client)),
     };
   }),
 );

@@ -10,13 +10,12 @@ export class SignInNeeded extends Error {
 
 interface Handlers {
   readonly authorize: (url: URL) => Promise<void>;
-  readonly save: (login: Login) => Promise<void>;
+  readonly save?: (login: Login) => Promise<void>;
   readonly state?: string;
 }
 
 export const makeProvider = (
-  redirectUrl: string,
-  saved: Partial<Pick<Login, "client" | "tokens">>,
+  { redirectUrl, ...saved }: Pick<Login, "redirectUrl"> & Partial<Login>,
   { authorize, save, state }: Handlers,
 ) => {
   let client: OAuthClientInformationMixed | undefined = saved.client;
@@ -44,7 +43,7 @@ export const makeProvider = (
     saveTokens: (next) => {
       tokens = next;
       const current = login();
-      return current ? save(current) : undefined;
+      return current && save?.(current);
     },
     redirectToAuthorization: authorize,
     saveCodeVerifier: (next) => {

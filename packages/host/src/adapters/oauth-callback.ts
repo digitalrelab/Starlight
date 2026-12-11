@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -17,7 +18,8 @@ const PAGE = `<!doctype html>
 </body>
 </html>`;
 
-const listen = async (state: string) => {
+const listen = async () => {
+  const state = randomBytes(32).toString("base64url");
   const code = Promise.withResolvers<string | null>();
   const server = createServer(({ method, url }, response) => {
     const target = URL.parse(url ?? "", `http://${HOST}`);
@@ -32,11 +34,12 @@ const listen = async (state: string) => {
   await once(server, "listening");
   server.on("error", () => code.resolve(null));
   const { port } = server.address() as AddressInfo;
-  return { redirectUri: `http://${HOST}:${port}${PATH}`, code: code.promise, close: () => server.close() };
+  return {
+    state,
+    redirectUri: `http://${HOST}:${port}${PATH}`,
+    code: code.promise,
+    close: () => server.close(),
+  };
 };
 
-export const listenForCallback = (state: string) =>
-  Effect.acquireRelease(
-    attempt(() => listen(state)),
-    ({ close }) => Effect.sync(close),
-  );
+export const listenForCallback = Effect.acquireRelease(attempt(listen), ({ close }) => Effect.sync(close));

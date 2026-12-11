@@ -1136,7 +1136,10 @@ export interface McpTool {
 
 export interface McpConnection {
   readonly tools: Effect.Effect<ReadonlyArray<McpTool>, Error>;
-  readonly call: (name: string, input: unknown) => Effect.Effect<McpToolResult, Error>;
+  readonly call: (
+    name: string,
+    input: Readonly<Record<string, unknown>>,
+  ) => Effect.Effect<McpToolResult, Error>;
 }
 
 export class McpServers extends Context.Service<

@@ -25,8 +25,9 @@ export const decodeLogin = (saved: Redacted.Redacted): Option.Option<Login> => {
   }
 };
 
-export const revokeLogin = async (serverUrl: URL, { client, tokens }: Login) => {
-  const { authorizationServerMetadata } = await discoverOAuthServerInfo(serverUrl);
+export const revokeLogin = async (serverUrl: URL, { client, tokens }: Login, signal: AbortSignal) => {
+  const fetchFn: typeof fetch = (url, init) => fetch(url, { ...init, signal });
+  const { authorizationServerMetadata } = await discoverOAuthServerInfo(serverUrl, { fetchFn });
   const endpoint =
     authorizationServerMetadata && "revocation_endpoint" in authorizationServerMetadata
       ? authorizationServerMetadata.revocation_endpoint
@@ -37,6 +38,6 @@ export const revokeLogin = async (serverUrl: URL, { client, tokens }: Login) => 
     client_id: client.client_id,
   });
   if (client.client_secret !== undefined) body.set("client_secret", client.client_secret);
-  const response = await fetch(endpoint, { method: "POST", body });
+  const response = await fetchFn(endpoint, { method: "POST", body });
   if (!response.ok) throw new Error(`Revoking the login failed with status ${response.status}`);
 };
