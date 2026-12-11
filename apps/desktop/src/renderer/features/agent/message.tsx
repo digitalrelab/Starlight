@@ -1,5 +1,6 @@
 import {
   type ChatMessage,
+  type Generation,
   isAskingQuestions,
   isCompacting,
   isCreatingPage,
@@ -21,6 +22,7 @@ import { FreshContext } from "./fresh-context.tsx";
 import { MESSAGE_TEXT, textOf } from "./message-text.ts";
 import type { RenderPage } from "./pages/page-card.tsx";
 import type { ProcessEndedPart } from "./processes/process-ended.tsx";
+import { GenerationEndedLine } from "./generations/generation-ended.tsx";
 import { PullRequestMergedLine } from "./pull-request-merged.tsx";
 import { QuestionsLine } from "./questions/questions-line.tsx";
 import { StepTimeline } from "./step-timeline.tsx";
@@ -69,6 +71,8 @@ const Pause = ({ last, anyRunning }: PauseProps) => {
   const paused =
     last === undefined ||
     last._tag === "ProcessEnded" ||
+    last._tag === "GenerationEnded" ||
+    last._tag === "Generation" ||
     last._tag === "Compaction" ||
     last._tag === "FreshContext" ||
     (last._tag === "Image" && last.state._tag !== "Generating") ||
@@ -83,6 +87,7 @@ interface ReplyRenderers extends TextRenderers {
   readonly renderImage?: RenderImage | undefined;
   readonly renderPage?: RenderPage | undefined;
   readonly renderProcessEnded?: ((part: ProcessEndedPart) => ReactNode) | undefined;
+  readonly renderGeneration?: ((part: Generation) => ReactNode) | undefined;
   readonly continueAction?: ReactNode;
 }
 
@@ -101,6 +106,7 @@ const ReplyPart = ({
   renderImage,
   renderPage,
   renderProcessEnded,
+  renderGeneration,
   continueAction,
 }: PartProps) => {
   switch (part._tag) {
@@ -120,6 +126,10 @@ const ReplyPart = ({
       return renderPage?.(part);
     case "ProcessEnded":
       return renderProcessEnded?.(part);
+    case "Generation":
+      return renderGeneration?.(part);
+    case "GenerationEnded":
+      return <GenerationEndedLine part={part} />;
     case "PullRequestMerged":
       return <PullRequestMergedLine part={part} />;
     case "Questions":

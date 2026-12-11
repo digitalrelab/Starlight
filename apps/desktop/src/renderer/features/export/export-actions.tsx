@@ -4,11 +4,12 @@ import {
   entryTargetOf,
   type FileSource,
   fileKindOf,
+  type GeneratedMediaType,
   fileNameOf,
   isWebDocument,
   mediaKindOf,
 } from "@starlight/client";
-import { ExportIcon } from "@starlight/icons";
+import { ExportIcon, type IconProps } from "@starlight/icons";
 import { IconButton, type IconButtonProps, Menu } from "@starlight/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { splitName } from "#renderer/features/files/entry-name.tsx";
@@ -19,6 +20,7 @@ import {
   chatPageFormats,
   documentFormats,
   imageFormats,
+  mediaFormats,
   projectPageFormats,
 } from "./export-formats.ts";
 import { type ExportRequest, exportRequest } from "./export-request.ts";
@@ -77,6 +79,19 @@ const imageRequest = ({ chatId, projectId, file }: ChatImage): ExportRequest => 
 
 export const ExportImageButton = ({ chatId, projectId, file, ...props }: ChatFileProps) => (
   <ExportButton {...props} request={imageRequest({ chatId, projectId, file })} />
+);
+
+interface MediaProps extends ChatFileProps {
+  readonly name: string;
+  readonly type: GeneratedMediaType;
+  readonly icon: IconProps["icon"];
+}
+
+export const ExportMediaButton = ({ chatId, projectId, file, name, type, icon, ...props }: MediaProps) => (
+  <ExportButton
+    {...props}
+    request={{ projectId, name, directory: null, formats: mediaFormats({ chatId, file }, type, icon) }}
+  />
 );
 
 export const ExportImageItem = (image: ChatImage) => (

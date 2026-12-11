@@ -48,6 +48,7 @@ import {
   copyIdOf,
   type ModelChoice,
   ModelUnavailable,
+  type GenerationEnded,
   type ProcessEnded,
   type ProcessOutput,
   type ProjectId,
@@ -116,6 +117,7 @@ import { ChatTitles, firstMessageTitle } from "./chat-titles.ts";
 import { Cleanups } from "./cleanups.ts";
 import { CopyHeads } from "./copy-heads.ts";
 import { CONTINUE, INTERRUPTED, unansweredPrompts } from "./continuation.ts";
+import { type EndedGeneration, Generations } from "./generations.ts";
 import { handoffOf } from "./handoff.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
@@ -339,6 +341,8 @@ interface Published {
   readonly event: ChatEvent;
 }
 
+type ReportedUpdate = ProcessEnded | GenerationEnded;
+
 export class Chats extends Context.Service<
   Chats,
   {
@@ -426,6 +430,7 @@ export class Chats extends Context.Service<
       const approvals = yield* Approvals;
       const stepEndings = yield* StepEndings;
       const processes = yield* Processes;
+      const generations = yield* Generations;
       const workspaces = yield* AgentWorkspaces;
       const files = yield* ChatFiles;
       const images = yield* ChatImages;
@@ -447,7 +452,7 @@ export class Chats extends Context.Service<
       const inboxes = new Map<ChatId, Queue.Queue<NewMessage>>();
       const drafts = new Map<ChatId, Draft>();
       const turnClocks = new Map<ChatId, TurnClock>();
-      const processUpdates = new Map<ChatId, Map<string, ProcessEnded>>();
+      const pendingUpdates = new Map<ChatId, Map<string, ReportedUpdate>>();
       const automaticReplies = makeAutomaticReplies();
       const heldReplies = new Map<ChatId, ReadonlyArray<ProcessEnded>>();
       let holding = false;
@@ -568,9 +573,11 @@ export class Chats extends Context.Service<
         yield* listChanged;
       });
 
-      const addProcessUpdate = (chatId: ChatId, id: string, update: ProcessEnded) => {
-        const { _tag } = update.ending;
-        const isNews = _tag === "Finished" || _tag === "Failed";
+      const addUpdateAfterTurn = (chatId: ChatId, id: string, update: UpdatePart) => {
+        const isNews =
+          update._tag !== "ProcessEnded" ||
+          update.ending._tag === "Finished" ||
+          update.ending._tag === "Failed";
         return addUpdate(chatId, id, update, isNews ? { status: null, unread: true } : null);
       };
 
@@ -582,10 +589,10 @@ export class Chats extends Context.Service<
           const turnTiming = turnClocks.get(chatId)?.stop(ended.createdAt) ?? null;
           const reply: ChatMessage = { ...ended, turnTiming };
           const saved = yield* Effect.exit(store.append(chatId, reply, progressAfter(reply)));
-          const updates = processUpdates.get(chatId) ?? new Map<string, ProcessEnded>();
+          const updates = pendingUpdates.get(chatId) ?? new Map<string, ReportedUpdate>();
           dropDraft(chatId);
           inboxes.delete(chatId);
-          processUpdates.delete(chatId);
+          pendingUpdates.delete(chatId);
           if (Exit.isSuccess(saved)) {
             yield* publish(chatId, { _tag: "MessageChanged", message: reply });
           } else {
@@ -595,11 +602,11 @@ export class Chats extends Context.Service<
             yield* retryUnsaved(chatId);
           }
           yield* Effect.forEach(updates, ([id, update]) =>
-            Effect.ignoreCause(addProcessUpdate(chatId, id, update), { log: true }),
+            Effect.ignoreCause(addUpdateAfterTurn(chatId, id, update), { log: true }),
           );
           yield* listChanged;
           yield* PubSub.publish(settled, provider);
-          return [...updates.values()];
+          return [...updates.values()].filter((update) => update._tag === "ProcessEnded");
         }).pipe(Effect.uninterruptible);
 
       const saveWhileUnfinished = (id: ChatId) => {
@@ -636,9 +643,9 @@ export class Chats extends Context.Service<
         });
 
       const receive = Effect.fnUntraced(function* (chatId: ChatId, messageId: string) {
-        const update = processUpdates.get(chatId)?.get(messageId);
+        const update = pendingUpdates.get(chatId)?.get(messageId);
         if (update) {
-          processUpdates.get(chatId)?.delete(messageId);
+          pendingUpdates.get(chatId)?.delete(messageId);
           return yield* changeDraft(chatId, [update]);
         }
         const received = (yield* store.queue(chatId)).find(({ id }) => id === messageId);
@@ -827,6 +834,8 @@ export class Chats extends Context.Service<
               onShow: (pageId, page) => changeDraft(id, [{ _tag: "PageShown", id: pageId, page }]),
             }),
             isReplyPending: (chatId) => drafts.has(chatId) || unsaved.has(chatId),
+            generate: (server, jobs) =>
+              Effect.flatMap(generations.start(id, server, jobs), (started) => changeDraft(id, started)),
           });
           const ask = askQuestions(approvals, id, (change) => changeDraft(id, [change]));
           const toolkit: AgentToolkit = { ...tools, ask };
@@ -1045,25 +1054,44 @@ export class Chats extends Context.Service<
         ).pipe(Effect.provideService(CurrentActor, actor));
       });
 
-      const reportEnding = ({ chatId, update }: EndedProcess) => {
-        const reply = rewoundPeriods.unlessRewound(chatId, replyTo(chatId, [update]));
-        return exclusively(
+      const deliverUpdate = (
+        chatId: ChatId,
+        update: ReportedUpdate,
+        startedAt: number,
+        afterTurn: Effect.Effect<void, ChatNotFound | ModelUnavailable>,
+      ) =>
+        exclusively(
           chatId,
           Effect.gen(function* () {
-            if (rewoundPeriods.includes(chatId, update.startedAt) || Option.isNone(yield* store.find(chatId)))
-              return;
+            if (rewoundPeriods.includes(chatId, startedAt) || Option.isNone(yield* store.find(chatId)))
+              return false;
             const id = yield* ids.next;
             const inbox = inboxes.get(chatId);
             if (inbox) {
-              processUpdates.set(chatId, new Map(processUpdates.get(chatId)).set(id, update));
+              pendingUpdates.set(chatId, new Map(pendingUpdates.get(chatId)).set(id, update));
               yield* Queue.offer(inbox, { id, parts: [update] });
             } else {
-              yield* addProcessUpdate(chatId, id, update);
-              if (update.ending._tag !== "Interrupted") yield* reply;
+              yield* addUpdateAfterTurn(chatId, id, update);
+              yield* afterTurn;
             }
+            return true;
           }),
         );
-      };
+
+      const reportEnding = ({ chatId, update }: EndedProcess) =>
+        deliverUpdate(
+          chatId,
+          update,
+          update.startedAt,
+          update.ending._tag === "Interrupted"
+            ? Effect.void
+            : rewoundPeriods.unlessRewound(chatId, replyTo(chatId, [update])),
+        );
+
+      const reportGeneration = (ended: EndedGeneration) =>
+        deliverUpdate(ended.chatId, ended.update, ended.update.startedAt, Effect.void).pipe(
+          Effect.flatMap((delivered) => (delivered ? Effect.void : generations.discard(ended))),
+        );
 
       const compose = Effect.fnUntraced(function* (chatId: ChatId, prompt: ChatPrompt) {
         const added = yield* images.addFromUser(chatId, prompt.images);
@@ -1441,6 +1469,14 @@ export class Chats extends Context.Service<
           FiberSet.run(advances, Effect.ignoreCause(reportEnding(ended), { log: true })),
         ),
         keepRunning("Reporting ended processes"),
+        Effect.forkScoped,
+      );
+
+      yield* generations.endings.pipe(
+        Stream.runForEach((ended) =>
+          FiberSet.run(advances, Effect.ignoreCause(reportGeneration(ended), { log: true })),
+        ),
+        keepRunning("Reporting ended generations"),
         Effect.forkScoped,
       );
 

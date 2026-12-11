@@ -1,5 +1,12 @@
 import type { McpServerId } from "@starlight/contracts";
+import type { Jobs } from "./jobs.ts";
+import { runwayJobs } from "./runway-jobs.ts";
 
-export const SERVER_URLS: Readonly<Record<McpServerId, URL>> = {
-  runway: new URL("https://mcp.runwayml.com/mcp"),
+interface Server {
+  readonly url: URL;
+  readonly jobs: Jobs;
+}
+
+export const SERVERS: Readonly<Record<McpServerId, Server>> = {
+  runway: { url: new URL("https://mcp.runwayml.com/mcp"), jobs: runwayJobs },
 };

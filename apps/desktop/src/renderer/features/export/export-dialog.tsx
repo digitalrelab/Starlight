@@ -108,6 +108,7 @@ const Form = ({ request, project, submitRef }: FormProps) => {
       case "Rendered":
         return exportRendered.mutate({ ...format.page, directory, name: fileName });
       case "ChatHtml":
+      case "ChatMedia":
         return exportSource.mutate({ ...format.chatFile, name: stem, directory });
       case "Markup":
         return exportContent.mutate(async () => new Blob([format.html], { type: HTML }));
@@ -124,6 +125,8 @@ const Form = ({ request, project, submitRef }: FormProps) => {
       case "ChatHtml":
       case "Markup":
         return copyText.mutate(format);
+      case "ChatMedia":
+        return;
     }
   };
 
@@ -183,15 +186,17 @@ const Form = ({ request, project, submitRef }: FormProps) => {
               {exporting ? "Exporting…" : valid ? `Export “${fileName}”` : "Export"}
             </span>
           </button>
-          <button
-            type="button"
-            disabled={exporting || copying}
-            className={cn(dialogRow, "disabled:text-subtlest")}
-            onClick={copy}
-          >
-            <Icon icon={CopyIcon} className="text-subtle" />
-            {copying ? "Copying…" : "Copy"}
-          </button>
+          {format._tag === "ChatMedia" ? null : (
+            <button
+              type="button"
+              disabled={exporting || copying}
+              className={cn(dialogRow, "disabled:text-subtlest")}
+              onClick={copy}
+            >
+              <Icon icon={CopyIcon} className="text-subtle" />
+              {copying ? "Copying…" : "Copy"}
+            </button>
+          )}
           <DialogCancel />
         </div>
       </form>

@@ -39,6 +39,7 @@ import { hasContent } from "./message-content.ts";
 import { MessageTime, TimeBreak } from "./message-times.tsx";
 import { Message } from "./message.tsx";
 import { pageCards } from "./pages/page-card.tsx";
+import { GeneratedMedia } from "./generations/generated-media.tsx";
 import { ProcessEnded } from "./processes/process-ended.tsx";
 import { QueuedMessageActions, QueuePaused } from "./queued-message.tsx";
 import { SelectionBar } from "./selection-bar.tsx";
@@ -172,6 +173,14 @@ const Row = memo(
           renderPage={pageCards(chatId, projectId, (pageId) => onOpen({ _tag: "Page", pageId }))}
           continueAction={interrupted ? <ContinueReplyButton chatId={chatId} /> : null}
           renderProcessEnded={(part) => <ProcessEnded chatId={chatId} part={part} />}
+          renderGeneration={(part) => (
+            <GeneratedMedia
+              chatId={chatId}
+              projectId={projectId}
+              part={part}
+              renderImage={generatedImages(chatId, projectId, openImage)}
+            />
+          )}
         />
         {pending ? null : <EditedFiles message={message} onOpen={onOpen} />}
         {retryable ? <RetrySetupButton chatId={chatId} /> : null}

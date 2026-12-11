@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
-import { ChatImageType } from "./chat.ts";
+import { ChatImageType } from "./media-types.ts";
 import { Dimensions, FileToken } from "./media.ts";
 
 export const PixelSample = Schema.Struct({

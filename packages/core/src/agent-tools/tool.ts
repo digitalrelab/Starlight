@@ -4,6 +4,7 @@ import {
   type ChatId,
   type ChatMessage,
   type EntryRef,
+  type McpServerId,
   linkTargetOf,
   type ProjectId,
   relativeUrlOf,
@@ -15,7 +16,7 @@ import { markdownLink } from "@starlight/markdown-syntax";
 import { Data, Effect, type Option, Schema } from "effect";
 import type { TurnPages } from "#chat-pages.ts";
 import { collapseWhitespace } from "#collapse-whitespace.ts";
-import type { AgentStep, AgentToolResult } from "#ports.ts";
+import type { AgentStep, AgentToolResult, McpJob } from "#ports.ts";
 
 export interface AgentChat {
   readonly id: ChatId;
@@ -26,6 +27,7 @@ export interface AgentChat {
   readonly messages: Effect.Effect<ReadonlyArray<ChatMessage>>;
   readonly pages: TurnPages;
   readonly isReplyPending: (id: ChatId) => boolean;
+  readonly generate: (server: McpServerId, jobs: ReadonlyArray<McpJob>) => Effect.Effect<void>;
 }
 
 export const Position = Schema.Int.check(Schema.isGreaterThanOrEqualTo(1));

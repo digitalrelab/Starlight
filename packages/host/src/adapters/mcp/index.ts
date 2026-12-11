@@ -2,22 +2,35 @@ import { auth, UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.j
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { type Tool, ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
-import type { McpServerId, McpServerStatus } from "@starlight/contracts";
-import { type McpConnection, McpServers, type McpTool } from "@starlight/core";
-import { Duration, Effect, Layer, Option, Record, Semaphore } from "effect";
+import type { GeneratedMediaKind, McpServerId, McpServerStatus } from "@starlight/contracts";
+import { type McpConnection, type McpJob, McpServers, type McpTool } from "@starlight/core";
+import { Duration, Effect, Layer, Option, Record, Schedule, Semaphore } from "effect";
 import { Desktop } from "#adapters/desktop.ts";
 import { attempt } from "#adapters/error.ts";
 import { listenForCallback } from "#adapters/oauth-callback.ts";
 import { failWith, makeSignIns } from "#adapters/sign-in.ts";
 import { isForModel, resultOf, toolOf } from "./content.ts";
+import { download } from "./download.ts";
 import { decodeLogin, encodeLogin, type Login, revokeLogin } from "./login.ts";
 import { makeProvider, SignInNeeded } from "./provider.ts";
-import { SERVER_URLS } from "./servers.ts";
+import { SERVERS } from "./servers.ts";
 import { ENDED, READY, SIGNED_OUT, UNREACHABLE, UNREADABLE } from "./statuses.ts";
 
 const CALL_TIMEOUT = Duration.toMillis("10 minutes");
 
 const REVOKE_TIMEOUT = "10 seconds";
+
+const CHECK_INTERVALS: Readonly<Record<GeneratedMediaKind, Duration.Input>> = {
+  image: "5 seconds",
+  video: "10 seconds",
+  audio: "5 seconds",
+};
+
+const CHECK_RETRIES = 30;
+
+const DOWNLOAD_RETRIES = 3;
+
+const FOLLOW_TIMEOUT = "2 hours";
 
 const CLIENT = { name: "Starlight", version: "1" };
 
@@ -41,7 +54,7 @@ export const McpServersLive = Layer.effect(McpServers)(
   Effect.gen(function* () {
     const desktop = yield* Desktop;
     const lock = yield* Semaphore.make(1);
-    const signIns = yield* Effect.all(Record.map(SERVER_URLS, () => makeSignIns));
+    const signIns = yield* Effect.all(Record.map(SERVERS, () => makeSignIns));
     const exclusively = <A, E>(task: Effect.Effect<A, E>) => Effect.uninterruptible(lock.withPermit(task));
     const logins = new Map<McpServerId, Option.Option<Login>>();
     const clients = new Map<McpServerId, Client>();
@@ -83,7 +96,7 @@ export const McpServersLive = Layer.effect(McpServers)(
       Option.match({
         onNone: () => Effect.void,
         onSome: (login: Login) =>
-          attempt((signal) => revokeLogin(SERVER_URLS[id], login, signal)).pipe(
+          attempt((signal) => revokeLogin(SERVERS[id].url, login, signal)).pipe(
             Effect.timeout(REVOKE_TIMEOUT),
             Effect.catch((error) => Effect.logWarning("Couldn't revoke the MCP server login", error)),
           ),
@@ -113,7 +126,7 @@ export const McpServersLive = Layer.effect(McpServers)(
         client.setNotificationHandler(ToolListChangedNotificationSchema, () => {
           toolLists.delete(client);
         });
-        await client.connect(new StreamableHTTPClientTransport(SERVER_URLS[id], { authProvider: provider }));
+        await client.connect(new StreamableHTTPClientTransport(SERVERS[id].url, { authProvider: provider }));
         return client;
       });
 
@@ -149,36 +162,72 @@ export const McpServersLive = Layer.effect(McpServers)(
       return listed;
     };
 
-    const connectionOf = (id: McpServerId, client: Client): McpConnection => {
-      const ended = Effect.andThen(disconnect(id), Effect.fail(ENDED));
-      return {
-        tools: attempt(() => toolsOf(client)).pipe(
-          Effect.catch((error) =>
-            isSignInNeeded(error)
-              ? ended
-              : Effect.logWarning("Couldn't list the MCP server's tools", error).pipe(
-                  Effect.andThen(Effect.fail(UNREACHABLE)),
-                ),
+    const ended = (id: McpServerId) => Effect.andThen(disconnect(id), Effect.fail(ENDED));
+
+    const connectionOf = (id: McpServerId, client: Client): McpConnection => ({
+      tools: attempt(() => toolsOf(client)).pipe(
+        Effect.catch((error) =>
+          isSignInNeeded(error)
+            ? ended(id)
+            : Effect.logWarning("Couldn't list the MCP server's tools", error).pipe(
+                Effect.andThen(Effect.fail(UNREACHABLE)),
+              ),
+        ),
+      ),
+      call: (name, input) =>
+        attempt((signal) =>
+          client.callTool({ name, arguments: input }, undefined, {
+            signal,
+            timeout: CALL_TIMEOUT,
+            resetTimeoutOnProgress: true,
+          }),
+        ).pipe(
+          Effect.map((raw) => resultOf(raw, SERVERS[id].jobs)),
+          Effect.catch((error) => (isSignInNeeded(error) ? ended(id) : Effect.fail(error))),
+        ),
+    });
+
+    const follow = (id: McpServerId, job: McpJob) => {
+      const interval = CHECK_INTERVALS[job.kind];
+      const retried = <A>(task: Effect.Effect<A, McpServerStatus | Error>, times: number) =>
+        Effect.retry(task, {
+          while: (error) => error instanceof Error || error === UNREACHABLE,
+          schedule: Schedule.spaced(interval),
+          times,
+        });
+      const check = retried(
+        connectClient(id).pipe(
+          Effect.flatMap((client) =>
+            attempt(() =>
+              SERVERS[id].jobs.check((name, input) => client.callTool({ name, arguments: input }), job),
+            ).pipe(Effect.catch((error) => (isSignInNeeded(error) ? ended(id) : Effect.fail(error)))),
           ),
         ),
-        call: (name, input) =>
-          attempt((signal) =>
-            client.callTool({ name, arguments: input }, undefined, {
-              signal,
-              timeout: CALL_TIMEOUT,
-              resetTimeoutOnProgress: true,
-            }),
-          ).pipe(
-            Effect.map(resultOf),
-            Effect.catch((error) => (isSignInNeeded(error) ? ended : Effect.fail(error))),
-          ),
-      };
+        CHECK_RETRIES,
+      );
+      return Effect.gen(function* () {
+        for (;;) {
+          const checked = yield* check;
+          if (checked._tag === "Done")
+            return yield* retried(
+              attempt((signal) => download(checked.url, signal)),
+              DOWNLOAD_RETRIES,
+            );
+          if (checked._tag === "Failed") return yield* Effect.fail(new Error(checked.message));
+          yield* Effect.sleep(interval);
+        }
+      }).pipe(
+        Effect.timeoutOrElse({
+          duration: FOLLOW_TIMEOUT,
+          orElse: () => Effect.fail(new Error("It took too long to finish")),
+        }),
+      );
     };
 
     const authorize = (id: McpServerId) =>
       Effect.gen(function* () {
         const { state, redirectUri, code } = yield* listenForCallback;
-        const serverUrl = SERVER_URLS[id];
+        const serverUrl = SERVERS[id].url;
         const { provider, login } = makeProvider(
           { redirectUrl: redirectUri },
           { state, authorize: (url) => Effect.runPromise(desktop.openLink(url.href)) },
@@ -214,6 +263,7 @@ export const McpServersLive = Layer.effect(McpServers)(
           Effect.catchTag("DesktopFailed", failWith("Couldn’t access your saved login. Try again.")),
         ),
       connect: (id) => Effect.map(connectClient(id), (client) => connectionOf(id, client)),
+      follow,
     };
   }),
 );
