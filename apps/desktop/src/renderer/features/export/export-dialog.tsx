@@ -64,12 +64,16 @@ const Form = ({ request, project, submitRef }: FormProps) => {
     const image = await readChatFile(chatFile.chatId, chatFile.file);
     return image.type === type ? image : convertImage(image, { type });
   };
-  const copyText = async (format: TextFormat) =>
-    navigator.clipboard.writeText(
-      format._tag === "Markup"
-        ? format.html
-        : await (await readChatFile(format.chatFile.chatId, format.chatFile.file)).text(),
-    );
+  const writeText = async (format: TextFormat) => {
+    switch (format._tag) {
+      case "ChatHtml":
+        return navigator.clipboard.writeText(
+          await (await readChatFile(format.chatFile.chatId, format.chatFile.file)).text(),
+        );
+      case "Markup":
+        return navigator.clipboard.writeText(format.html);
+    }
+  };
 
   const exported = {
     onSuccess: (saved: EntryRef) => {
@@ -94,9 +98,9 @@ const Form = ({ request, project, submitRef }: FormProps) => {
   });
   const copyRendered = useMutation({ ...mutations.copyPage(), ...copied });
   const copyImage = useMutation({ ...mutations.copyChatImage(), ...copied });
-  const copyLocal = useMutation({ mutationFn: copyText, ...copied });
+  const copyText = useMutation({ mutationFn: writeText, ...copied });
   const exporting = exportRendered.isPending || exportSource.isPending || exportContent.isPending;
-  const copying = copyRendered.isPending || copyImage.isPending || copyLocal.isPending;
+  const copying = copyRendered.isPending || copyImage.isPending || copyText.isPending;
   const valid = stem !== "" && isValidEntryName(fileName);
 
   const save = () => {
@@ -117,8 +121,9 @@ const Form = ({ request, project, submitRef }: FormProps) => {
         return copyRendered.mutate(format.page);
       case "Image":
         return copyImage.mutate(format.chatFile);
-      default:
-        return copyLocal.mutate(format);
+      case "ChatHtml":
+      case "Markup":
+        return copyText.mutate(format);
     }
   };
 
