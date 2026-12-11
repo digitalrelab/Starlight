@@ -3,8 +3,9 @@ import { ExternalLinkIcon, PencilSquareIcon, TrashIcon } from "@starlight/icons"
 import { EMBED_CONTROLS, embedBlocks, type EmbedLink, isOnEmbedControls } from "@starlight/markdown/editor";
 import { ActionsMenu, cn, ContextMenu, Menu } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { type MouseEvent, useState } from "react";
+import { type MouseEvent, type ReactNode, useState } from "react";
 import { HostPortals } from "#renderer/features/editor/host-portals.tsx";
+import { LocatedEntryItems } from "#renderer/features/entry-actions/located-entry-items.tsx";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { EntryName } from "#renderer/features/files/entry-name.tsx";
 import { itemKindOf, KindIcon } from "#renderer/features/files/kind-icon.tsx";
@@ -61,10 +62,17 @@ interface BlockProps {
   readonly embed: EmbedLink;
   readonly editable: boolean;
   readonly look: Look;
+  readonly entryItems: ReactNode;
   readonly onOpen: (() => void) | undefined;
 }
 
-const Block = ({ embed, editable, look: { className, style, enlarges, content }, onOpen }: BlockProps) => {
+const Block = ({
+  embed,
+  editable,
+  look: { className, style, enlarges, content },
+  entryItems,
+  onOpen,
+}: BlockProps) => {
   const open = ({ target, currentTarget, defaultPrevented }: MouseEvent) => {
     if (defaultPrevented) return;
     if (target instanceof Node && currentTarget.contains(target) && !isOnEmbedControls(target)) onOpen?.();
@@ -76,8 +84,10 @@ const Block = ({ embed, editable, look: { className, style, enlarges, content },
           Open
         </Menu.Item>
       ) : null}
+      {entryItems}
       {editable ? (
         <>
+          {entryItems ? <Menu.Separator /> : null}
           <Menu.Item icon={PencilSquareIcon} onClick={embed.editText}>
             Edit as text
           </Menu.Item>
@@ -102,7 +112,7 @@ const Block = ({ embed, editable, look: { className, style, enlarges, content },
         onDoubleClick={editable ? open : undefined}
       >
         {content}
-        {onOpen || editable ? (
+        {entryItems || editable ? (
           <EmbedBar
             {...controls}
             onOpen={onOpen}
@@ -140,6 +150,7 @@ const Embed = ({ base, target, embed, editable }: EmbedProps) => {
       embed={embed}
       editable={editable}
       look={linked ? lookOf(linked, embed.label) : unavailable(`Can’t open ${name}`)}
+      entryItems={linked ? <LocatedEntryItems located={linked} /> : null}
       onOpen={linked?.location ? () => void open(linked.entry.ref) : undefined}
     />
   );

@@ -1,6 +1,7 @@
 import { CallToolResultSchema, type ContentBlock, type Tool } from "@modelcontextprotocol/sdk/types.js";
 import type { McpContent, McpTool, McpToolResult } from "@starlight/core";
 import { Option } from "effect";
+import * as z from "zod/v4";
 import type { Jobs } from "./jobs.ts";
 
 const BINARY = "application/octet-stream";
@@ -42,6 +43,13 @@ export const resultOf = (raw: unknown, jobs: Jobs): McpToolResult => {
     failed: isError === true,
     jobs: isError === true ? [] : jobs.started(structuredContent),
   };
+};
+
+const Visibility = z.object({ ui: z.object({ visibility: z.array(z.string()) }) });
+
+export const isForModel = ({ _meta }: Tool) => {
+  const parsed = Visibility.safeParse(_meta);
+  return !parsed.success || parsed.data.ui.visibility.includes("model");
 };
 
 export const toolOf = ({ name, title, description, inputSchema, annotations }: Tool): McpTool => ({

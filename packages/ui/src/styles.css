@@ -8,7 +8,8 @@
 
 @custom-variant highlighted {
   &:hover:not(:disabled, [data-disabled]),
-  &[aria-expanded="true"] {
+  &[aria-expanded="true"],
+  &[data-menu-open] {
     @slot;
   }
 }
@@ -54,6 +55,10 @@
 
 @utility focus-ring {
   @apply outline-none focus-visible:ring-2 focus-visible:ring-selected;
+}
+
+@utility menu-ring {
+  @apply data-menu-open:ring-2 data-menu-open:ring-selected;
 }
 
 @utility wash-* {

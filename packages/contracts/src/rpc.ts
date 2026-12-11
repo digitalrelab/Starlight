@@ -560,6 +560,11 @@ export class HostRpcs extends RpcGroup.make(
     success: FileSource,
     error: ChatFileError,
   }),
+  Rpc.make("LocateChatFile", {
+    payload: { chatId: ChatId, file: FileId },
+    success: EntryRef,
+    error: ChatFileError,
+  }),
   Rpc.make("SaveChatFile", {
     payload: { chatId: ChatId, file: FileId, name: Schema.String, directory: EntryRef },
     success: EntryRef,

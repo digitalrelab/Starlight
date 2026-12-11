@@ -180,6 +180,7 @@ const HandlersLive = HostRpcs.toLayer(
       FindUnsavedChats: ({ chatIds }) => chats.findUnsaved(chatIds),
       DeleteChats: ({ chatIds, discard }) => chats.remove(chatIds, discard),
       GetChatFile: ({ chatId, file }) => chatFiles.source(chatId, file),
+      LocateChatFile: ({ chatId, file }) => chatFiles.locate(chatId, file),
       SaveChatFile: ({ chatId, file, name, directory }) =>
         chatFiles.saveTo(chatId, { file, name }, directory),
       ExportMessage: ({ chatId, messageId, projectId, directory }) =>

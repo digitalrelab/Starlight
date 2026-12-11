@@ -1,23 +1,18 @@
 import {
-  type FileId,
   type FileSource,
   type GeneratedMediaType,
   MEDIA_EXTENSIONS,
   type PageRequest,
   type PageSource,
+  type StoredChatFile,
 } from "@starlight/client";
 import { CodeIcon, DocumentIcon, type IconProps, ImageIcon } from "@starlight/icons";
 
-export interface ChatFile {
-  readonly chatId: string;
-  readonly file: FileId;
-}
-
-export interface ChatImage extends ChatFile {
+export interface ChatImage extends StoredChatFile {
   readonly projectId: string;
 }
 
-export type ImageType = "image/png" | "image/jpeg";
+type ImageType = "image/png" | "image/jpeg";
 
 interface Labeled {
   readonly label: string;
@@ -27,10 +22,10 @@ interface Labeled {
 
 export type ExportFormat =
   | (Labeled & { readonly _tag: "Rendered"; readonly page: PageRequest })
-  | (Labeled & { readonly _tag: "ChatHtml"; readonly chatFile: ChatFile })
-  | (Labeled & { readonly _tag: "ChatMedia"; readonly chatFile: ChatFile })
+  | (Labeled & { readonly _tag: "ChatHtml"; readonly chatFile: StoredChatFile })
+  | (Labeled & { readonly _tag: "ChatMedia"; readonly chatFile: StoredChatFile })
   | (Labeled & { readonly _tag: "Markup"; readonly html: string })
-  | (Labeled & { readonly _tag: "Image"; readonly chatFile: ChatFile; readonly type: ImageType });
+  | (Labeled & { readonly _tag: "Image"; readonly chatFile: StoredChatFile; readonly type: ImageType });
 
 export type ExportFormats = readonly [ExportFormat, ...ReadonlyArray<ExportFormat>];
 
@@ -43,7 +38,7 @@ const renderedFormats = (source: PageSource): ExportFormats => [
 
 type Token = FileSource["token"];
 
-export const chatPageFormats = (token: Token, chatFile: ChatFile): ExportFormats => [
+export const chatPageFormats = (token: Token, chatFile: StoredChatFile): ExportFormats => [
   ...renderedFormats({ _tag: "ChatPage", token }),
   { _tag: "ChatHtml", ...HTML, chatFile },
 ];
@@ -55,13 +50,13 @@ export const documentFormats = (html: string): ExportFormats => [
   { _tag: "Markup", ...HTML, html },
 ];
 
-export const imageFormats = (chatFile: ChatFile): ExportFormats => [
+export const imageFormats = (chatFile: StoredChatFile): ExportFormats => [
   { _tag: "Image", label: "PNG", extension: "png", icon: ImageIcon, type: "image/png", chatFile },
   { _tag: "Image", label: "JPEG", extension: "jpg", icon: ImageIcon, type: "image/jpeg", chatFile },
 ];
 
 export const mediaFormats = (
-  chatFile: ChatFile,
+  chatFile: StoredChatFile,
   type: GeneratedMediaType,
   icon: IconProps["icon"],
 ): ExportFormats => {

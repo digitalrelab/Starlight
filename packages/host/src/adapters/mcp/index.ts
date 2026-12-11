@@ -9,7 +9,7 @@ import { Desktop } from "#adapters/desktop.ts";
 import { attempt } from "#adapters/error.ts";
 import { listenForCallback } from "#adapters/oauth-callback.ts";
 import { failWith, makeSignIns } from "#adapters/sign-in.ts";
-import { resultOf, toolOf } from "./content.ts";
+import { isForModel, resultOf, toolOf } from "./content.ts";
 import { download } from "./download.ts";
 import { decodeLogin, encodeLogin, type Login, revokeLogin } from "./login.ts";
 import { makeProvider, SignInNeeded } from "./provider.ts";
@@ -47,7 +47,7 @@ const listTools = async (client: Client) => {
     tools.push(...page.tools);
     cursor = page.nextCursor;
   } while (cursor !== undefined);
-  return tools.map(toolOf);
+  return tools.filter(isForModel).map(toolOf);
 };
 
 export const McpServersLive = Layer.effect(McpServers)(

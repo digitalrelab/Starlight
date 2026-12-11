@@ -5,13 +5,14 @@ import { createContext, type ReactNode, type Ref, use } from "react";
 import { dialogOption, dialogRows, dialogRowsInset } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { groupLabel } from "./group-label.ts";
-import { ItemHint, ItemLeading } from "./list.tsx";
+import { ItemHint, ItemLeading, NO_MATCHES } from "./list.tsx";
 import { rankMatches } from "./rank-matches.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 import { matchesShortcut, type ShortcutBinding } from "./shortcuts.tsx";
 import { useSteady } from "./steady.tsx";
 import { useDwell } from "./use-dwell.ts";
 import { useHasChanged } from "./use-has-changed.ts";
+import { useHeld } from "./use-held.ts";
 
 export interface CommandItem {
   readonly key: string;
@@ -101,6 +102,7 @@ interface RootProps {
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
   readonly groups: ReadonlyArray<CommandGroup>;
+  readonly pending?: boolean;
   readonly inputRef?: Ref<HTMLInputElement> | undefined;
   readonly inputShortcut?: ShortcutBinding | undefined;
   readonly footer?: ReactNode;
@@ -110,7 +112,18 @@ const labelOf = (item: CommandItem) => item.label;
 
 const prepare = (item: CommandItem) => void item.prepare?.();
 
-const Root = ({ placeholder, query, onQueryChange, groups, inputRef, inputShortcut, footer }: RootProps) => (
+const isEmpty = (groups: ReadonlyArray<CommandGroup>) => groups.every(({ items }) => items.length === 0);
+
+const Root = ({
+  placeholder,
+  query,
+  onQueryChange,
+  groups,
+  pending = false,
+  inputRef,
+  inputShortcut,
+  footer,
+}: RootProps) => (
   <>
     <Autocomplete.Root
       inline
@@ -139,7 +152,7 @@ const Root = ({ placeholder, query, onQueryChange, groups, inputRef, inputShortc
         className="h-14 shrink-0 bg-transparent px-dialog text-lg outline-none placeholder:text-subtlest"
       />
       <Autocomplete.Empty className="px-dialog pb-4 text-subtlest empty:hidden">
-        No results
+        {useHeld(isEmpty(groups), pending) ? NO_MATCHES : null}
       </Autocomplete.Empty>
       <ScrollArea className="max-h-[min(30rem,60vh)]">
         <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>

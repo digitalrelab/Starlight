@@ -1,7 +1,7 @@
 import type { Project } from "@starlight/client";
 import { CheckIcon, FolderPlusIcon, GearIcon, Icon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
-import { cn, Menu, pickerTrigger, useDwell } from "@starlight/ui";
+import { cn, Menu, pickerTrigger, popupHeightCap, useDwell } from "@starlight/ui";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
@@ -86,7 +86,7 @@ export const ProjectPicker = ({ project, draft }: Props) => {
       </Menu.Trigger>
       <Menu.Popup
         finalFocus={() => (isDraftElsewhere(draft.id, project.id) ? false : null)}
-        className="max-h-[min(28rem,var(--available-height))] w-64"
+        className={cn(popupHeightCap, "w-64")}
       >
         {(query) => (
           <>

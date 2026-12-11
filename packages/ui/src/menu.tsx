@@ -15,7 +15,7 @@ import {
 import { Button } from "./button.tsx";
 import { isEditable } from "./editable.ts";
 import { type Glyph, renderGlyph } from "./glyph.tsx";
-import { listBody, listGroupLabel, listIndicator, listItem } from "./list.tsx";
+import { listBody, listGroupLabel, listIndicator, listItem, NO_MATCHES } from "./list.tsx";
 import { useFullscreenElement } from "./fullscreen.ts";
 import { popupSurface } from "./popup.ts";
 import { PopupScope, renderScopedPositioner } from "./popup-scope.tsx";
@@ -117,14 +117,14 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
         )}
       />
       {filter.search ? null : (
-        <BaseMenu.Empty className="px-3.5 py-2 text-subtlest">No matches</BaseMenu.Empty>
+        <BaseMenu.Empty className="px-3.5 py-2 text-subtlest">{NO_MATCHES}</BaseMenu.Empty>
       )}
       <BaseMenu.List
         ref={list}
         style={filter.size ? lockedSize(filter.size) : undefined}
         data-filtering={filter.query === "" ? undefined : ""}
         className={cn(
-          "group/list overflow-y-auto",
+          "group/list overflow-y-auto [[role=status]+&]:hidden",
           listBody,
           filter.search && "group-data-[side=top]/popup:min-h-(--locked-height)",
         )}
@@ -135,7 +135,7 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
             role="status"
             className="hidden min-h-8 items-center px-2 text-subtlest [:not(:has([role^=menuitem],[aria-busy]))>&]:flex"
           >
-            {filter.query === "" ? filter.search.empty : "No matches"}
+            {filter.query === "" ? filter.search.empty : NO_MATCHES}
           </p>
         ) : null}
       </BaseMenu.List>
@@ -284,7 +284,7 @@ interface RadioGroupProps<Value extends string> {
 }
 
 const RadioGroup = <Value extends string>({ value, onValueChange, children }: RadioGroupProps<Value>) => (
-  <BaseMenu.RadioGroup value={value} onValueChange={onValueChange}>
+  <BaseMenu.RadioGroup value={value} onValueChange={onValueChange} className="contents">
     {children}
   </BaseMenu.RadioGroup>
 );
