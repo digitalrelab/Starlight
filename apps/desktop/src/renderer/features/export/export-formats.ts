@@ -6,7 +6,11 @@ export interface ChatFile {
   readonly file: FileId;
 }
 
-type ImageType = "image/png" | "image/jpeg";
+export interface ChatImage extends ChatFile {
+  readonly projectId: string;
+}
+
+export type ImageType = "image/png" | "image/jpeg";
 
 interface Labeled {
   readonly label: string;

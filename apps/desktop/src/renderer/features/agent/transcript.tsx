@@ -121,6 +121,7 @@ const Row = memo(
     const openImage = (image: FileId) => onOpen({ _tag: "Image", image });
     const sent = {
       chatId,
+      projectId,
       images: isFromUser ? imagesIn(message.parts) : NO_IMAGES,
       onOpen: openImage,
     };

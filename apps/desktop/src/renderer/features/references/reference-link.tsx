@@ -4,6 +4,7 @@ import type { RenderLink } from "@starlight/markdown";
 import type { ReactNode } from "react";
 import { EntryIcon } from "#renderer/features/files/entry-icon.tsx";
 import { Chip, CHIP_ICON_SIZE } from "./chip.tsx";
+import { linkedReferenceProps } from "./linked-references.ts";
 import { referenceTargetOf } from "./reference-target.ts";
 import { useOpenEntry } from "./use-follow-link.ts";
 import { useChatReference, useEntryReference, usePathReference } from "./use-reference.ts";
@@ -24,7 +25,7 @@ const EntryChip = ({ entry, label }: { readonly entry: EntryRef; readonly label:
       label={label}
       link={link}
       unresolved={unresolved}
-      reference={located && entryReference(entry)}
+      target={located ? linkedReferenceProps(entryReference(entry)) : undefined}
     />
   );
 };
@@ -56,7 +57,7 @@ const ChatChip = ({ id, label }: { readonly id: string; readonly label: ReactNod
       label={label}
       link={link}
       unresolved={unresolved}
-      reference={chat && chatReference(id)}
+      target={chat && linkedReferenceProps(chatReference(id))}
     />
   );
 };

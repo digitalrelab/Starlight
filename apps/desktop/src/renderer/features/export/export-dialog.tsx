@@ -21,15 +21,11 @@ import { folderNameOf } from "#renderer/features/navigation/folder-names.ts";
 import { useNewFileDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useToastSaved } from "#renderer/features/references/use-toast-saved.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { convertImage } from "#renderer/lib/convert-image.ts";
+import { useCopyChatImage, useReadChatImage } from "./chat-image-files.ts";
 import type { ExportFormat } from "./export-formats.ts";
 import { closeExport, type ExportRequest, exportRequest } from "./export-request.ts";
 
-type ImageFormat = Extract<ExportFormat, { readonly _tag: "Image" }>;
-
 type LocalFormat = Exclude<ExportFormat, { readonly _tag: "Rendered" }>;
-
-const PNG = "image/png";
 
 const HTML = "text/html";
 
@@ -49,6 +45,8 @@ const Form = ({ request, project, submitRef }: FormProps) => {
   const formatId = useId();
   const toastSaved = useToastSaved();
   const readChatFile = useReadChatFile();
+  const readChatImage = useReadChatImage();
+  const copyChatImage = useCopyChatImage();
   const [first] = request.formats;
   const [extension, setExtension] = useState(first.extension);
   const [name, setName] = useState(request.name);
@@ -62,10 +60,6 @@ const Form = ({ request, project, submitRef }: FormProps) => {
   const fileName = `${stem}.${format.extension}`;
   const nameOf = (ref: EntryRef) => folderNameOf(project, { ref, name: entryName(ref) });
 
-  const readImage = async ({ chatFile, type }: Pick<ImageFormat, "chatFile" | "type">) => {
-    const image = await readChatFile(chatFile.chatId, chatFile.file);
-    return image.type === type ? image : convertImage(image, { type });
-  };
   const writeClipboard = async (format: LocalFormat) => {
     switch (format._tag) {
       case "ChatHtml":
@@ -75,7 +69,7 @@ const Form = ({ request, project, submitRef }: FormProps) => {
       case "Markup":
         return navigator.clipboard.writeText(format.html);
       case "Image":
-        return navigator.clipboard.write([new ClipboardItem({ [PNG]: readImage({ ...format, type: PNG }) })]);
+        return copyChatImage(format.chatFile);
     }
   };
 
@@ -115,7 +109,7 @@ const Form = ({ request, project, submitRef }: FormProps) => {
       case "Markup":
         return exportContent.mutate(async () => new Blob([format.html], { type: HTML }));
       case "Image":
-        return exportContent.mutate(() => readImage(format));
+        return exportContent.mutate(() => readChatImage(format.chatFile, format.type));
     }
   };
   const copy = () =>

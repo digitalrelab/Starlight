@@ -12,12 +12,14 @@ import type { ReactNode } from "react";
 import { KindIcon } from "#renderer/features/files/kind-icon.tsx";
 import { reveal } from "#renderer/lib/reveal.ts";
 import { IMAGE_UNAVAILABLE, useChatImage } from "./chat-image.ts";
+import { chatImageProps } from "./chat-image-target.ts";
 import { ImageChip } from "./image-chip.tsx";
 import { ImageNumber } from "./image-number.tsx";
 import { canCrop, fitToFrame, FRAME, GAP, mosaicOf } from "./sent-image-layout.ts";
 
 interface ImageProps {
   readonly chatId: string;
+  readonly projectId: string;
   readonly image: StoredImage;
   readonly index: number;
   readonly cell?: Dimensions;
@@ -29,7 +31,7 @@ const TILE =
 
 const usePreview = (chatId: string, { file, preview = file }: StoredImage) => useChatImage(chatId, preview);
 
-const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
+const SentImage = ({ chatId, projectId, image, index, cell, onOpen }: ImageProps) => {
   const { url, dimensions, unavailable, onError } = usePreview(chatId, image);
   const size = dimensions ?? FRAME;
   const style = cell ?? fitToFrame(size);
@@ -48,6 +50,7 @@ const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
   }
   return (
     <button
+      {...chatImageProps({ chatId, projectId, file: image.file })}
       type="button"
       aria-label={`Open ${imageLabel(index)}`}
       disabled={!url}
@@ -74,7 +77,7 @@ const SentImage = ({ chatId, image, index, cell, onOpen }: ImageProps) => {
   );
 };
 
-interface Props extends Pick<ImageProps, "chatId" | "onOpen"> {
+interface Props extends Pick<ImageProps, "chatId" | "projectId" | "onOpen"> {
   readonly images: ReadonlyArray<StoredImage>;
 }
 
@@ -95,18 +98,25 @@ export const SentImages = ({ images, ...props }: Props) => {
   );
 };
 
-interface SentChipProps extends Pick<ImageProps, "chatId" | "image" | "onOpen"> {
+interface SentChipProps extends Pick<ImageProps, "chatId" | "projectId" | "image" | "onOpen"> {
   readonly label: ReactNode;
 }
 
-const SentImageChip = ({ chatId, image, label, onOpen }: SentChipProps) => {
+const SentImageChip = ({ chatId, projectId, image, label, onOpen }: SentChipProps) => {
   const { url, unavailable } = usePreview(chatId, image);
-  return <ImageChip label={label} url={unavailable ? undefined : url} onClick={() => onOpen(image.file)} />;
+  return (
+    <ImageChip
+      label={label}
+      url={unavailable ? undefined : url}
+      target={unavailable ? undefined : chatImageProps({ chatId, projectId, file: image.file })}
+      onClick={() => onOpen(image.file)}
+    />
+  );
 };
 
 export const sentImageLinks =
-  ({ chatId, images, onOpen }: Props): RenderLink =>
+  ({ images, ...props }: Props): RenderLink =>
   ({ url, label }) => {
     const image = imageAt(images, imageReferenceKeyOf(url));
-    return image && <SentImageChip chatId={chatId} image={image} label={label} onOpen={onOpen} />;
+    return image && <SentImageChip {...props} image={image} label={label} />;
   };

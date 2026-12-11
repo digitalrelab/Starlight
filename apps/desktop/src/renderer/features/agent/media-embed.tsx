@@ -1,10 +1,17 @@
-import { type EntryTarget, entryTargetOf, type LinkBase, projectBase } from "@starlight/client";
+import {
+  entryReference,
+  type EntryTarget,
+  entryTargetOf,
+  type LinkBase,
+  projectBase,
+} from "@starlight/client";
 import type { RenderEmbed } from "@starlight/markdown";
 import { cn } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { entryLink } from "#renderer/features/navigation/entry-links.ts";
+import { linkedReferenceProps } from "#renderer/features/references/linked-references.ts";
 import { useOpenEntry } from "#renderer/features/references/use-follow-link.ts";
 import { EmbedBar } from "#renderer/features/viewer/embed-bar.tsx";
 import {
@@ -39,11 +46,13 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
   const presentation = linked && mediaPresentationOf(linked.entry.name);
   if (!link || !linked.source || !presentation) return fallback;
   const { entry, source } = linked;
+  const linkedEntry = linkedReferenceProps(entryReference(entry.ref));
   if (isPicture(presentation)) {
     const { style, content } = pictureLook(entry, source, label);
     return (
       <Link
         {...link}
+        {...linkedEntry}
         className={cn(frame, "block cursor-zoom-in no-underline focus-ring")}
         style={style}
         onClick={(event) => {
@@ -58,6 +67,7 @@ const MediaEmbed = ({ base, target, label, fallback }: Props) => {
   const { className, style, content } = playerLook(presentation, source, { compactAudio: true });
   return (
     <div
+      {...linkedEntry}
       role="group"
       aria-label={label || entry.name}
       className={cn(frame, "group/embed", className)}
