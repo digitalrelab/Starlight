@@ -1,4 +1,4 @@
-import { GearIcon, GlobeIcon, Icon, NavigationIcon } from "@starlight/icons";
+import { GearIcon, Icon, NavigationIcon, SearchIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
 import { Command, type CommandGroup, type CommandItem } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -134,16 +134,17 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
   };
   const nothingInScope =
     scoped !== null &&
-    entries.settled &&
+    entries.answered &&
     [favoriteGroup, chatGroup, ...entries.groups].every(({ items }) => items.length === 0);
   const widenGroup = {
-    label: "Other projects",
+    label: "",
     items: nothingInScope
       ? [
           {
             key: "search-all-projects",
             label: `Search all projects for “${text}”`,
-            leading: <Icon icon={GlobeIcon} />,
+            dimmed: true,
+            leading: <Icon icon={SearchIcon} />,
             staysOpen: true,
             run: () => commandPalette.scope.set(ALL_SCOPE),
           },

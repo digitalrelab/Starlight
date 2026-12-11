@@ -19,6 +19,7 @@ export interface CommandItem {
   readonly detail?: string | undefined;
   readonly notice?: ReactNode;
   readonly emphasized?: boolean;
+  readonly dimmed?: boolean;
   readonly leading: ReactNode;
   readonly trailing?: ReactNode;
   readonly selected?: boolean;
@@ -61,7 +62,7 @@ const Dialog = ({ label, view, open, onOpenChange, children }: DialogProps) => (
 );
 
 const Row = ({ item }: { readonly item: CommandItem }) => {
-  const { label, detail, notice, emphasized, leading, trailing, selected, staysOpen, run } = item;
+  const { label, detail, notice, emphasized, dimmed, leading, trailing, selected, staysOpen, run } = item;
   const close = use(Close);
   const hasHint = Boolean(notice || detail);
   return (
@@ -74,7 +75,9 @@ const Row = ({ item }: { readonly item: CommandItem }) => {
       className={dialogOption}
     >
       <ItemLeading>{leading}</ItemLeading>
-      <span className={cn("min-w-0 truncate", emphasized && "font-semibold")}>{label}</span>
+      <span className={cn("min-w-0 truncate", emphasized && "font-semibold", dimmed && "text-subtle")}>
+        {label}
+      </span>
       {hasHint ? (
         <ItemHint>
           {notice ? <span className={cn(detail && "mr-3")}>{notice}</span> : null}
@@ -142,9 +145,11 @@ const Root = ({ placeholder, query, onQueryChange, groups, inputRef, inputShortc
         <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>
           {(group: CommandGroup) => (
             <Autocomplete.Group key={group.label} items={group.items} className="flex flex-col gap-0.5">
-              <Autocomplete.GroupLabel className={cn("flex h-8 items-center px-dialog-row", groupLabel)}>
-                {group.label}
-              </Autocomplete.GroupLabel>
+              {group.label ? (
+                <Autocomplete.GroupLabel className={cn("flex h-8 items-center px-dialog-row", groupLabel)}>
+                  {group.label}
+                </Autocomplete.GroupLabel>
+              ) : null}
               <Autocomplete.Collection>
                 {(item: CommandItem) => <Row key={item.key} item={item} />}
               </Autocomplete.Collection>
