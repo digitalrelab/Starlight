@@ -13,7 +13,7 @@ type Target =
   | { readonly _tag: "Reference"; readonly reference: Reference }
   | { readonly _tag: "ChatImage"; readonly image: ChatImage };
 
-const OPEN = "data-popup-open";
+const POPUP_OPEN = "data-popup-open";
 
 const targetAt = (
   eventTarget: EventTarget,
@@ -43,8 +43,8 @@ export const TargetMenu = ({ children }: { readonly children: ReactNode }) => {
   const [target, setTarget] = useState<Target | null>(null);
   const marked = useRef<Element | null>(null);
   const mark = (element: Element | null) => {
-    marked.current?.removeAttribute(OPEN);
-    element?.setAttribute(OPEN, "");
+    marked.current?.removeAttribute(POPUP_OPEN);
+    element?.setAttribute(POPUP_OPEN, "");
     marked.current = element;
   };
   return (
