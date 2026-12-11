@@ -5,6 +5,8 @@ import { popupSurface } from "./popup.ts";
 
 export const listPopup = cn(popupSurface, "min-w-48 max-w-80");
 
+export const NO_MATCHES = "No matches";
+
 export const listBody = "flex flex-col p-1.5";
 
 export const listGroupLabel = cn("flex h-7 items-center px-2", groupLabel);

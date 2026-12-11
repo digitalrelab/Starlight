@@ -1,6 +1,6 @@
 import type { FilterRequest } from "@starlight/client";
 import { FilterXIcon } from "@starlight/icons";
-import { Button, Menu } from "@starlight/ui";
+import { Button, Menu, NO_MATCHES } from "@starlight/ui";
 import { DirectoryView } from "#renderer/features/browser/directory-view.tsx";
 import { useNaming } from "#renderer/features/browser/naming/session.ts";
 import { useFilteredContents } from "./filtered-contents.ts";
@@ -44,7 +44,7 @@ export const FilteredListing = ({
           initialSelection={initialSelection}
           empty={
             <div className="flex flex-col items-center gap-3">
-              No matches
+              {NO_MATCHES}
               <Button intent="secondary" onClick={onClear}>
                 Clear filters
               </Button>

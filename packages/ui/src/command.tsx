@@ -5,7 +5,7 @@ import { createContext, type ReactNode, type Ref, use } from "react";
 import { dialogOption, dialogRows, dialogRowsInset } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { groupLabel } from "./group-label.ts";
-import { ItemHint, ItemLeading } from "./list.tsx";
+import { ItemHint, ItemLeading, NO_MATCHES } from "./list.tsx";
 import { rankMatches } from "./rank-matches.ts";
 import { ScrollArea } from "./scroll-area.tsx";
 import { matchesShortcut, type ShortcutBinding } from "./shortcuts.tsx";
@@ -152,7 +152,7 @@ const Root = ({
         className="h-14 shrink-0 bg-transparent px-dialog text-lg outline-none placeholder:text-subtlest"
       />
       <Autocomplete.Empty className="px-dialog pb-4 text-subtlest empty:hidden">
-        {useHeld(isEmpty(groups), pending) ? "No results" : null}
+        {useHeld(isEmpty(groups), pending) ? NO_MATCHES : null}
       </Autocomplete.Empty>
       <ScrollArea className="max-h-[min(30rem,60vh)]">
         <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>
