@@ -566,6 +566,8 @@ const createMutations = (
   openInDefaultApp: () =>
     mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.openInDefaultApp(entry) }),
 
+  copyImage: () => mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.copyImage(entry) }),
+
   showCopyInFileManager: () =>
     mutationOptions({
       mutationFn: async (copyId: string) => {

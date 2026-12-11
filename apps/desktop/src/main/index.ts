@@ -72,7 +72,7 @@ const main = async () => {
     const toHost = new MessageChannelMain();
     host.connect({ _tag: "User" }, toHost.port1);
     const toShell = new MessageChannelMain();
-    serveShell(toShell.port1, window, updater, departure, renditions, pageExporter);
+    serveShell(toShell.port1, window, updater, departure, renditions, readStill, pageExporter);
     event.sender.postMessage(Channel.ports, null, [toHost.port2, toShell.port2]);
   });
 
