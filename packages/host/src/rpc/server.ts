@@ -24,6 +24,7 @@ import {
   PullRequests,
   References,
   Repositories,
+  McpServers,
   Starchive,
   Usage,
   Worktrees,
@@ -58,6 +59,7 @@ const HandlersLive = HostRpcs.toLayer(
     const clis = yield* Clis;
     const cloudflare = yield* CloudflareCli;
     const starchive = yield* Starchive;
+    const mcpServers = yield* McpServers;
     const worktrees = yield* Worktrees;
     return HostRpcs.of({
       InspectFolder: ({ folder }) => projects.inspectFolder(folder),
@@ -143,6 +145,10 @@ const HandlersLive = HostRpcs.toLayer(
       SignInToStarchive: () => starchive.signIn,
       CancelStarchiveSignIn: () => starchive.cancelSignIn,
       SignOutOfStarchive: () => starchive.signOut,
+      GetMcpServerStatus: ({ server }) => mcpServers.status(server),
+      SignInToMcpServer: ({ server }) => mcpServers.signIn(server),
+      CancelMcpServerSignIn: () => mcpServers.cancelSignIn,
+      SignOutOfMcpServer: ({ server }) => mcpServers.signOut(server),
       ListChats: () => chats.list,
       GetChat: ({ chatId }) => chats.get(chatId),
       StartChat: ({ projectId, prompt, model, base }) => chats.start(projectId, prompt, model, base),

@@ -20,6 +20,7 @@ import { Route as SettingsCloudflareRouteImport } from './routes/settings.cloudf
 import { Route as SettingsDiskRouteImport } from './routes/settings.disk'
 import { Route as SettingsFilesRouteImport } from './routes/settings.files'
 import { Route as SettingsGitRouteImport } from './routes/settings.git'
+import { Route as SettingsMcpServersRouteImport } from './routes/settings.mcp-servers'
 import { Route as SettingsProvidersRouteImport } from './routes/settings.providers'
 import { Route as SettingsStarchiveRouteImport } from './routes/settings.starchive'
 import { Route as SettingsUpdatesRouteImport } from './routes/settings.updates'
@@ -85,6 +86,11 @@ const SettingsGitRoute = SettingsGitRouteImport.update({
   path: '/git',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsMcpServersRoute = SettingsMcpServersRouteImport.update({
+  id: '/mcp-servers',
+  path: '/mcp-servers',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsProvidersRoute = SettingsProvidersRouteImport.update({
   id: '/providers',
   path: '/providers',
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
   '/settings/git': typeof SettingsGitRoute
+  '/settings/mcp-servers': typeof SettingsMcpServersRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/starchive': typeof SettingsStarchiveRoute
   '/settings/updates': typeof SettingsUpdatesRoute
@@ -169,6 +176,7 @@ export interface FileRoutesByTo {
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
   '/settings/git': typeof SettingsGitRoute
+  '/settings/mcp-servers': typeof SettingsMcpServersRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/starchive': typeof SettingsStarchiveRoute
   '/settings/updates': typeof SettingsUpdatesRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/settings/disk': typeof SettingsDiskRoute
   '/settings/files': typeof SettingsFilesRoute
   '/settings/git': typeof SettingsGitRoute
+  '/settings/mcp-servers': typeof SettingsMcpServersRoute
   '/settings/providers': typeof SettingsProvidersRoute
   '/settings/starchive': typeof SettingsStarchiveRoute
   '/settings/updates': typeof SettingsUpdatesRoute
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/settings/disk'
     | '/settings/files'
     | '/settings/git'
+    | '/settings/mcp-servers'
     | '/settings/providers'
     | '/settings/starchive'
     | '/settings/updates'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/settings/disk'
     | '/settings/files'
     | '/settings/git'
+    | '/settings/mcp-servers'
     | '/settings/providers'
     | '/settings/starchive'
     | '/settings/updates'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/settings/disk'
     | '/settings/files'
     | '/settings/git'
+    | '/settings/mcp-servers'
     | '/settings/providers'
     | '/settings/starchive'
     | '/settings/updates'
@@ -356,6 +368,13 @@ declare module '@tanstack/react-router' {
       path: '/git'
       fullPath: '/settings/git'
       preLoaderRoute: typeof SettingsGitRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/mcp-servers': {
+      id: '/settings/mcp-servers'
+      path: '/mcp-servers'
+      fullPath: '/settings/mcp-servers'
+      preLoaderRoute: typeof SettingsMcpServersRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/providers': {
@@ -464,6 +483,7 @@ interface SettingsRouteChildren {
   SettingsDiskRoute: typeof SettingsDiskRoute
   SettingsFilesRoute: typeof SettingsFilesRoute
   SettingsGitRoute: typeof SettingsGitRoute
+  SettingsMcpServersRoute: typeof SettingsMcpServersRoute
   SettingsProvidersRoute: typeof SettingsProvidersRoute
   SettingsStarchiveRoute: typeof SettingsStarchiveRoute
   SettingsUpdatesRoute: typeof SettingsUpdatesRoute
@@ -480,6 +500,7 @@ const SettingsRouteChildren: SettingsRouteChildren = {
   SettingsDiskRoute: SettingsDiskRoute,
   SettingsFilesRoute: SettingsFilesRoute,
   SettingsGitRoute: SettingsGitRoute,
+  SettingsMcpServersRoute: SettingsMcpServersRoute,
   SettingsProvidersRoute: SettingsProvidersRoute,
   SettingsStarchiveRoute: SettingsStarchiveRoute,
   SettingsUpdatesRoute: SettingsUpdatesRoute,

@@ -35,6 +35,7 @@ import {
   type FilterQuery,
   type FilterScope,
   type CliId,
+  type McpServerId,
   type DeviceCode,
   type Crumb,
   type Listing,
@@ -431,6 +432,14 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
       refetchOnWindowFocus: true,
     }),
 
+  mcpServer: (server: McpServerId) =>
+    queryOptions({
+      queryKey: ["mcpServer", server],
+      queryFn: () => client.mcpServers.status(server),
+      refetchOnWindowFocus: true,
+      networkMode: "online",
+    }),
+
   chats: () =>
     queryOptions({
       queryKey: ["chats"],
@@ -786,6 +795,21 @@ const createMutations = (
     mutationOptions({
       mutationFn: () => client.starchive.signOut(),
       onSettled: () => queryClient.invalidateQueries(queries.starchive()),
+    }),
+
+  signInToMcpServer: (server: McpServerId) =>
+    mutationOptions({
+      mutationKey: ["signInToMcpServer", server],
+      mutationFn: () => client.mcpServers.signIn(server),
+      onSettled: () => queryClient.invalidateQueries(queries.mcpServer(server)),
+    }),
+
+  cancelMcpServerSignIn: () => mutationOptions({ mutationFn: () => client.mcpServers.cancelSignIn() }),
+
+  signOutOfMcpServer: (server: McpServerId) =>
+    mutationOptions({
+      mutationFn: () => client.mcpServers.signOut(server),
+      onSettled: () => queryClient.invalidateQueries(queries.mcpServer(server)),
     }),
 
   renameChat: () =>

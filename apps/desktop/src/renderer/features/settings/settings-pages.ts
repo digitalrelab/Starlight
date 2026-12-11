@@ -8,6 +8,7 @@ import {
   PaletteIcon,
   PlugIcon,
   RefreshDotIcon,
+  ServerIcon,
 } from "@starlight/icons";
 import { linkOptions } from "@tanstack/react-router";
 import { GitIcon } from "./git-icon.ts";
@@ -29,6 +30,7 @@ export const SETTINGS_SECTIONS = [
     title: "AI",
     pages: [
       { label: "Providers", icon: PlugIcon, link: linkOptions({ to: "/settings/providers" }) },
+      { label: "MCP servers", icon: ServerIcon, link: linkOptions({ to: "/settings/mcp-servers" }) },
       { label: "Chat", icon: ChatBubbleIcon, link: linkOptions({ to: "/settings/chat" }) },
       { label: "Usage", icon: GaugeIcon, link: linkOptions({ to: "/settings/usage" }) },
     ],
