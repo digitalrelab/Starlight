@@ -568,6 +568,11 @@ const createMutations = (
 
   copyImage: () => mutationOptions({ mutationFn: (entry: EntryRef) => client.shell.copyImage(entry) }),
 
+  copyEntries: () =>
+    mutationOptions({
+      mutationFn: (entries: readonly [EntryRef, ...Array<EntryRef>]) => client.shell.copyEntries(entries),
+    }),
+
   showCopyInFileManager: () =>
     mutationOptions({
       mutationFn: async (copyId: string) => {
