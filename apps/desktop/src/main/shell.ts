@@ -44,7 +44,10 @@ const ShellServerLive = (
           }),
         CopyImage: ({ entry: { id } }) => attempt(id, () => copyImage(readStill, id)),
         CopyEntries: ({ entries }) =>
-          Effect.forEach(entries, ({ id }) => attempt(id, () => lstat(id)), { discard: true }).pipe(
+          Effect.forEach(entries, ({ id }) => attempt(id, () => lstat(id)), {
+            concurrency: "unbounded",
+            discard: true,
+          }).pipe(
             Effect.andThen(
               attempt(entries[0].id, () => writeClipboardFiles(Arr.map(entries, ({ id }) => id))),
             ),

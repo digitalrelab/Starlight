@@ -33,12 +33,16 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     ...mutations.copyImage(),
     ...copied("Couldn’t copy the image"),
   });
-  const { mutate: copyEntries } = useMutation({ ...mutations.copyEntries(), ...copied("Couldn’t copy") });
+  const entryLabel = target.kind === "directory" ? "Folder" : "File";
+  const { mutate: copyEntries } = useMutation({
+    ...mutations.copyEntries(),
+    ...copied(`Couldn’t copy the ${entryLabel.toLowerCase()}`),
+  });
   const readAll = () => {
     const [first = target, ...rest] = readTargets?.() ?? [];
     return [first, ...rest] as const;
   };
-  const copyAll = () => {
+  const copyFiles = () => {
     const [first, ...rest] = readAll();
     copyEntries([first.ref, ...rest.map(({ ref }) => ref)]);
   };
@@ -57,8 +61,8 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
       <Menu.Submenu>
         <Menu.SubmenuTrigger icon={CopyIcon}>Copy</Menu.SubmenuTrigger>
         <Menu.Popup>
-          <Menu.Item icon={undefined} onClick={copyAll}>
-            {target.kind === "directory" ? "Folder" : "File"}
+          <Menu.Item icon={undefined} onClick={copyFiles}>
+            {entryLabel}
           </Menu.Item>
           {target.kind === "file" && mediaKindOf(entryName(target.ref)) === "image" ? (
             <Menu.Item icon={undefined} onClick={() => copyImage(target.ref)}>

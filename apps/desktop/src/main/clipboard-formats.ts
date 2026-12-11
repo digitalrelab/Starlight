@@ -17,10 +17,11 @@ const osFormat = (format: string) => `electron application/osclipboard;format="$
 
 const escapeXml = (text: string) => text.replace(/[&<>]/g, (char) => XML_ESCAPES[char] ?? char);
 
+const PLIST_HEADER =
+  '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">';
+
 const pathList = (paths: Paths) =>
-  `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><array>${paths
-    .map((path) => `<string>${escapeXml(path)}</string>`)
-    .join("")}</array></plist>`;
+  `${PLIST_HEADER}<plist version="1.0"><array>${paths.map((path) => `<string>${escapeXml(path)}</string>`).join("")}</array></plist>`;
 
 const FILE_FORMATS: Partial<Record<NodeJS.Platform, (paths: Paths) => Record<string, string>>> = {
   darwin: (paths) => ({
