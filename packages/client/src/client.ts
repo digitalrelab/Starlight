@@ -151,6 +151,8 @@ export const createClient = (ports: PortSources) => {
         host((c) => c.RenameEntry({ projectId: id(projectId), entry, sourceKey, name })),
       move: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>, into: EntryRef) =>
         host((c) => c.MoveEntries({ projectId: id(projectId), directory, entries, into })),
+      paste: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryRef>) =>
+        host((c) => c.PasteEntries({ projectId: id(projectId), directory, entries })),
       trash: (projectId: string, directory: EntryRef, entries: ReadonlyArray<EntryIdentity>) =>
         host((c) => c.TrashEntries({ projectId: id(projectId), directory, entries })),
       search: (query: SearchQuery, projectId: string | null) =>
@@ -396,6 +398,7 @@ export const createClient = (ports: PortSources) => {
       copyImage: (entry: EntryRef) => shell((c) => c.CopyImage({ entry })),
       copyEntries: (entries: readonly [EntryRef, ...Array<EntryRef>]) =>
         shell((c) => c.CopyEntries({ entries })),
+      readClipboardEntries: () => shell((c) => c.ReadClipboardEntries()),
       renderPage: (request: PageRequest) => shell((c) => c.RenderPage(request)),
       copyPage: (request: PageRequest) => shell((c) => c.CopyPage(request)),
     },

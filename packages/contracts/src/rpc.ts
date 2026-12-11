@@ -42,6 +42,7 @@ import {
   ImportEvent,
   Listing,
   MoveOutcome,
+  PasteOutcome,
   TrashOutcome,
 } from "./entry.ts";
 import {
@@ -176,6 +177,11 @@ export class HostRpcs extends RpcGroup.make(
     },
     success: MoveOutcome,
     error: MoveError,
+  }),
+  Rpc.make("PasteEntries", {
+    payload: { projectId: ProjectId, directory: EntryRef, entries: Schema.Array(EntryRef) },
+    success: PasteOutcome,
+    error: DirectoryError,
   }),
   Rpc.make("TrashEntries", {
     payload: { projectId: ProjectId, directory: EntryRef, entries: Schema.Array(EntryIdentity) },
@@ -594,6 +600,9 @@ export class ShellRpcs extends RpcGroup.make(
   Rpc.make("CopyEntries", {
     payload: { entries: Schema.NonEmptyArray(EntryRef) },
     error: SourceError,
+  }),
+  Rpc.make("ReadClipboardEntries", {
+    success: Schema.Array(EntryRef),
   }),
   Rpc.make("WatchUpdater", {
     success: UpdaterState,

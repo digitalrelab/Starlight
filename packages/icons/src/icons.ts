@@ -81,6 +81,7 @@ export {
   LeftToRightListNumberIcon as NumberedListIcon,
   PaintBoardIcon as PaletteIcon,
   PanelRightIcon,
+  ClipboardPasteIcon as PasteIcon,
   PauseCircleIcon,
   PencilEdit01Icon as PencilIcon,
   PencilEdit02Icon as PencilSquareIcon,

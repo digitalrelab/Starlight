@@ -6,7 +6,7 @@ import { type BrowserWindow, dialog, type MessagePortMain, shell } from "electro
 import { Array as Arr, Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { measureAppData } from "./app-data.ts";
-import { writeClipboardFiles } from "./clipboard-formats.ts";
+import { readClipboardFiles, writeClipboardFiles } from "./clipboard-formats.ts";
 import { copyImage } from "./copy-image.ts";
 import type { DepartureControl } from "./departure.ts";
 import type { PageExporter } from "./page-export.ts";
@@ -51,6 +51,10 @@ const ShellServerLive = (
             Effect.andThen(
               attempt(entries[0].id, () => writeClipboardFiles(Arr.map(entries, ({ id }) => id))),
             ),
+          ),
+        ReadClipboardEntries: () =>
+          Effect.promise(readClipboardFiles).pipe(
+            Effect.map((paths) => paths.map((path) => ({ source: LocalSource, id: EntryId.make(path) }))),
           ),
         WatchUpdater: () => updater.state,
         CheckForUpdates: () => Effect.sync(updater.check),

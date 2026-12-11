@@ -106,20 +106,20 @@ const writeNew = async (path: string, content: Uint8Array) => {
   }
 };
 
-const placeNew = async (staged: string, path: string) => {
-  await writeNew(path, new Uint8Array());
-  try {
-    await rename(staged, path);
-  } catch (error) {
-    await rm(path, { force: true });
-    throw error;
-  }
-  return stat(path, EXACT);
-};
-
 const createNew = async (path: string, kind: CreatableKind) => {
   if (kind === "file") return writeNew(path, new Uint8Array());
   await mkdir(path);
+  return stat(path, EXACT);
+};
+
+const placeNew = async (staged: string, path: string) => {
+  await createNew(path, (await lstat(staged)).isDirectory() ? "directory" : "file");
+  try {
+    await rename(staged, path);
+  } catch (error) {
+    await rm(path, { recursive: true, force: true });
+    throw error;
+  }
   return stat(path, EXACT);
 };
 

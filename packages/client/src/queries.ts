@@ -996,6 +996,16 @@ const createMutations = (
       },
     }),
 
+  pasteEntries: (projectId: string) =>
+    mutationOptions({
+      mutationFn: async (directory: EntryRef) => {
+        const entries = await client.shell.readClipboardEntries();
+        return entries.length === 0 ? null : client.entries.paste(projectId, directory, entries);
+      },
+      onSettled: (_outcome, _error, directory) =>
+        refreshListings(queryClient, queries, projectId, [directory]),
+    }),
+
   trashEntries: (projectId: string) =>
     mutationOptions({
       mutationFn: async ({ directory, entries }: EntryBatch) => {
