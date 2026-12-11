@@ -67,8 +67,24 @@ const URI_LIST: FileList = {
 
 const FILE_LIST = FILE_LISTS[process.platform] ?? URI_LIST;
 
+const PNG_TYPE = "image/png";
+
+const IMAGE_FORMATS: Partial<Record<NodeJS.Platform, Readonly<Record<string, string>>>> = {
+  darwin: {
+    "image/avif": "public.avif",
+    "image/bmp": "com.microsoft.bmp",
+    "image/gif": "com.compuserve.gif",
+    "image/heic": "public.heic",
+    "image/heif": "public.heif",
+    "image/jpeg": "public.jpeg",
+    "image/png": "public.png",
+    "image/svg+xml": "public.svg-image",
+    "image/webp": "org.webmproject.webp",
+  },
+};
+
 const CLIPBOARD_TYPES: Record<PageFormat, ReadonlyArray<string>> = {
-  png: ["image/png"],
+  png: [PNG_TYPE],
   pdf: (PDF_FORMATS[process.platform] ?? [PDF_MIME_TYPE]).map(osFormat),
 };
 
@@ -76,6 +92,14 @@ export const writeClipboard = (format: PageFormat, content: Uint8Array<ArrayBuff
   const blob = new Blob([content]);
   return clipboard.write([
     new ClipboardItem(Object.fromEntries(CLIPBOARD_TYPES[format].map((type) => [type, blob]))),
+  ]);
+};
+
+export const writeClipboardImage = async (original: Blob, renderPng: () => Promise<Blob>) => {
+  const format = IMAGE_FORMATS[process.platform]?.[original.type];
+  const png = original.type === PNG_TYPE ? original : await renderPng();
+  await clipboard.write([
+    new ClipboardItem({ ...(format ? { [osFormat(format)]: original } : {}), [PNG_TYPE]: png }),
   ]);
 };
 
