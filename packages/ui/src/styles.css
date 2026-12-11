@@ -57,6 +57,10 @@
   @apply outline-none focus-visible:ring-2 focus-visible:ring-selected;
 }
 
+@utility menu-ring {
+  @apply data-menu-open:ring-2 data-menu-open:ring-selected;
+}
+
 @utility wash-* {
   background-image: linear-gradient(--value(--background-color-*), --value(--background-color-*));
 }
