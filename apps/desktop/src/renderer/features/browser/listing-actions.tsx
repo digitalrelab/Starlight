@@ -73,10 +73,10 @@ export const ListingActions = ({
             confirmTrash();
           }}
           onCopy={(event) => {
-            const [first, ...rest] = readSelected();
-            if (!first || isEditable(event.target)) return;
+            const selected = readSelected();
+            if (selected.length === 0 || isEditable(event.target)) return;
             event.preventDefault();
-            copyEntries([first.ref, ...rest.map(({ ref }) => ref)]);
+            copyEntries(selected);
           }}
           onPaste={(event) => {
             if (!directory || isEditable(event.target)) return;

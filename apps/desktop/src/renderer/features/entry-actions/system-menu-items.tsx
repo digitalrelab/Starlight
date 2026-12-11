@@ -36,11 +36,7 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
   const copyEntries = useCopyEntries(`Couldn’t copy the ${entryLabel.toLowerCase()}`);
   const readAll = () => {
     const [first = target, ...rest] = readTargets?.() ?? [];
-    return [first, ...rest] as const;
-  };
-  const copyFiles = () => {
-    const [first, ...rest] = readAll();
-    copyEntries([first.ref, ...rest.map(({ ref }) => ref)]);
+    return [first, ...rest];
   };
   const copyEach = (noun: string, textOf: (each: SystemTarget) => string | null) => {
     const texts = readAll().flatMap((each) => textOf(each) ?? []);
@@ -57,7 +53,7 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
       <Menu.Submenu>
         <Menu.SubmenuTrigger icon={CopyIcon}>Copy</Menu.SubmenuTrigger>
         <Menu.Popup>
-          <Menu.Item icon={undefined} onClick={copyFiles}>
+          <Menu.Item icon={undefined} onClick={() => copyEntries(readAll())}>
             {entryLabel}
           </Menu.Item>
           {target.kind === "file" && mediaKindOf(entryName(target.ref)) === "image" ? (
