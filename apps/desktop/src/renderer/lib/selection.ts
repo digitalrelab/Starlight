@@ -32,6 +32,18 @@ export const createSelection = () => {
 
   const present = (id: string | undefined) => (id !== undefined && positions.has(id) ? id : undefined);
 
+  const followAll = (targets: ReadonlyArray<string>) => {
+    const listed = targets
+      .filter((id) => positions.has(id))
+      .toSorted((a, b) => (positions.get(a) ?? 0) - (positions.get(b) ?? 0));
+    const [first] = listed;
+    if (first === undefined) return;
+    const state = get();
+    if (!listed.every((id) => state.ids.has(id)))
+      commit({ ids: new Set(listed), anchor: first, focus: first });
+    else if (state.focus === undefined || !listed.includes(state.focus)) commit({ ...state, focus: first });
+  };
+
   return {
     get,
     subscribe,
@@ -71,11 +83,8 @@ export const createSelection = () => {
     clear: () => {
       if (get().ids.size > 0) commit({ ...EMPTY, focus: get().focus });
     },
-    follow: (id: string) => {
-      const state = get();
-      if (!positions.has(id) || (state.focus === id && state.ids.has(id))) return;
-      commit(state.ids.has(id) ? { ...state, focus: id } : only(id));
-    },
+    follow: (id: string) => followAll([id]),
+    followAll,
     has: (id: string) => get().ids.has(id),
     selectedCount: () => get().ids.size,
     itemCount: () => items.length,
