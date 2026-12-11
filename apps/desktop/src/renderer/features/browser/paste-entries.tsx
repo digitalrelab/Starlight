@@ -10,7 +10,10 @@ export const usePasteEntries = (projectId: string, onPasted: (pasted: ReadonlyAr
   const { mutate } = useMutation({
     ...mutations.pasteEntries(projectId),
     onSuccess: (outcome) => {
-      if (!outcome) return addToast({ title: "No files to paste" });
+      if (!outcome) {
+        addToast({ title: "No files to paste" });
+        return;
+      }
       toastFailedItems(outcome.failed, (items) => `Couldn’t paste ${items}`, "pasted");
       onPasted(outcome.pasted);
     },

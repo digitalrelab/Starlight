@@ -1,5 +1,5 @@
 import { type Entry, type EntryRef, entryKey, stableKey } from "@starlight/client";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 
 export const selectionId = stableKey;
@@ -14,12 +14,22 @@ export const useFollowAll = (
   entries: ReadonlyArray<Entry> | undefined,
   refs: ReadonlyArray<EntryRef>,
 ) => {
-  const keys = new Set(refs.map(entryKey));
-  const ids = (entries ?? []).filter(({ ref }) => keys.has(entryKey(ref))).map(selectionId);
-  const joined = ids.join(ID_SEPARATOR);
+  const keys = refs.map(entryKey);
+  const wanted = new Set(keys);
+  const target = keys.join(ID_SEPARATOR);
+  const joined = (entries ?? [])
+    .filter(({ ref }) => wanted.has(entryKey(ref)))
+    .map(selectionId)
+    .join(ID_SEPARATOR);
+  const followed = useRef({ target, ids: new Set<string>() });
   useLayoutEffect(() => {
-    if (joined) selection.followAll(joined.split(ID_SEPARATOR));
-  }, [selection, joined]);
+    if (followed.current.target !== target) followed.current = { target, ids: new Set() };
+    const listed = joined ? joined.split(ID_SEPARATOR) : [];
+    const { ids } = followed.current;
+    if (listed.every((id) => ids.has(id))) return;
+    for (const id of listed) ids.add(id);
+    selection.followAll(listed);
+  }, [selection, target, joined]);
 };
 
 export const useFollow = (
