@@ -124,7 +124,7 @@ const Body = ({ finalFocus, className, children }: BodyProps) => {
         style={filter.size ? lockedSize(filter.size) : undefined}
         data-filtering={filter.query === "" ? undefined : ""}
         className={cn(
-          "group/list overflow-y-auto",
+          "group/list overflow-y-auto [[role=status]+&]:hidden",
           listBody,
           filter.search && "group-data-[side=top]/popup:min-h-(--locked-height)",
         )}
@@ -284,7 +284,7 @@ interface RadioGroupProps<Value extends string> {
 }
 
 const RadioGroup = <Value extends string>({ value, onValueChange, children }: RadioGroupProps<Value>) => (
-  <BaseMenu.RadioGroup value={value} onValueChange={onValueChange}>
+  <BaseMenu.RadioGroup value={value} onValueChange={onValueChange} className="contents">
     {children}
   </BaseMenu.RadioGroup>
 );
