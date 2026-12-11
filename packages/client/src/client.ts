@@ -394,6 +394,8 @@ export const createClient = (ports: PortSources) => {
       showInFileManager: (entry: EntryRef) => shell((c) => c.ShowInFileManager({ entry })),
       openInDefaultApp: (entry: EntryRef) => shell((c) => c.OpenInDefaultApp({ entry })),
       copyImage: (entry: EntryRef) => shell((c) => c.CopyImage({ entry })),
+      copyEntries: (entries: readonly [EntryRef, ...Array<EntryRef>]) =>
+        shell((c) => c.CopyEntries({ entries })),
       renderPage: (request: PageRequest) => shell((c) => c.RenderPage(request)),
       copyPage: (request: PageRequest) => shell((c) => c.CopyPage(request)),
     },

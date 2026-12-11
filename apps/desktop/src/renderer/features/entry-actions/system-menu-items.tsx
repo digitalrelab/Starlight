@@ -15,6 +15,8 @@ interface Props {
   readonly readTargets?: () => ReadonlyArray<SystemTarget>;
 }
 
+const copied = (failure: string) => ({ onSuccess: () => addToast({ title: "Copied" }), meta: { failure } });
+
 const insideProject = ({ relativePath }: SystemTarget) => {
   const [, ...below] = relativePath?.split("/") ?? [];
   return below.length > 0 ? below.join("/") : null;
@@ -29,11 +31,19 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
   const show = useShowInFileManager();
   const { mutate: copyImage } = useMutation({
     ...mutations.copyImage(),
-    onSuccess: () => addToast({ title: "Copied" }),
-    meta: { failure: "Couldn’t copy the image" },
+    ...copied("Couldn’t copy the image"),
   });
+  const { mutate: copyEntries } = useMutation({ ...mutations.copyEntries(), ...copied("Couldn’t copy") });
+  const readAll = () => {
+    const [first = target, ...rest] = readTargets?.() ?? [];
+    return [first, ...rest] as const;
+  };
+  const copyAll = () => {
+    const [first, ...rest] = readAll();
+    copyEntries([first.ref, ...rest.map(({ ref }) => ref)]);
+  };
   const copyEach = (noun: string, textOf: (each: SystemTarget) => string | null) => {
-    const texts = (readTargets?.() ?? [target]).flatMap((each) => textOf(each) ?? []);
+    const texts = readAll().flatMap((each) => textOf(each) ?? []);
     void copyText(texts.join("\n"), `Couldn’t copy the ${noun}`);
   };
   return (
@@ -47,14 +57,15 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
       <Menu.Submenu>
         <Menu.SubmenuTrigger icon={CopyIcon}>Copy</Menu.SubmenuTrigger>
         <Menu.Popup>
+          <Menu.Item icon={undefined} onClick={copyAll}>
+            {target.kind === "directory" ? "Folder" : "File"}
+          </Menu.Item>
           {target.kind === "file" && mediaKindOf(entryName(target.ref)) === "image" ? (
-            <>
-              <Menu.Item icon={undefined} onClick={() => copyImage(target.ref)}>
-                Image
-              </Menu.Item>
-              <Menu.Separator />
-            </>
+            <Menu.Item icon={undefined} onClick={() => copyImage(target.ref)}>
+              Image
+            </Menu.Item>
           ) : null}
+          <Menu.Separator />
           <Menu.Item icon={undefined} onClick={() => copyEach("name", ({ ref }) => entryName(ref))}>
             Name
           </Menu.Item>

@@ -3,9 +3,10 @@ import { EntryId, LocalSource, ShellRpcs } from "@starlight/contracts";
 import { attempt } from "@starlight/host/source-error";
 import { serve } from "@starlight/host/transport";
 import { type BrowserWindow, dialog, type MessagePortMain, shell } from "electron";
-import { Effect, Layer } from "effect";
+import { Array as Arr, Effect, Layer } from "effect";
 import { RpcServer } from "effect/rpc";
 import { measureAppData } from "./app-data.ts";
+import { writeClipboardFiles } from "./clipboard-formats.ts";
 import { copyImage } from "./copy-image.ts";
 import type { DepartureControl } from "./departure.ts";
 import type { PageExporter } from "./page-export.ts";
@@ -42,6 +43,12 @@ const ShellServerLive = (
             if (failure) throw new Error(failure);
           }),
         CopyImage: ({ entry: { id } }) => attempt(id, () => copyImage(readStill, id)),
+        CopyEntries: ({ entries }) =>
+          Effect.forEach(entries, ({ id }) => attempt(id, () => lstat(id)), { discard: true }).pipe(
+            Effect.andThen(
+              attempt(entries[0].id, () => writeClipboardFiles(Arr.map(entries, ({ id }) => id))),
+            ),
+          ),
         WatchUpdater: () => updater.state,
         CheckForUpdates: () => Effect.sync(updater.check),
         DownloadUpdate: () => Effect.sync(updater.download),

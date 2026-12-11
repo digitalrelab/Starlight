@@ -591,6 +591,10 @@ export class ShellRpcs extends RpcGroup.make(
     payload: { entry: EntryRef },
     error: SourceError,
   }),
+  Rpc.make("CopyEntries", {
+    payload: { entries: Schema.NonEmptyArray(EntryRef) },
+    error: SourceError,
+  }),
   Rpc.make("WatchUpdater", {
     success: UpdaterState,
     stream: true,
