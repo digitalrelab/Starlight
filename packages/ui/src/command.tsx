@@ -101,6 +101,7 @@ interface RootProps {
   readonly query: string;
   readonly onQueryChange: (query: string) => void;
   readonly groups: ReadonlyArray<CommandGroup>;
+  readonly pending?: boolean;
   readonly inputRef?: Ref<HTMLInputElement> | undefined;
   readonly inputShortcut?: ShortcutBinding | undefined;
   readonly footer?: ReactNode;
@@ -110,7 +111,16 @@ const labelOf = (item: CommandItem) => item.label;
 
 const prepare = (item: CommandItem) => void item.prepare?.();
 
-const Root = ({ placeholder, query, onQueryChange, groups, inputRef, inputShortcut, footer }: RootProps) => (
+const Root = ({
+  placeholder,
+  query,
+  onQueryChange,
+  groups,
+  pending,
+  inputRef,
+  inputShortcut,
+  footer,
+}: RootProps) => (
   <>
     <Autocomplete.Root
       inline
@@ -139,7 +149,7 @@ const Root = ({ placeholder, query, onQueryChange, groups, inputRef, inputShortc
         className="h-14 shrink-0 bg-transparent px-dialog text-lg outline-none placeholder:text-subtlest"
       />
       <Autocomplete.Empty className="px-dialog pb-4 text-subtlest empty:hidden">
-        No results
+        {pending ? null : "No results"}
       </Autocomplete.Empty>
       <ScrollArea className="max-h-[min(30rem,60vh)]">
         <Autocomplete.List className={cn(dialogRows, "empty:hidden")}>

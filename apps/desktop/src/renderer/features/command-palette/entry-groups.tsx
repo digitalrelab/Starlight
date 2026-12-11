@@ -32,9 +32,11 @@ interface EntryScope {
   readonly within: Project | null;
 }
 
+type SearchStatus = "idle" | "pending" | "answered";
+
 interface EntryGroups {
   readonly groups: ReadonlyArray<CommandGroup>;
-  readonly answered: boolean;
+  readonly status: SearchStatus;
 }
 
 export const useEntryGroups = (text: string, { preferred, within }: EntryScope): EntryGroups => {
@@ -53,7 +55,7 @@ export const useEntryGroups = (text: string, { preferred, within }: EntryScope):
   });
   const folderSearch = useQuery(search(FOLDERS, FOLDER_LIMIT));
   const fileSearch = useQuery(search(FILES, FILE_LIMIT));
-  const { data: colored = [] } = useQuery(
+  const colorSearch = useQuery(
     queries.entrySearch(
       color && {
         text: "",
@@ -64,8 +66,10 @@ export const useEntryGroups = (text: string, { preferred, within }: EntryScope):
       preferred,
     ),
   );
-  if (!searching) return { groups: [], answered: false };
-  const answered = [folderSearch, fileSearch].every(({ isSuccess }) => isSuccess);
+  if (!searching) return { groups: [], status: "idle" };
+  const searches = color ? [folderSearch, fileSearch, colorSearch] : [folderSearch, fileSearch];
+  const status = searches.some(({ isPending }) => isPending) ? "pending" : "answered";
+  const colored = colorSearch.data ?? [];
   const folders = folderSearch.data ?? [];
   const files = fileSearch.data ?? [];
   const detailOf = disambiguate([...folders, ...files, ...colored]);
@@ -86,7 +90,7 @@ export const useEntryGroups = (text: string, { preferred, within }: EntryScope):
     };
   };
   return {
-    answered,
+    status,
     groups: [
       { label: color?.name ?? "", items: colored.map(itemOf) },
       { label: "Folders", items: folders.map(itemOf) },
