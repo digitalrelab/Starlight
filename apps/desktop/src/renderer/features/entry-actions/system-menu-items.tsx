@@ -2,10 +2,10 @@ import { type Entry, entryName, mediaKindOf } from "@starlight/client";
 import { CopyIcon, ExternalLinkIcon } from "@starlight/icons";
 import { Menu } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
-import { copyText } from "#renderer/lib/clipboard.ts";
+import { copied, copyText } from "#renderer/lib/clipboard.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { ShowInFileManagerItem, useShowInFileManager } from "#renderer/lib/file-manager.tsx";
-import { copied, useCopyEntries } from "./copy-entries.ts";
+import { useCopyEntries } from "./copy-entries.ts";
 
 export interface SystemTarget extends Pick<Entry, "ref" | "kind"> {
   readonly relativePath: string | null;
@@ -35,8 +35,8 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
   const entryLabel = target.kind === "directory" ? "Folder" : "File";
   const copyEntries = useCopyEntries(`Couldn’t copy the ${entryLabel.toLowerCase()}`);
   const readAll = () => {
-    const [first = target, ...rest] = readTargets?.() ?? [];
-    return [first, ...rest];
+    const targets = readTargets?.() ?? [];
+    return targets.length > 0 ? targets : [target];
   };
   const copyEach = (noun: string, textOf: (each: SystemTarget) => string | null) => {
     const texts = readAll().flatMap((each) => textOf(each) ?? []);
