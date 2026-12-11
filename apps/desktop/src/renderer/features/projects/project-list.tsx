@@ -1,6 +1,6 @@
 import { compareNames, type Project } from "@starlight/client";
 import { ChevronRightIcon, FolderPlusIcon, Icon, SearchIcon } from "@starlight/icons";
-import { Button, Item, searchField } from "@starlight/ui";
+import { Button, Item, NO_MATCHES, searchField } from "@starlight/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { projectSettingsLink } from "#renderer/features/navigation/project-settings-link.ts";
@@ -85,9 +85,7 @@ export const ProjectList = ({ projects }: { readonly projects: ReadonlyArray<Pro
       {found.map((project) => (
         <Row key={project.id} project={project} />
       ))}
-      {found.length === 0 ? (
-        <EmptyRow>{projects.length === 0 ? "No projects" : "No matches"}</EmptyRow>
-      ) : null}
+      {found.length === 0 ? <EmptyRow>{projects.length === 0 ? "No projects" : NO_MATCHES}</EmptyRow> : null}
     </Item.List>
   );
 };
