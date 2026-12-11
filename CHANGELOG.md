@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.39.0](https://github.com/digitalrelab/Starlight/compare/v0.38.0...v0.39.0) (2026-12-11)
+
+
+### Features
+
+* **chat:** right-click menu for images in chats ([#663](https://github.com/digitalrelab/Starlight/issues/663)) ([1f4d3da](https://github.com/digitalrelab/Starlight/commit/1f4d3da258d2f6e75cf6ef796601ca6a33c17c47))
+* **files:** file menus on edited files and document embeds ([#667](https://github.com/digitalrelab/Starlight/issues/667)) ([a04d505](https://github.com/digitalrelab/Starlight/commit/a04d505f2776cbea03fdb2ee59a26e2a7b842e51))
+* **files:** one-click Copy first in file menus, details under Copy As ([#677](https://github.com/digitalrelab/Starlight/issues/677)) ([c054912](https://github.com/digitalrelab/Starlight/commit/c05491229baa41c25d20f9922fef1e73a29aa307))
+* **mcp:** follow generation jobs and show their results in chats ([#675](https://github.com/digitalrelab/Starlight/issues/675)) ([750b1db](https://github.com/digitalrelab/Starlight/commit/750b1dbc780319f7e2f1a05984965d46c7d31f40))
+* **mcp:** offer connected MCP servers' tools to agents ([#662](https://github.com/digitalrelab/Starlight/issues/662)) ([e710381](https://github.com/digitalrelab/Starlight/commit/e710381aeca9f0f6be6c2cd32c2a2812cd24b5ee))
+* **settings:** MCP servers page ([#660](https://github.com/digitalrelab/Starlight/issues/660)) ([314e848](https://github.com/digitalrelab/Starlight/commit/314e848c30f6a59090d95ba1da2e4032fc27bcc6))
+
+
+### Bug Fixes
+
+* **chat:** keep right-clicked chip highlighted while its menu is open ([#668](https://github.com/digitalrelab/Starlight/issues/668)) ([7253e5c](https://github.com/digitalrelab/Starlight/commit/7253e5cdc1f045e0f9e7c56cf8f7ec4776785bf4))
+* **chat:** keep the original image when copying a chat image ([#671](https://github.com/digitalrelab/Starlight/issues/671)) ([a2b6fa2](https://github.com/digitalrelab/Starlight/commit/a2b6fa23dd9bedae5a043c108aac82f817871c77))
+* **chat:** ring the right-clicked image while its menu is open ([#672](https://github.com/digitalrelab/Starlight/issues/672)) ([837b07c](https://github.com/digitalrelab/Starlight/commit/837b07cff6917ebd521ee172055d47af62d4a6a6))
+* **command-palette:** hold "No results" until file search answers ([#666](https://github.com/digitalrelab/Starlight/issues/666)) ([93b9de6](https://github.com/digitalrelab/Starlight/commit/93b9de6248136f8ac203ba9b356b0afba571de8d))
+* **command-palette:** keep "No results" while a search is pending ([#669](https://github.com/digitalrelab/Starlight/issues/669)) ([d6844ae](https://github.com/digitalrelab/Starlight/commit/d6844ae93bb0a54dd9ad7cdd47f8f40aec9a4d8c))
+* **command-palette:** steady, dimmed search-all-projects row ([#664](https://github.com/digitalrelab/Starlight/issues/664)) ([f652687](https://github.com/digitalrelab/Starlight/commit/f652687ca80c9c4fb95e89de87440968c7d3ba9f))
+* **mcp:** hide tools meant only for a server's own widget ([#665](https://github.com/digitalrelab/Starlight/issues/665)) ([68477c3](https://github.com/digitalrelab/Starlight/commit/68477c3cf476a1d5b6e82d559ac8d7ee00cd3524))
+* **ui:** bound project scope menu and tighten picker spacing ([#670](https://github.com/digitalrelab/Starlight/issues/670)) ([5171872](https://github.com/digitalrelab/Starlight/commit/5171872d9ed38e4494b3c20452add9ef55001338))
+* **ui:** say "No matches" in every filtered list ([#678](https://github.com/digitalrelab/Starlight/issues/678)) ([08a70d1](https://github.com/digitalrelab/Starlight/commit/08a70d12719217ece5b742e79b0f9452da510921))
+
 ## [0.38.0](https://github.com/digitalrelab/Starlight/compare/v0.37.0...v0.38.0) (2026-12-11)
 
 
