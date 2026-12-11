@@ -8,7 +8,8 @@
 
 @custom-variant highlighted {
   &:hover:not(:disabled, [data-disabled]),
-  &[aria-expanded="true"] {
+  &[aria-expanded="true"],
+  &[data-popup-open] {
     @slot;
   }
 }

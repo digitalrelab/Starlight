@@ -11,10 +11,14 @@ export const chatImageProps = ({ chatId, projectId, file }: ChatImage) => ({
   [PROJECT]: projectId,
 });
 
-export const chatImageAt = (target: EventTarget): ChatImage | null => {
+export const chatImageAt = (
+  target: EventTarget,
+): { readonly element: Element; readonly image: ChatImage } | null => {
   const element = target instanceof Element ? target.closest(`[${FILE}]`) : null;
   const file = element?.getAttribute(FILE);
   const chatId = element?.getAttribute(CHAT);
   const projectId = element?.getAttribute(PROJECT);
-  return file && isFileId(file) && chatId && projectId ? { chatId, projectId, file } : null;
+  return element && file && isFileId(file) && chatId && projectId
+    ? { element, image: { chatId, projectId, file } }
+    : null;
 };
