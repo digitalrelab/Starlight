@@ -2,10 +2,22 @@ import type { Project } from "@starlight/client";
 import { ChevronDownIcon, GlobeIcon, Icon } from "@starlight/icons";
 import { Button, Kbd, Menu } from "@starlight/ui";
 import type { RefObject } from "react";
-import { ALL_SCOPE, commandPalette, CURRENT_SCOPE } from "#renderer/features/navigation/command-palette.ts";
+import {
+  ALL_SCOPE,
+  commandPalette,
+  CURRENT_SCOPE,
+  toggleScope,
+} from "#renderer/features/navigation/command-palette.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 
 const ALL = "all";
+
+const TOGGLE_SHORTCUT = ["Tab"];
+
+export const scopeToggle = (current: Project | null) => ({
+  shortcut: TOGGLE_SHORTCUT,
+  run: current ? toggleScope : undefined,
+});
 
 const ALL_LABEL = "All projects";
 
@@ -63,7 +75,7 @@ export const ScopeMenu = ({ projects, current, scoped, inputRef }: Props) => {
       </Menu.Root>
       {current ? (
         <span className="flex shrink-0 items-center gap-1.5 text-subtlest">
-          <Kbd shortcut={["Tab"]} />
+          <Kbd shortcut={TOGGLE_SHORTCUT} />
           {scoped?.id === current.id ? ALL_LABEL : current.name}
         </span>
       ) : null}

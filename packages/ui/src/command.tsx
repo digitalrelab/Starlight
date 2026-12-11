@@ -8,7 +8,7 @@ import { groupLabel } from "./group-label.ts";
 import { ItemHint, ItemLeading } from "./list.tsx";
 import { rankMatches } from "./rank-matches.ts";
 import { ScrollArea } from "./scroll-area.tsx";
-import { matchesShortcut } from "./shortcuts.tsx";
+import { matchesShortcut, type ShortcutBinding } from "./shortcuts.tsx";
 import { useSteady } from "./steady.tsx";
 import { useDwell } from "./use-dwell.ts";
 import { useHasChanged } from "./use-has-changed.ts";
@@ -99,17 +99,15 @@ interface RootProps {
   readonly onQueryChange: (query: string) => void;
   readonly groups: ReadonlyArray<CommandGroup>;
   readonly inputRef?: Ref<HTMLInputElement> | undefined;
-  readonly onTab?: (() => void) | undefined;
+  readonly inputShortcut?: ShortcutBinding | undefined;
   readonly footer?: ReactNode;
 }
-
-const TAB = ["Tab"];
 
 const labelOf = (item: CommandItem) => item.label;
 
 const prepare = (item: CommandItem) => void item.prepare?.();
 
-const Root = ({ placeholder, query, onQueryChange, groups, inputRef, onTab, footer }: RootProps) => (
+const Root = ({ placeholder, query, onQueryChange, groups, inputRef, inputShortcut, footer }: RootProps) => (
   <>
     <Autocomplete.Root
       inline
@@ -128,9 +126,9 @@ const Root = ({ placeholder, query, onQueryChange, groups, inputRef, onTab, foot
       <Autocomplete.Input
         ref={inputRef}
         onKeyDown={(event) => {
-          if (!onTab || !matchesShortcut(TAB, event.nativeEvent)) return;
+          if (!inputShortcut?.run || !matchesShortcut(inputShortcut.shortcut, event.nativeEvent)) return;
           event.preventDefault();
-          onTab();
+          inputShortcut.run();
         }}
         autoFocus={use(ViewChanged)}
         aria-label={placeholder}

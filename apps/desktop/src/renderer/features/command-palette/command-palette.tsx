@@ -15,12 +15,7 @@ import {
   projectSettingsLink,
 } from "#renderer/features/navigation/project-settings-link.ts";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
-import {
-  ALL_SCOPE,
-  commandPalette,
-  scopedProjectOf,
-  toggleScope,
-} from "#renderer/features/navigation/command-palette.ts";
+import { ALL_SCOPE, commandPalette, scopedProjectOf } from "#renderer/features/navigation/command-palette.ts";
 import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
 import {
   useCurrentOrLatestProject,
@@ -33,7 +28,7 @@ import { creationAction, creationItem } from "./creation-item.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 import { useProjectItems } from "./project-items.tsx";
-import { ScopeMenu } from "./scope-menu.tsx";
+import { ScopeMenu, scopeToggle } from "./scope-menu.tsx";
 import { useCollapsed } from "./use-collapsed.tsx";
 
 const OTHER_PROJECT_ROWS = 5;
@@ -175,7 +170,7 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
       onQueryChange={commandPalette.query.set}
       groups={groups}
       inputRef={inputRef}
-      onTab={project ? toggleScope : undefined}
+      inputShortcut={scopeToggle(project)}
       footer={<ScopeMenu projects={projects} current={project} scoped={scoped} inputRef={inputRef} />}
     />
   );
