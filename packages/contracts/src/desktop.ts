@@ -40,6 +40,8 @@ export class DesktopFailed extends Schema.TaggedError<DesktopFailed>()("DesktopF
 
 const Login = Schema.Redacted(Schema.String);
 
+export const LoginName = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]*$/));
+
 export class DesktopRpcs extends RpcGroup.make(
   Rpc.make("SamplePixels", {
     payload: { path: Schema.String },
@@ -72,14 +74,16 @@ export class DesktopRpcs extends RpcGroup.make(
   }),
   Rpc.make("ShowApp"),
   Rpc.make("ReadLogin", {
+    payload: { name: LoginName },
     success: Schema.NullOr(Login),
     error: DesktopFailed,
   }),
   Rpc.make("SaveLogin", {
-    payload: { login: Login },
+    payload: { name: LoginName, login: Login },
     error: DesktopFailed,
   }),
   Rpc.make("DeleteLogin", {
+    payload: { name: LoginName },
     error: DesktopFailed,
   }),
 ) {}

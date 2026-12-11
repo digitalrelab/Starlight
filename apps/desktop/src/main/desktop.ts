@@ -48,10 +48,13 @@ const desktopServer = (
         ShowBadge: ({ count }) => showBadge(count),
         OpenLink: ({ url }) => attempt(() => shell.openExternal(url)),
         ShowApp: () => Effect.sync(showApp),
-        ReadLogin: () =>
-          Effect.map(attempt(readLogin), (login) => (login === null ? null : Redacted.make(login))),
-        SaveLogin: ({ login }) => attempt(() => saveLogin(Redacted.value(login))),
-        DeleteLogin: () => attempt(deleteLogin),
+        ReadLogin: ({ name }) =>
+          Effect.map(
+            attempt(() => readLogin(name)),
+            (login) => (login === null ? null : Redacted.make(login)),
+          ),
+        SaveLogin: ({ name, login }) => attempt(() => saveLogin(name, Redacted.value(login))),
+        DeleteLogin: ({ name }) => attempt(() => deleteLogin(name)),
       }),
     ),
   );

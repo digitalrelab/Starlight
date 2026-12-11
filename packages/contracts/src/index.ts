@@ -37,6 +37,7 @@ export * from "./prompt-title.ts";
 export * from "./property.ts";
 export * from "./pull-request.ts";
 export * from "./location.ts";
+export * from "./mcp.ts";
 export * from "./reference.ts";
 export * from "./repository.ts";
 export * from "./rpc.ts";

@@ -19,7 +19,7 @@ export const appData = () => {
     root,
     database: join(root, "starlight.db"),
     renditions: join(root, "previews"),
-    login: join(root, "starchive-login"),
+    login: (name: string) => join(root, `${name}-login`),
     agent: join(root, "agent"),
     chatFiles: join(root, "images"),
     logs: app.getPath("logs"),
