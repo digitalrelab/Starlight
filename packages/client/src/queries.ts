@@ -160,6 +160,13 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
   suggestedFolders: () =>
     queryOptions({ queryKey: ["suggestedFolders"], queryFn: () => client.shell.suggestFolders() }),
 
+  clipboardEntries: () =>
+    queryOptions({
+      queryKey: ["clipboardEntries"],
+      queryFn: () => client.shell.readClipboardEntries(),
+      staleTime: 0,
+    }),
+
   notesFolder: (projectId: string) =>
     queryOptions({
       queryKey: ["notesFolder", projectId],

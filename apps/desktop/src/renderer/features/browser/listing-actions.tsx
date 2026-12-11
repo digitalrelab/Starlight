@@ -1,10 +1,12 @@
 import type { Entry, EntryRef } from "@starlight/client";
 import { PasteIcon } from "@starlight/icons";
 import { ContextMenu, isEditable, Menu } from "@starlight/ui";
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef, useState } from "react";
 import { EntryMenuItems } from "#renderer/features/entry-actions/entry-menu-items.tsx";
 import { SystemMenuItems } from "#renderer/features/entry-actions/system-menu-items.tsx";
 import { TrashDialog } from "#renderer/features/entry-actions/trash-dialog.tsx";
+import { useStarlight } from "#renderer/lib/context.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
@@ -36,11 +38,17 @@ export const ListingActions = ({
   onTarget,
   children,
 }: Props) => {
+  const { queries } = useStarlight();
   const create = useNewEntry();
   const [target, setTarget] = useState<Entry | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [trashing, setTrashing] = useState<ReadonlyArray<Entry>>([]);
   const listing = useRef<HTMLDivElement>(null);
   const paste = usePasteEntries(projectId);
+  const { data: pastable } = useQuery({
+    ...queries.clipboardEntries(),
+    enabled: menuOpen && !target && directory !== null,
+  });
 
   const folder = target && trailOf(target).at(-1);
 
@@ -51,6 +59,7 @@ export const ListingActions = ({
     <>
       <ContextMenu.Root
         onOpenChange={(open) => {
+          setMenuOpen(open);
           if (open) prepareBlueprints();
         }}
       >
@@ -96,7 +105,7 @@ export const ListingActions = ({
               {directory ? (
                 <>
                   <Menu.Separator />
-                  <Menu.Item icon={PasteIcon} onClick={() => paste(directory)}>
+                  <Menu.Item icon={PasteIcon} disabled={!pastable?.length} onClick={() => paste(directory)}>
                     Paste
                   </Menu.Item>
                   <SystemMenuItems target={{ ref: directory, kind: "directory", relativePath: null }} />
