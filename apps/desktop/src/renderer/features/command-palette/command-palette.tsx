@@ -134,7 +134,7 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
   };
   const nothingInScope =
     scoped !== null &&
-    entries.answered &&
+    entries.status === "answered" &&
     [favoriteGroup, chatGroup, ...entries.groups].every(({ items }) => items.length === 0);
   const widenGroup = {
     label: "",
@@ -170,6 +170,7 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
       query={typed}
       onQueryChange={commandPalette.query.set}
       groups={groups}
+      pending={entries.status === "pending"}
       inputRef={inputRef}
       inputShortcut={scopeShortcut(project)}
       footer={<ScopeMenu projects={projects} current={project} scoped={scoped} inputRef={inputRef} />}
