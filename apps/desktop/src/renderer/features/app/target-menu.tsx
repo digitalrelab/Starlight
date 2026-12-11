@@ -1,6 +1,6 @@
 import type { Reference } from "@starlight/client";
 import { ContextMenu } from "@starlight/ui";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ChatImageItems } from "#renderer/features/agent/chat-image-items.tsx";
 import { chatImageAt } from "#renderer/features/agent/chat-image-target.ts";
 import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
@@ -14,11 +14,15 @@ type Target =
   | { readonly _tag: "Reference"; readonly reference: Reference }
   | { readonly _tag: "ChatImage"; readonly image: ChatImage };
 
-const targetAt = (eventTarget: EventTarget): Target | null => {
+const MENU_OPEN = "data-menu-open";
+
+const targetAt = (
+  eventTarget: EventTarget,
+): { readonly element: Element; readonly target: Target } | null => {
   const image = chatImageAt(eventTarget);
-  if (image) return { _tag: "ChatImage", image };
-  const reference = linkedReferenceAt(eventTarget);
-  return reference && { _tag: "Reference", reference };
+  if (image) return { element: image.element, target: { _tag: "ChatImage", image: image.image } };
+  const linked = linkedReferenceAt(eventTarget);
+  return linked && { element: linked.element, target: { _tag: "Reference", reference: linked.reference } };
 };
 
 const LinkedChatItems = ({ id }: { readonly id: string }) => {
@@ -39,14 +43,28 @@ const TargetItems = ({ target }: { readonly target: Target }) => {
 
 export const TargetMenu = ({ children }: { readonly children: ReactNode }) => {
   const [target, setTarget] = useState<Target | null>(null);
+  const marked = useRef<Element | null>(null);
+  const mark = (element: Element | null) => {
+    marked.current?.removeAttribute(MENU_OPEN);
+    element?.setAttribute(MENU_OPEN, "");
+    marked.current = element;
+  };
   return (
-    <ContextMenu.Root>
+    <ContextMenu.Root
+      onOpenChange={(open) => {
+        if (!open) mark(null);
+      }}
+    >
       <ContextMenu.Trigger
         render={<div className="contents" />}
         onContextMenu={(event) => {
           const found = targetAt(event.target);
-          if (found) setTarget(found);
-          else event.preventBaseUIHandler();
+          if (!found) {
+            event.preventBaseUIHandler();
+            return;
+          }
+          mark(found.element);
+          setTarget(found.target);
         }}
       >
         {children}
