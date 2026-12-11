@@ -1,6 +1,7 @@
 import { cn, Tooltip } from "@starlight/ui";
 import { Link, type LinkOptions } from "@tanstack/react-router";
 import { createContext, type MouseEvent, type ReactNode, use } from "react";
+import type { MenuTargetProps } from "#renderer/lib/target-menu.tsx";
 
 export const CHIP_ICON_SIZE = 14;
 
@@ -30,7 +31,7 @@ export interface ChipProps {
   readonly label: ReactNode;
   readonly link?: LinkOptions | undefined;
   readonly unresolved?: string | undefined;
-  readonly menuTarget?: Readonly<Record<`data-${string}`, string>> | undefined;
+  readonly menuTarget?: MenuTargetProps | undefined;
   readonly onClick?: ((event: MouseEvent) => void) | undefined;
 }
 
