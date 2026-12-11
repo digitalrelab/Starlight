@@ -2,30 +2,12 @@ import type { Project } from "@starlight/client";
 import { ChevronDownIcon, GlobeIcon, Icon } from "@starlight/icons";
 import { Button, Kbd, Menu } from "@starlight/ui";
 import type { RefObject } from "react";
-import {
-  ALL_SCOPE,
-  commandPalette,
-  CURRENT_SCOPE,
-  type PaletteScope,
-} from "#renderer/features/navigation/command-palette.ts";
+import { ALL_SCOPE, commandPalette, CURRENT_SCOPE } from "#renderer/features/navigation/command-palette.ts";
 import { ProjectAvatar } from "#renderer/features/projects/project-avatar.tsx";
 
 const ALL = "all";
 
 const ALL_LABEL = "All projects";
-
-export const scopedProjectOf = (
-  scope: PaletteScope,
-  current: Project | null,
-  projects: ReadonlyArray<Project>,
-): Project | null => {
-  if (scope._tag === "Current") return current;
-  if (scope._tag === "All") return null;
-  return projects.find(({ id }) => id === scope.id) ?? null;
-};
-
-export const toggleScope = () =>
-  commandPalette.scope.set(commandPalette.scope.get()._tag === "Current" ? ALL_SCOPE : CURRENT_SCOPE);
 
 interface Props {
   readonly projects: ReadonlyArray<Project>;
@@ -43,7 +25,7 @@ export const ScopeMenu = ({ projects, current, scoped, inputRef }: Props) => {
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger render={<Button aria-label="Search in" className="min-w-0 text-subtle" />}>
+        <Menu.Trigger render={<Button className="min-w-0 text-subtle" />}>
           {scoped ? <ProjectAvatar project={scoped} /> : <Icon icon={GlobeIcon} />}
           <span className="truncate text-default">{scoped?.name ?? ALL_LABEL}</span>
           <Icon icon={ChevronDownIcon} size={14} className="text-subtlest" />

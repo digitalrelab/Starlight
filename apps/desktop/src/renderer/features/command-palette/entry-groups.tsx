@@ -1,4 +1,12 @@
-import { colorNamed, type Condition, type EntryMatch, type Project } from "@starlight/client";
+import {
+  colorNamed,
+  type Condition,
+  type EntryMatch,
+  FILES,
+  FOLDERS,
+  insideFolders,
+  type Project,
+} from "@starlight/client";
 import { useStore } from "@starlight/store";
 import type { CommandGroup, CommandItem } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
@@ -16,13 +24,8 @@ const COLOR_LIMIT = 24;
 const FOLDER_LIMIT = 8;
 const FILE_LIMIT = 24;
 
-const FOLDERS: Condition = { _tag: "Kind", kinds: ["folder"] };
-const FILES: Condition = { _tag: "Not", condition: FOLDERS };
-
-const inside = (condition: Condition, project: Project | null): Condition =>
-  project
-    ? { _tag: "And", conditions: [condition, { _tag: "Folder", folders: [project.folder.ref] }] }
-    : condition;
+const inside = (condition: Condition, project: Project | null) =>
+  project ? insideFolders(condition, [project.folder.ref]) : condition;
 
 interface EntryScope {
   readonly preferred: string | null;

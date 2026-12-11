@@ -15,7 +15,12 @@ import {
   projectSettingsLink,
 } from "#renderer/features/navigation/project-settings-link.ts";
 import { SETTINGS_SECTIONS } from "#renderer/features/settings/settings-pages.ts";
-import { ALL_SCOPE, commandPalette } from "#renderer/features/navigation/command-palette.ts";
+import {
+  ALL_SCOPE,
+  commandPalette,
+  scopedProjectOf,
+  toggleScope,
+} from "#renderer/features/navigation/command-palette.ts";
 import { closeOverlays } from "#renderer/features/navigation/launchers.ts";
 import {
   useCurrentOrLatestProject,
@@ -28,7 +33,7 @@ import { creationAction, creationItem } from "./creation-item.tsx";
 import { useEntryGroups } from "./entry-groups.tsx";
 import { useFavoriteItems } from "./favorite-items.tsx";
 import { useProjectItems } from "./project-items.tsx";
-import { ScopeMenu, scopedProjectOf, toggleScope } from "./scope-menu.tsx";
+import { ScopeMenu } from "./scope-menu.tsx";
 import { useCollapsed } from "./use-collapsed.tsx";
 
 const OTHER_PROJECT_ROWS = 5;
@@ -132,13 +137,13 @@ const SearchPalette = ({ creations, projectsFirst }: SearchPaletteProps) => {
     label: "Chats",
     items: isBlank ? [] : Command.rank(without(chats.items, favorites.items), text),
   };
-  const missesScope =
+  const nothingInScope =
     scoped !== null &&
     entries.settled &&
     [favoriteGroup, chatGroup, ...entries.groups].every(({ items }) => items.length === 0);
   const widenGroup = {
     label: "Other projects",
-    items: missesScope
+    items: nothingInScope
       ? [
           {
             key: "search-all-projects",

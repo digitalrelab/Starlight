@@ -69,7 +69,7 @@ export const ShortcutSurface = ({ surface, open = true, children }: ShortcutSurf
 
 const layers = new Set<Layer>();
 
-const matches = (shortcut: Shortcut, event: KeyboardEvent) => {
+export const matchesShortcut = (shortcut: Shortcut, event: KeyboardEvent) => {
   const key = shortcut.find((token) => !(token in MODIFIERS));
   return (
     key !== undefined &&
@@ -99,7 +99,9 @@ const dispatch = (event: KeyboardEvent) => {
 
 export const useShortcuts = (bindings: ReadonlyArray<ShortcutBinding>, scope?: ShortcutScope) => {
   const handle = useEffectEvent((event: KeyboardEvent) => {
-    const binding = bindings.find(({ shortcut }) => matches(shortcut, event) && reaches(shortcut, event));
+    const binding = bindings.find(
+      ({ shortcut }) => matchesShortcut(shortcut, event) && reaches(shortcut, event),
+    );
     if (!binding) return false;
     event.preventDefault();
     binding.run?.();

@@ -1,3 +1,4 @@
+import type { Project } from "@starlight/client";
 import { createStore } from "@starlight/store";
 import { Channel } from "#shared/channels.ts";
 import { COMMAND_PALETTE, CREATE_PALETTE, PROJECT_SWITCHER } from "#shared/menu-commands.ts";
@@ -25,6 +26,19 @@ export const commandPalette = {
   query: createStore(""),
   scope: createStore<PaletteScope>(CURRENT_SCOPE),
 };
+
+export const scopedProjectOf = (
+  scope: PaletteScope,
+  current: Project | null,
+  projects: ReadonlyArray<Project>,
+): Project | null => {
+  if (scope._tag === "Current") return current;
+  if (scope._tag === "All") return null;
+  return projects.find(({ id }) => id === scope.id) ?? null;
+};
+
+export const toggleScope = () =>
+  commandPalette.scope.set(commandPalette.scope.get()._tag === "Current" ? ALL_SCOPE : CURRENT_SCOPE);
 
 const open = (mode: Mode, text: string) => {
   commandPalette.mode.set(mode);

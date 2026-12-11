@@ -1,13 +1,14 @@
 import { Autocomplete, Dialog as BaseDialog } from "@base-ui/react";
 import { CheckIcon, Icon } from "@starlight/icons";
 import { cn } from "cn";
-import { createContext, type KeyboardEvent, type ReactNode, type Ref, use } from "react";
+import { createContext, type ReactNode, type Ref, use } from "react";
 import { dialogOption, dialogRows } from "./dialog.ts";
 import { DialogFrame } from "./dialog-frame.tsx";
 import { groupLabel } from "./group-label.ts";
 import { ItemHint, ItemLeading } from "./list.tsx";
 import { rankMatches } from "./rank-matches.ts";
 import { ScrollArea } from "./scroll-area.tsx";
+import { matchesShortcut } from "./shortcuts.tsx";
 import { useSteady } from "./steady.tsx";
 import { useDwell } from "./use-dwell.ts";
 import { useHasChanged } from "./use-has-changed.ts";
@@ -102,12 +103,11 @@ interface RootProps {
   readonly footer?: ReactNode;
 }
 
+const TAB = ["Tab"];
+
 const labelOf = (item: CommandItem) => item.label;
 
 const prepare = (item: CommandItem) => void item.prepare?.();
-
-const isPlainTab = (event: KeyboardEvent) =>
-  event.key === "Tab" && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
 
 const Root = ({ placeholder, query, onQueryChange, groups, inputRef, onTab, footer }: RootProps) => (
   <>
@@ -128,7 +128,7 @@ const Root = ({ placeholder, query, onQueryChange, groups, inputRef, onTab, foot
       <Autocomplete.Input
         ref={inputRef}
         onKeyDown={(event) => {
-          if (!onTab || !isPlainTab(event)) return;
+          if (!onTab || !matchesShortcut(TAB, event.nativeEvent)) return;
           event.preventDefault();
           onTab();
         }}

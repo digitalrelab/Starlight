@@ -1,4 +1,4 @@
-import type { EntryRef, SearchQuery } from "@starlight/client";
+import { type EntryRef, FOLDERS, insideFolders, type SearchQuery } from "@starlight/client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 
@@ -17,13 +17,7 @@ export const useFolderSearch = ({ projectId, within, enabled, ...search }: Optio
     enabled && first
       ? {
           ...search,
-          where: {
-            _tag: "And",
-            conditions: [
-              { _tag: "Kind", kinds: ["folder"] },
-              { _tag: "Folder", folders: [first, ...rest] },
-            ],
-          },
+          where: insideFolders(FOLDERS, [first, ...rest]),
           limit: LIMIT,
         }
       : null;
