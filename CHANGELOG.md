@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.37.0](https://github.com/digitalrelab/Starlight/compare/v0.36.0...v0.37.0) (2026-12-11)
+
+
+### Features
+
+* **files:** copy files and folders to the clipboard ([#650](https://github.com/digitalrelab/Starlight/issues/650)) ([43d498e](https://github.com/digitalrelab/Starlight/commit/43d498eb0035bb6ffcdeb7254615a82552b7fbd7))
+* **files:** copy images to the clipboard ([#648](https://github.com/digitalrelab/Starlight/issues/648)) ([eaaf9da](https://github.com/digitalrelab/Starlight/commit/eaaf9da34773b625b0b2c9af8b01ad3285934fc2))
+
 ## [0.36.0](https://github.com/digitalrelab/Starlight/compare/v0.35.0...v0.36.0) (2026-12-06)
 
 
