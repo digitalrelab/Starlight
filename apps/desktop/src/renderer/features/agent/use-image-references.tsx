@@ -27,13 +27,7 @@ const choiceOf = ({ id, previewUrl }: DraftImage, index: number): MentionChoice 
   label: imageLabel(index),
 });
 
-interface ReferencedImage {
-  readonly label: string;
-  readonly url?: string;
-  readonly unresolved?: string;
-}
-
-const imageOf = (images: ReadonlyArray<DraftImage> | null, { url, label }: HostedLink): ReferencedImage => {
+const imageOf = (images: ReadonlyArray<DraftImage> | null, { url, label }: HostedLink) => {
   if (!images) return { label };
   const index = images.findIndex(({ id }) => id === imageReferenceKeyOf(url));
   const image = images[index];
