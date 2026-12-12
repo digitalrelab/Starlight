@@ -16,12 +16,7 @@ import { matchesText } from "#renderer/lib/matches-text.ts";
 import { MentionCard } from "./mention-card.tsx";
 import { MentionGroup } from "./mention-group.tsx";
 import { referenceLinks } from "./reference-link.tsx";
-import {
-  entryCandidates,
-  entryChoices,
-  type ReferenceScope,
-  useReferenceSearch,
-} from "./reference-search.tsx";
+import { entryChoices, type ReferenceScope, useReferenceSearch } from "./reference-search.tsx";
 import { HostPortals } from "#renderer/features/editor/host-portals.tsx";
 import {
   OpenTrigger,
@@ -44,9 +39,12 @@ const chatChoice = ({ id, title }: Extract<ReferenceMatch, { readonly _tag: "Cha
 
 const groupRank = (choice: MentionChoice) => GROUPS.indexOf(choice.group);
 
-const choicesOf = (matches: ReadonlyArray<ReferenceMatch>): ReadonlyArray<MentionChoice> =>
+const choicesOf = ({
+  matches,
+  candidates,
+}: ReturnType<typeof useReferenceSearch>): ReadonlyArray<MentionChoice> =>
   [
-    ...entryChoices(entryCandidates(matches)),
+    ...entryChoices(candidates),
     ...matches.flatMap((match) => (match._tag === "Chat" ? [chatChoice(match)] : [])),
   ].toSorted((a, b) => groupRank(a) - groupRank(b));
 
@@ -55,9 +53,9 @@ const useMentionChoices = (
   scope: ReferenceScope,
   pinned: ReadonlyArray<MentionChoice>,
 ): Resolution<MentionChoice> => {
-  const { matches, settled } = useReferenceSearch(query, scope);
+  const search = useReferenceSearch(query, scope);
   const found = pinned.filter(({ label }) => matchesText(label, query));
-  return { choices: [...found, ...choicesOf(matches)], settled };
+  return { choices: [...found, ...choicesOf(search)], settled: search.settled };
 };
 
 interface MentionMenuProps {

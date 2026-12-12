@@ -1,4 +1,4 @@
-import type { Entry, LinkBase, ReferenceMatch } from "@starlight/client";
+import type { Entry, EntryLocation, LinkBase, ReferenceMatch } from "@starlight/client";
 import { useStore } from "@starlight/store";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { TriggerOption } from "#renderer/features/editor/trigger-menu.tsx";
@@ -24,23 +24,24 @@ interface EntryCandidate {
   readonly folders: ReadonlyArray<string>;
   readonly token: string | null;
   readonly relativePath: string | null;
+  readonly elsewhere: string | null;
 }
 
-const candidatesOf = (match: ReferenceMatch): ReadonlyArray<EntryCandidate> => {
-  switch (match._tag) {
-    case "Entry":
-      return [match];
-    case "ProjectFolder": {
-      const { folder, projectName, relativePath } = match;
-      const entry = { ...folder, kind: "directory" as const };
-      return [{ entry, folders: [projectName], token: null, relativePath }];
+const candidatesOf =
+  (elsewhere: (projectId: EntryLocation["project"]) => string | null) =>
+  (match: ReferenceMatch): ReadonlyArray<EntryCandidate> => {
+    switch (match._tag) {
+      case "Entry":
+        return [{ ...match, elsewhere: elsewhere(match.location.project) }];
+      case "ProjectFolder": {
+        const { folder, projectName, relativePath } = match;
+        const entry = { ...folder, kind: "directory" as const };
+        return [{ entry, folders: [projectName], token: null, relativePath, elsewhere: null }];
+      }
+      case "Chat":
+        return [];
     }
-    case "Chat":
-      return [];
-  }
-};
-
-export const entryCandidates = (matches: ReadonlyArray<ReferenceMatch>) => matches.flatMap(candidatesOf);
+  };
 
 export const entryOption = (url: string, entry: Pick<Entry, "kind" | "name">, token: string | null) => ({
   key: url,
@@ -56,12 +57,16 @@ const entryChoice = (candidate: EntryCandidate, detail: string | undefined): Ent
 });
 
 export const entryChoices = (candidates: ReadonlyArray<EntryCandidate>) => {
-  const detailOf = disambiguate(candidates);
+  const trailOf = disambiguate(candidates);
   const named = Map.groupBy(candidates, ({ entry }) => entry.name);
   const collides = ({ entry }: EntryCandidate) => (named.get(entry.name)?.length ?? 0) > 1;
-  return candidates.map((candidate) =>
-    entryChoice(candidate, collides(candidate) ? detailOf(candidate) : undefined),
-  );
+  const detailOf = (candidate: EntryCandidate) => {
+    const trail = collides(candidate) ? trailOf(candidate) : undefined;
+    const { elsewhere } = candidate;
+    if (!elsewhere || trail === undefined || trail === elsewhere) return elsewhere ?? trail;
+    return `${elsewhere} / ${trail}`;
+  };
+  return candidates.map((candidate) => entryChoice(candidate, detailOf(candidate)));
 };
 
 export const useReferenceSearch = (query: string, { projectId, relativeTo }: ReferenceScope) => {
@@ -71,5 +76,13 @@ export const useReferenceSearch = (query: string, { projectId, relativeTo }: Ref
     ...queries.referenceSearch(query, projectId, includeHidden, relativeTo),
     placeholderData: keepPreviousData,
   });
-  return { matches: search.data ?? [], settled: !search.isPending && !search.isPlaceholderData };
+  const projectNames = new Map(useQuery(queries.projects()).data?.map(({ id, name }) => [id, name]));
+  const elsewhere = (id: EntryLocation["project"]) =>
+    id === projectId ? null : (projectNames.get(id) ?? null);
+  const matches = search.data ?? [];
+  return {
+    matches,
+    candidates: matches.flatMap(candidatesOf(elsewhere)),
+    settled: !search.isPending && !search.isPlaceholderData,
+  };
 };
