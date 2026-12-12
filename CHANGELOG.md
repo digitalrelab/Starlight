@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.40.0](https://github.com/digitalrelab/Starlight/compare/v0.39.0...v0.40.0) (2026-12-12)
+
+
+### Features
+
+* **agent:** make the chat audio player taller ([#686](https://github.com/digitalrelab/Starlight/issues/686)) ([0a16b30](https://github.com/digitalrelab/Starlight/commit/0a16b30d78e7bf68747692da8583578ef7e013c9))
+* **composer:** image chips show a card like other mentions ([#687](https://github.com/digitalrelab/Starlight/issues/687)) ([b1dc438](https://github.com/digitalrelab/Starlight/commit/b1dc43820546abd6e2ac3c57e660bac224a5aae7))
+* **files:** Copy puts a single image's pixels on the clipboard ([#680](https://github.com/digitalrelab/Starlight/issues/680)) ([4ed543c](https://github.com/digitalrelab/Starlight/commit/4ed543ce3931740e6bdd4f5b95b638261bacc641))
+* **mentions:** same card and double-click open in every editor ([#685](https://github.com/digitalrelab/Starlight/issues/685)) ([79b8e5d](https://github.com/digitalrelab/Starlight/commit/79b8e5d3d0b7506bd9572c955e0da61d3a62c7b6))
+* **menus:** multi-selection menu names the count and keeps only shared actions ([#692](https://github.com/digitalrelab/Starlight/issues/692)) ([e5313ad](https://github.com/digitalrelab/Starlight/commit/e5313ad3d4fabe26df05e33781c297a4fb1da21c))
+* **menus:** one file menu everywhere, with text actions on right-click ([#688](https://github.com/digitalrelab/Starlight/issues/688)) ([7d683c0](https://github.com/digitalrelab/Starlight/commit/7d683c03ab593dc455bb4e09a9bc1203bca397fc))
+* **menus:** Open and Go to Folder first in every item menu ([#683](https://github.com/digitalrelab/Starlight/issues/683)) ([8a23d5d](https://github.com/digitalrelab/Starlight/commit/8a23d5de0b377261ab959f0dd3a3d83afed76418))
+* **references:** mention from the current project first ([#684](https://github.com/digitalrelab/Starlight/issues/684)) ([0495f34](https://github.com/digitalrelab/Starlight/commit/0495f343aaa321f4ffbbcc8043e083d9d9ded9c4))
+
+
+### Bug Fixes
+
+* **menus:** project folder gets the folder menu, without Trash ([#693](https://github.com/digitalrelab/Starlight/issues/693)) ([8ff3de1](https://github.com/digitalrelab/Starlight/commit/8ff3de1b5b9f4bb6f6394025fe250b0643c33530))
+* **menus:** show a loading row while a file's menu items load ([#690](https://github.com/digitalrelab/Starlight/issues/690)) ([5d473f0](https://github.com/digitalrelab/Starlight/commit/5d473f021396360b4c52f1b3dad524069735ff95))
+* **references:** a double-click opens a chip once ([#689](https://github.com/digitalrelab/Starlight/issues/689)) ([a44945c](https://github.com/digitalrelab/Starlight/commit/a44945c45aa9e9087dbdbc9ab699eaaffde73772))
+
+
+### Performance Improvements
+
+* **menus:** open file's menu uses what the viewer already loaded ([#691](https://github.com/digitalrelab/Starlight/issues/691)) ([a26f86e](https://github.com/digitalrelab/Starlight/commit/a26f86e22b4aa61082a053841e0da5efdae51d69))
+
+
+### Reverts
+
+* **files:** Copy copies the file again, matching ⌘C ([#682](https://github.com/digitalrelab/Starlight/issues/682)) ([d2da515](https://github.com/digitalrelab/Starlight/commit/d2da515f31267e2f78aecfe421e5b6ef2a154460))
+
 ## [0.39.0](https://github.com/digitalrelab/Starlight/compare/v0.38.0...v0.39.0) (2026-12-11)
 
 
