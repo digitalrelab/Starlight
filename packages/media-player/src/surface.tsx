@@ -75,7 +75,7 @@ export const AudioSurface = ({ cover }: { readonly cover: string | undefined }) 
             {visualizer("absolute top-full left-0 mt-8 h-12 w-full gap-2 text-default")}
           </div>
         ) : (
-          visualizer(cn("w-full text-subtle", compact ? "h-8 max-w-48 gap-1.5" : "h-40 max-w-lg gap-3"))
+          visualizer(cn("w-full text-subtle", compact ? "h-12 max-w-56 gap-1.5" : "h-40 max-w-lg gap-3"))
         )}
       </div>
       <audio ref={attachMedia} src={src} crossOrigin="anonymous" />
