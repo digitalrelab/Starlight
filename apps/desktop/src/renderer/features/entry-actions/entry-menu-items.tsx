@@ -9,7 +9,7 @@ import { usePathIn } from "#renderer/features/navigation/folder-names.ts";
 import { OpenMenuItems } from "#renderer/features/navigation/open-menu-items.tsx";
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
 import { AskAgentMenuItem } from "./ask-agent.tsx";
-import { requestRename, trashRequest } from "./entry-requests.ts";
+import { requestRename, requestTrash } from "./entry-requests.ts";
 import { SystemMenuItems } from "./system-menu-items.tsx";
 
 interface Props {
@@ -53,7 +53,7 @@ export const EntryMenuItems = ({
         .filter(isLinkable)
         .map((each) => entryMention(each, pathOf(each))));
   const rename = onRename ?? (directory && (() => requestRename({ projectId, directory, entry })));
-  const trash = onTrash ?? (() => trashRequest.set({ projectId, trailOf, entries: readAll(), finalFocus }));
+  const trash = onTrash ?? (() => requestTrash({ projectId, trailOf, entries: readAll(), finalFocus }));
   return (
     <OpenMenuItems open={open} folder={folder}>
       {rename ? (

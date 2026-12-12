@@ -1,7 +1,6 @@
 import { ContextMenu, Menu } from "@starlight/ui";
 import { type ReactNode, useRef, useState } from "react";
-import type { EditCommand } from "#shared/edit-commands.ts";
-import { runTextAction, TextActionItems, type TextContext, textContextAt } from "./text-actions.tsx";
+import { TextActionItems, type TextContext, textContextAt } from "./text-actions.tsx";
 
 const KIND = "data-menu-target";
 const VALUE = "data-menu-target-value";
@@ -56,7 +55,6 @@ interface Props {
 export const TargetMenu = ({ targets, children }: Props) => {
   const [{ text, items }, setOpened] = useState<Opened>({ text: null, items: null });
   const marked = useRef<Element | null>(null);
-  const picked = useRef<EditCommand | null>(null);
   const mark = (element: Element | null) => {
     marked.current?.removeAttribute(MENU_OPEN);
     element?.setAttribute(MENU_OPEN, "");
@@ -68,9 +66,7 @@ export const TargetMenu = ({ targets, children }: Props) => {
         if (!open) mark(null);
       }}
       onOpenChangeComplete={(open) => {
-        const command = picked.current;
-        picked.current = null;
-        if (!open && text && command) runTextAction(text, command);
+        if (!open) text?.settle();
       }}
     >
       <ContextMenu.Trigger
@@ -84,21 +80,13 @@ export const TargetMenu = ({ targets, children }: Props) => {
             return;
           }
           mark(found?.element ?? null);
-          picked.current = null;
           setOpened({ text: context, items: found?.items ?? null });
         }}
       >
         {children}
       </ContextMenu.Trigger>
       <ContextMenu.Popup finalFocus={text?.editor ? () => text.editor : undefined}>
-        {text ? (
-          <TextActionItems
-            context={text}
-            onPick={(command) => {
-              picked.current = command;
-            }}
-          />
-        ) : null}
+        {text ? <TextActionItems context={text} /> : null}
         {text && items ? <Menu.Separator /> : null}
         {items}
       </ContextMenu.Popup>

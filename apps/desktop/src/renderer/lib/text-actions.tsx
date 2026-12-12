@@ -5,17 +5,22 @@ import type { EditCommand } from "#shared/edit-commands.ts";
 
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
-export interface TextContext {
+interface Place {
   readonly editor: HTMLElement | null;
   readonly selected: boolean;
   readonly restore: () => void;
+}
+
+export interface TextContext extends Pick<Place, "editor" | "selected"> {
+  readonly pick: (command: EditCommand) => void;
+  readonly settle: () => void;
 }
 
 const isTextField = (element: Element): element is TextField =>
   element instanceof HTMLTextAreaElement ||
   (element instanceof HTMLInputElement && element.selectionStart !== null);
 
-const fieldContext = (field: TextField): TextContext => {
+const fieldPlace = (field: TextField): Place => {
   const { selectionStart, selectionEnd, selectionDirection } = field;
   return {
     editor: field,
@@ -33,10 +38,9 @@ const editorAt = (element: Element) =>
     ? element.closest<HTMLElement>("[contenteditable]:not([contenteditable=false])")
     : null;
 
-export const textContextAt = (target: EventTarget): TextContext | null => {
-  if (!(target instanceof Element)) return null;
+const placeAt = (target: Element): Place | null => {
   const field = target.closest("input, textarea");
-  if (field && isTextField(field)) return fieldContext(field);
+  if (field && isTextField(field)) return fieldPlace(field);
   const editor = editorAt(target);
   const selection = getSelection();
   const selected =
@@ -58,28 +62,41 @@ export const textContextAt = (target: EventTarget): TextContext | null => {
   };
 };
 
-export const runTextAction = ({ restore }: TextContext, command: EditCommand) => {
-  restore();
-  window.postMessage({ type: Channel.edit, command }, "*");
+export const textContextAt = (target: EventTarget): TextContext | null => {
+  const place = target instanceof Element ? placeAt(target) : null;
+  if (!place) return null;
+  let picked: EditCommand | null = null;
+  return {
+    editor: place.editor,
+    selected: place.selected,
+    pick: (command) => {
+      picked = command;
+    },
+    settle: () => {
+      if (!picked) return;
+      place.restore();
+      window.postMessage({ type: Channel.edit, command: picked }, "*");
+      picked = null;
+    },
+  };
 };
 
-interface Props {
+export const TextActionItems = ({
+  context: { editor, selected, pick },
+}: {
   readonly context: TextContext;
-  readonly onPick: (command: EditCommand) => void;
-}
-
-export const TextActionItems = ({ context: { editor, selected }, onPick }: Props) => (
+}) => (
   <>
     {editor ? (
-      <Menu.Item icon={ScissorsIcon} disabled={!selected} onClick={() => onPick("cut")}>
+      <Menu.Item icon={ScissorsIcon} disabled={!selected} onClick={() => pick("cut")}>
         Cut
       </Menu.Item>
     ) : null}
-    <Menu.Item icon={CopyIcon} disabled={!selected} onClick={() => onPick("copy")}>
+    <Menu.Item icon={CopyIcon} disabled={!selected} onClick={() => pick("copy")}>
       Copy
     </Menu.Item>
     {editor ? (
-      <Menu.Item icon={PasteIcon} onClick={() => onPick("paste")}>
+      <Menu.Item icon={PasteIcon} onClick={() => pick("paste")}>
         Paste
       </Menu.Item>
     ) : null}

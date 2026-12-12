@@ -24,3 +24,7 @@ export const trashRequest = createStore<TrashRequest | null>(null);
 export const requestRename = (request: RenameRequest) => {
   if (!renameInline(request.entry.ref)) renameRequest.set(request);
 };
+
+export const requestTrash = (request: TrashRequest) => {
+  if (request.entries.length > 0) trashRequest.set(request);
+};

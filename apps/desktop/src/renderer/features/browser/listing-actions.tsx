@@ -4,7 +4,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { useCopyEntries } from "#renderer/features/entry-actions/copy-entries.ts";
 import { EntryMenuItems, isLinkable } from "#renderer/features/entry-actions/entry-menu-items.tsx";
 import { SystemMenuItems } from "#renderer/features/entry-actions/system-menu-items.tsx";
-import { trashRequest } from "#renderer/features/entry-actions/entry-requests.ts";
+import { requestTrash } from "#renderer/features/entry-actions/entry-requests.ts";
 import { locationLink } from "#renderer/features/navigation/entry-links.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import type { SelectionStore } from "#renderer/lib/selection.ts";
@@ -49,7 +49,7 @@ export const ListingActions = ({
 
   const readSelected = () => selectedEntries(selection, entries);
   const confirmTrash = () =>
-    trashRequest.set({
+    requestTrash({
       projectId,
       trailOf,
       entries: readSelected(),
