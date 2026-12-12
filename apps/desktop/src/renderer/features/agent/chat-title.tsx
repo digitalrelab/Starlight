@@ -31,7 +31,7 @@ export const ChatTitle = ({ chat }: { readonly chat: Chat }) => {
       </span>
       <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} />
       <ActionsMenu label="Chat actions" size="sm">
-        <ChatMenuItems chat={chat} onRename={rename} />
+        <ChatMenuItems chat={chat} />
       </ActionsMenu>
     </>
   );

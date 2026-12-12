@@ -16,15 +16,15 @@ export const requestChatRename = (chat: Renamed) => {
 
 export const ChatRenameDialog = () => {
   const { mutations } = useStarlight();
-  const { shown, ...dialog } = useRequest(renameRequest);
+  const { shown, open, onClose } = useRequest(renameRequest);
   const { mutate: rename } = useMutation({
     ...mutations.renameChat(),
     meta: { failure: "Couldn’t rename the chat" },
   });
   return shown ? (
     <RenameDialog
-      open={dialog.open}
-      onOpenChange={dialog.onClose}
+      open={open}
+      onOpenChange={onClose}
       noun="chat"
       value={shown.title}
       onRename={(title) => rename({ chatId: shown.id, title })}
