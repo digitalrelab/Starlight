@@ -25,6 +25,7 @@ import {
   createLinkHosts,
   type HostedLink,
   inlineLinkOf,
+  linkFollowers,
   type PlacedLink,
   sameLink,
   selectedLinks,
@@ -226,6 +227,7 @@ export const mentionChips = (
       this.decorations = decorationsOf(view.state.selection, this.placed, chipOf);
       view.contentDOM.addEventListener("mousedown", this.press, true);
       view.contentDOM.addEventListener("click", this.click, true);
+      view.contentDOM.addEventListener("dblclick", this.doubleClick, true);
     }
 
     update(update: ViewUpdate) {
@@ -241,6 +243,7 @@ export const mentionChips = (
     destroy() {
       this.view.contentDOM.removeEventListener("mousedown", this.press, true);
       this.view.contentDOM.removeEventListener("click", this.click, true);
+      this.view.contentDOM.removeEventListener("dblclick", this.doubleClick, true);
     }
 
     pressed(event: MouseEvent) {
@@ -264,6 +267,15 @@ export const mentionChips = (
       if (!placed) return;
       event.preventDefault();
       showCard(this.view, soleLink(placed));
+    };
+
+    readonly doubleClick = (event: MouseEvent) => {
+      const placed = this.pressed(event);
+      const link = placed && soleLink(placed);
+      const [follow] = this.view.state.facet(linkFollowers);
+      if (!link || !follow) return;
+      event.preventDefault();
+      follow(link.url);
     };
   }
 
