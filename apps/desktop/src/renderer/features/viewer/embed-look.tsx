@@ -9,7 +9,7 @@ const MAX_HEIGHT = 480;
 const UNKNOWN_DIMENSIONS = { width: 16, height: 9 };
 const AUDIO_SIZE = { height: "18rem" };
 
-export const COMPACT_AUDIO_SIZE = { height: "7.5rem" };
+export const COMPACT_AUDIO_SIZE = { height: "10rem" };
 
 export interface Look {
   readonly className?: string;
