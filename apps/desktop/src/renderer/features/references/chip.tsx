@@ -51,6 +51,7 @@ export const Chip = ({ icon, label, link, unresolved, menuTarget, onClick }: Chi
     ),
   };
   const open = (event: MouseEvent) => {
+    if (event.detail > 1) return event.preventDefault();
     onClick?.(event);
     list?.onOpen();
   };
