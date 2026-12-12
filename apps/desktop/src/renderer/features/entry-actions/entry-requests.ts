@@ -1,8 +1,8 @@
-import type { Entry, EntryRef } from "@starlight/client";
+import { type Entry, type EntryRef, entryReference } from "@starlight/client";
 import { createStore } from "@starlight/store";
 import type { ConfirmDialogProps } from "@starlight/ui";
 import type { TrailOf } from "#renderer/features/files/contents.ts";
-import { renameInline } from "#renderer/features/files/inline-renames.ts";
+import { renameInline } from "#renderer/lib/inline-renames.ts";
 
 export interface RenameRequest {
   readonly projectId: string;
@@ -22,7 +22,7 @@ export const renameRequest = createStore<RenameRequest | null>(null);
 export const trashRequest = createStore<TrashRequest | null>(null);
 
 export const requestRename = (request: RenameRequest) => {
-  if (!renameInline(request.entry.ref)) renameRequest.set(request);
+  if (!renameInline(entryReference(request.entry.ref))) renameRequest.set(request);
 };
 
 export const requestTrash = (request: TrashRequest) => {
