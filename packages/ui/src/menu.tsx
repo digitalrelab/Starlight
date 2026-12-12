@@ -386,10 +386,14 @@ const ContextRoot = ({ onOpenChangeComplete, ...props }: ComponentProps<typeof B
   </PopupScope>
 );
 
-const ContextTrigger = ({ onContextMenu, ...props }: ComponentProps<typeof BaseContextMenu.Trigger>) => (
+interface ContextTriggerProps extends ComponentProps<typeof BaseContextMenu.Trigger> {
+  readonly withinText?: boolean;
+}
+
+const ContextTrigger = ({ withinText = false, onContextMenu, ...props }: ContextTriggerProps) => (
   <BaseContextMenu.Trigger
     onContextMenu={(event) => {
-      if (isEditable(event.target)) {
+      if (!withinText && isEditable(event.target)) {
         event.preventBaseUIHandler();
         return;
       }

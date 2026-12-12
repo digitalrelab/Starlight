@@ -14,6 +14,7 @@ import {
 import { toastLinkUpdate } from "#renderer/features/references/toast-link-update.ts";
 import { useUpdateMessage } from "#renderer/features/updates/installed-update.ts";
 import { ExportDialog } from "#renderer/features/export/export-dialog.tsx";
+import { EntryDialogs } from "#renderer/features/entry-actions/entry-dialogs.tsx";
 import { RestartDialog } from "#renderer/features/updates/restart-dialog.tsx";
 import { useDepartureToast } from "#renderer/features/updates/use-departure-toast.tsx";
 import { useSettingsShortcut } from "#renderer/features/settings/use-settings-shortcut.ts";
@@ -59,6 +60,7 @@ const Root = () => {
       )}
       <CommandPalette />
       <ExportDialog />
+      <EntryDialogs />
       <RestartDialog />
     </Interface.Root>
   );

@@ -9,6 +9,9 @@ export type NameDraft = { readonly name: string; readonly problem: string | null
   | ({ readonly target: EntryRef } & Pick<Entry, "sourceKey" | "kind">)
 );
 
+export const selectStem = (kind: Entry["kind"]) => (input: HTMLInputElement) =>
+  input.setSelectionRange(0, splitName({ name: input.value, kind }).stem.length);
+
 export const renameDraft = ({ ref, sourceKey, kind, name }: Entry) =>
   ({ target: ref, sourceKey, kind, name, problem: null }) satisfies NameDraft;
 
@@ -34,9 +37,7 @@ export const NameField = ({ projectId, directory, draft, className, onNamed, ...
       problem={draft.problem}
       isNew={draft.target === null}
       failureTitle={draft.target === null ? "Couldn’t create the item" : "Couldn’t rename the item"}
-      select={(input) =>
-        input.setSelectionRange(0, splitName({ name: input.value, kind: draft.kind }).stem.length)
-      }
+      select={selectStem(draft.kind)}
       onSave={(name) => {
         const base = { projectId, directory, name };
         return save.mutateAsync(

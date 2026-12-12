@@ -1,5 +1,7 @@
-import { ContextMenu } from "@starlight/ui";
+import { ContextMenu, Menu } from "@starlight/ui";
 import { type ReactNode, useRef, useState } from "react";
+import type { EditCommand } from "#shared/edit-commands.ts";
+import { runTextAction, TextActionItems, type TextContext, textContextAt } from "./text-actions.tsx";
 
 const KIND = "data-menu-target";
 const VALUE = "data-menu-target-value";
@@ -41,14 +43,20 @@ const itemsAt = (eventTarget: EventTarget, targets: ReadonlyArray<MenuTargetItem
   return element && items ? { element, items } : null;
 };
 
+interface Opened {
+  readonly text: TextContext | null;
+  readonly items: ReactNode;
+}
+
 interface Props {
   readonly targets: ReadonlyArray<MenuTargetItems>;
   readonly children: ReactNode;
 }
 
 export const TargetMenu = ({ targets, children }: Props) => {
-  const [items, setItems] = useState<ReactNode>(null);
+  const [{ text, items }, setOpened] = useState<Opened>({ text: null, items: null });
   const marked = useRef<Element | null>(null);
+  const picked = useRef<EditCommand | null>(null);
   const mark = (element: Element | null) => {
     marked.current?.removeAttribute(MENU_OPEN);
     element?.setAttribute(MENU_OPEN, "");
@@ -59,22 +67,41 @@ export const TargetMenu = ({ targets, children }: Props) => {
       onOpenChange={(open) => {
         if (!open) mark(null);
       }}
+      onOpenChangeComplete={(open) => {
+        const command = picked.current;
+        picked.current = null;
+        if (!open && text && command) runTextAction(text, command);
+      }}
     >
       <ContextMenu.Trigger
+        withinText
         render={<div className="contents" />}
         onContextMenu={(event) => {
           const found = itemsAt(event.target, targets);
-          if (!found) {
+          const context = textContextAt(event.target);
+          if (!found && !context) {
             event.preventBaseUIHandler();
             return;
           }
-          mark(found.element);
-          setItems(found.items);
+          mark(found?.element ?? null);
+          picked.current = null;
+          setOpened({ text: context, items: found?.items ?? null });
         }}
       >
         {children}
       </ContextMenu.Trigger>
-      <ContextMenu.Popup>{items}</ContextMenu.Popup>
+      <ContextMenu.Popup finalFocus={text?.editor ? () => text.editor : undefined}>
+        {text ? (
+          <TextActionItems
+            context={text}
+            onPick={(command) => {
+              picked.current = command;
+            }}
+          />
+        ) : null}
+        {text && items ? <Menu.Separator /> : null}
+        {items}
+      </ContextMenu.Popup>
     </ContextMenu.Root>
   );
 };

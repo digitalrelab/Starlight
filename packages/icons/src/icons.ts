@@ -91,6 +91,7 @@ export {
   RefreshCcwIcon,
   RefreshCwIcon,
   RefreshDotIcon,
+  ScissorIcon as ScissorsIcon,
   Search01Icon as SearchIcon,
   ServerStack01Icon as ServerIcon,
   GeometricShapes02Icon as ShapesIcon,

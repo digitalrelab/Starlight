@@ -13,12 +13,14 @@ interface Props {
 
 export const OpenMenuItems = ({ open, folder, children }: Props) => {
   const navigate = useNavigate();
-  if (!open) return children;
+  if (!open && !folder) return children;
   return (
     <>
-      <Menu.Item icon={ArrowUpRightIcon} onClick={() => void navigate(open)}>
-        Open
-      </Menu.Item>
+      {open ? (
+        <Menu.Item icon={ArrowUpRightIcon} onClick={() => void navigate(open)}>
+          Open
+        </Menu.Item>
+      ) : null}
       {folder ? (
         <Menu.Item icon={FolderIcon} onClick={() => void navigate(folder)}>
           {GO_TO_FOLDER}

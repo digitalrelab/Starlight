@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { app, BrowserWindow, ipcMain, MessageChannelMain, nativeTheme, protocol, session } from "electron";
 import { Channel } from "#shared/channels.ts";
+import { isEditCommand } from "#shared/edit-commands.ts";
 import { createDeparture } from "./departure.ts";
 import { serveDesktop } from "./desktop.ts";
 import { superviseHost } from "./host.ts";
@@ -63,6 +64,10 @@ const main = async () => {
 
   ipcMain.on(Channel.colorScheme, (_event, scheme: unknown) => {
     if (isThemeSource(scheme)) nativeTheme.themeSource = scheme;
+  });
+
+  ipcMain.on(Channel.edit, (event, command: unknown) => {
+    if (isEditCommand(command)) event.sender[command]();
   });
 
   ipcMain.on(Channel.connect, (event) => {

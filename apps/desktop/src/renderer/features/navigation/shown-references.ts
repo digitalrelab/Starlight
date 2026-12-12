@@ -1,4 +1,4 @@
-import { chatReference, entryReference, type Reference } from "@starlight/client";
+import { chatReference, entryReference, type Reference, referenceUrl } from "@starlight/client";
 import { useQuery } from "@tanstack/react-query";
 import { useMatch, useParams } from "@tanstack/react-router";
 import { useStarlight } from "#renderer/lib/context.ts";
@@ -31,4 +31,9 @@ export const useShownReference = (): ShownReference | null => {
   if (projectId === undefined) return null;
   if (chatId !== undefined) return { projectId, target: chatReference(chatId) };
   return directory ? { projectId, target: entryReference(directory) } : null;
+};
+
+export const useIsShown = (reference: Reference) => {
+  const shown = useShownReference();
+  return shown !== null && referenceUrl(shown.target) === referenceUrl(reference);
 };

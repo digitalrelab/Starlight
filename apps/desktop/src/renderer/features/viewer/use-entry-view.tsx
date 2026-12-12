@@ -8,11 +8,11 @@ import {
   stableKey,
 } from "@starlight/client";
 import { theaterOf } from "@starlight/ui";
-import { useRef } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
-import { FileTitle, type FileTitleHandle } from "#renderer/features/files/file-title.tsx";
+import { FileTitle } from "#renderer/features/files/file-title.tsx";
 import { Inspector } from "#renderer/features/inspector/inspector.tsx";
 import { useOtherProjectEntries } from "#renderer/features/projects/use-project-entries.ts";
+import { linkedReferenceProps } from "#renderer/features/references/linked-references.ts";
 import { EntryMenu } from "./entry-menu.tsx";
 import { FileStage } from "./file-stage.tsx";
 import { Notice } from "./media.tsx";
@@ -36,7 +36,6 @@ export const viewedEntryOf = (linked: LinkedEntry | null | undefined): ViewedEnt
 const UNAVAILABLE = { children: <Notice kind="other">This file isn’t available</Notice> };
 
 export const useEntryView = (viewed: ViewedEntry | null | undefined) => {
-  const title = useRef<FileTitleHandle>(null);
   useOtherProjectEntries(viewed?.projectId ?? null);
   const folder = viewed?.trail.at(-1);
   if (viewed === undefined) return null;
@@ -47,7 +46,6 @@ export const useEntryView = (viewed: ViewedEntry | null | undefined) => {
     title: (
       <FileTitle
         key={key}
-        ref={title}
         projectId={projectId}
         directory={folder.ref}
         entry={entry}
@@ -67,17 +65,15 @@ export const useEntryView = (viewed: ViewedEntry | null | undefined) => {
       </>
     ) : null,
     menu: browsable ? (
-      <EntryMenu
-        key={key}
-        projectId={projectId}
-        trail={trail}
-        entry={entry}
-        onRename={() => title.current?.rename()}
-      />
+      <EntryMenu key={key} projectId={projectId} trail={trail} entry={entry} revealAt={revealAt} />
     ) : null,
     inspector: (
       <Inspector projectId={projectId} directory={folder.ref} directoryName={folder.name} entry={entry} />
     ),
-    children: <FileStage key={stableKey(entry)} projectId={projectId} directory={folder.ref} entry={entry} />,
+    children: (
+      <div className="contents" {...linkedReferenceProps(entryReference(entry.ref))}>
+        <FileStage key={stableKey(entry)} projectId={projectId} directory={folder.ref} entry={entry} />
+      </div>
+    ),
   };
 };
