@@ -40,12 +40,12 @@ export const EntryMenuItems = ({
   const single = all.length === 1;
   const pathInProject = usePathIn(projectId);
   const pathOf = (each: Entry) => pathInProject?.(trailOf(each), each) ?? null;
-  const directory = trailOf(entry).at(-1)?.ref;
-  const exportDirectory = single && canExport(entry) ? directory : undefined;
+  const parent = trailOf(entry).at(-1)?.ref;
+  const exportDirectory = single && canExport(entry) ? parent : undefined;
   const linkable = all.filter(isLinkable);
   const readMentions = pathInProject && (() => linkable.map((each) => entryMention(each, pathOf(each))));
   const rename =
-    single && (onRename ?? (directory && (() => requestRename({ projectId, directory, entry }))));
+    single && (onRename ?? (parent && (() => requestRename({ projectId, directory: parent, entry }))));
   const items = (
     <>
       {rename ? (
@@ -62,13 +62,17 @@ export const EntryMenuItems = ({
         <ExportEntryItem projectId={projectId} directory={exportDirectory} entry={entry} />
       ) : null}
       <SystemMenuItems targets={all.map((each) => ({ ...each, relativePath: pathOf(each) }))} />
-      <Menu.Separator />
-      <Menu.Item
-        icon={TrashIcon}
-        onClick={() => requestTrash({ projectId, trailOf, entries: all, finalFocus })}
-      >
-        Move to Trash
-      </Menu.Item>
+      {parent ? (
+        <>
+          <Menu.Separator />
+          <Menu.Item
+            icon={TrashIcon}
+            onClick={() => requestTrash({ projectId, trailOf, entries: all, finalFocus })}
+          >
+            Move to Trash
+          </Menu.Item>
+        </>
+      ) : null}
     </>
   );
   return single ? (

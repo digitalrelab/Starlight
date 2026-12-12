@@ -1,12 +1,11 @@
 import type { Project } from "@starlight/client";
 import { FolderIcon } from "@starlight/icons";
 import { NavItem } from "@starlight/ui";
-import { SystemMenuItems } from "#renderer/features/entry-actions/system-menu-items.tsx";
+import { LinkedEntryItems } from "#renderer/features/entry-actions/located-entry-items.tsx";
 import { useBrowsedFavorite } from "#renderer/features/favorites/favorites.ts";
 import { useLastDirectory } from "#renderer/features/projects/project-memory.ts";
 import { useBrowsedDirectory } from "#renderer/features/navigation/shown-references.ts";
 import { directoryLink } from "#renderer/features/navigation/entry-links.ts";
-import { OpenMenuItems } from "#renderer/features/navigation/open-menu-items.tsx";
 import { NavLink } from "./nav-link.tsx";
 
 export const FilesNavItem = ({ project }: { readonly project: Project }) => {
@@ -19,11 +18,7 @@ export const FilesNavItem = ({ project }: { readonly project: Project }) => {
       icon={FolderIcon}
       menu={{
         label: "Project folder actions",
-        items: (
-          <OpenMenuItems open={link}>
-            <SystemMenuItems targets={[{ ref: project.folder.ref, kind: "directory", relativePath: null }]} />
-          </OpenMenuItems>
-        ),
+        items: <LinkedEntryItems entry={project.folder.ref} />,
       }}
       render={<NavLink {...link} current={browsing && !onFavorite} />}
     >
