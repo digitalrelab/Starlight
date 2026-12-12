@@ -9,9 +9,18 @@ export interface RenameDialogProps extends Pick<PromptProps, "open" | "onOpenCha
   readonly noun: string;
   readonly value: string;
   readonly onRename: (name: string) => void;
+  readonly select?: ((input: HTMLInputElement) => void) | undefined;
 }
 
-const Form = ({ onOpenChange, noun, value, onRename }: Omit<RenameDialogProps, "open">) => {
+const selectAll = (input: HTMLInputElement) => input.select();
+
+const Form = ({
+  onOpenChange,
+  noun,
+  value,
+  onRename,
+  select = selectAll,
+}: Omit<RenameDialogProps, "open">) => {
   const [draft, setDraft] = useState(value);
   const name = draft.trim();
   const changed = name !== "" && name !== value;
@@ -30,7 +39,7 @@ const Form = ({ onOpenChange, noun, value, onRename }: Omit<RenameDialogProps, "
         aria-label="Name"
         value={draft}
         onChange={(event) => setDraft(event.currentTarget.value)}
-        onFocus={(event) => event.currentTarget.select()}
+        onFocus={(event) => select(event.currentTarget)}
         className="h-14 bg-transparent px-dialog text-lg outline-none"
       />
       <div className={dialogRows}>

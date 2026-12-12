@@ -1,0 +1,22 @@
+import { type EntryRef, entryKey } from "@starlight/client";
+import { useEffect } from "react";
+
+const inlineRenames = new Map<string, Set<() => void>>();
+
+export const useInlineRename = (ref: EntryRef, rename: () => void) => {
+  const key = entryKey(ref);
+  useEffect(() => {
+    const renames = inlineRenames.get(key) ?? new Set();
+    inlineRenames.set(key, renames.add(rename));
+    return () => {
+      renames.delete(rename);
+      if (renames.size === 0) inlineRenames.delete(key);
+    };
+  }, [key, rename]);
+};
+
+export const renameInline = (ref: EntryRef) => {
+  const rename = [...(inlineRenames.get(entryKey(ref)) ?? [])].at(-1);
+  rename?.();
+  return rename !== undefined;
+};

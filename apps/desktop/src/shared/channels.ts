@@ -3,6 +3,7 @@ export const Channel = {
   commandPalette: "starlight:command-palette",
   connect: "starlight:connect",
   createPalette: "starlight:create-palette",
+  edit: "starlight:edit",
   editsSettled: "starlight:edits-settled",
   history: "starlight:history",
   historyRequest: "starlight:history-request",

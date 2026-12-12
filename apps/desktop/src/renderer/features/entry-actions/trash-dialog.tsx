@@ -1,23 +1,25 @@
-import { type Entry, isStuck, stableKey } from "@starlight/client";
+import { isStuck, stableKey } from "@starlight/client";
 import { TrashIcon } from "@starlight/icons";
 import { useStore } from "@starlight/store";
-import { ConfirmDialog, type ConfirmDialogProps } from "@starlight/ui";
+import { ConfirmDialog } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatItems } from "#renderer/lib/format.ts";
 import { byFolder } from "#renderer/features/files/by-folder.ts";
-import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { toastFailedItems } from "#renderer/features/files/toast-failed-items.ts";
+import type { TrashRequest } from "./entry-requests.ts";
 
 interface Props {
-  readonly projectId: string;
-  readonly trailOf: TrailOf;
-  readonly entries: ReadonlyArray<Entry>;
+  readonly request: TrashRequest;
+  readonly open: boolean;
   readonly onClose: () => void;
-  readonly finalFocus: ConfirmDialogProps["finalFocus"];
 }
 
-export const TrashDialog = ({ projectId, trailOf, entries, onClose, finalFocus }: Props) => {
+export const TrashDialog = ({
+  request: { projectId, trailOf, entries, finalFocus },
+  open,
+  onClose,
+}: Props) => {
   const { mutations, sessions } = useStarlight();
   const losesEdits = useStore(sessions.unsaved, (unsaved) =>
     entries.some((entry) => isStuck(unsaved.get(stableKey(entry)))),
@@ -33,7 +35,7 @@ export const TrashDialog = ({ projectId, trailOf, entries, onClose, finalFocus }
   const recovery = `You can put ${single ? "it" : "them"} back from the Trash`;
   return (
     <ConfirmDialog
-      open={entries.length > 0}
+      open={open}
       onOpenChange={onClose}
       action="Move to Trash"
       subject={single ? only.name : formatItems(entries.length)}
