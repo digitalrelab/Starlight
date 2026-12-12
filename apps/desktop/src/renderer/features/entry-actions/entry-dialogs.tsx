@@ -40,7 +40,6 @@ const RenameEntryDialog = ({ request: { projectId, directory, entry }, open, onC
   });
   return (
     <RenameDialog
-      key={entry.ref.id}
       open={open}
       onOpenChange={onClose}
       noun={nounOf(entry)}

@@ -26,9 +26,6 @@ interface Props {
 
 export const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "directory";
 
-const exportDirectoryOf = (entry: Entry, trailOf: TrailOf) =>
-  canExport(entry) ? trailOf(entry).at(-1)?.ref : undefined;
-
 export const EntryMenuItems = ({
   projectId,
   entry,
@@ -45,7 +42,7 @@ export const EntryMenuItems = ({
   const pathOf = (each: Entry) => pathInProject?.(trailOf(each), each) ?? null;
   const targetOf = (each: Entry) => ({ ...each, relativePath: pathOf(each) });
   const directory = trailOf(entry).at(-1)?.ref;
-  const exportDirectory = exportDirectoryOf(entry, trailOf);
+  const exportDirectory = canExport(entry) ? directory : undefined;
   const readMentions =
     pathInProject &&
     (() =>

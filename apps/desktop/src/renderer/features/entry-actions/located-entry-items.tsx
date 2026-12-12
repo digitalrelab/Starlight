@@ -9,19 +9,19 @@ import { useStarlight } from "#renderer/lib/context.ts";
 import { EntryMenuItems } from "./entry-menu-items.tsx";
 import { SystemMenuItems } from "./system-menu-items.tsx";
 
-interface InProjectProps {
+interface ProjectEntryProps {
   readonly projectId: string;
   readonly located: LocatedEntry;
 }
 
-const InProjectItems = ({ projectId, located: { entry, trail } }: InProjectProps) => {
+const ProjectEntryItems = ({ projectId, located: { entry, trail } }: ProjectEntryProps) => {
   const relativePath = usePathIn(projectId)?.(trail, entry) ?? null;
   return <SystemMenuItems target={{ ...entry, relativePath }} />;
 };
 
-const OutsideItems = ({ located }: { readonly located: LocatedEntry }) =>
+const SystemItems = ({ located }: { readonly located: LocatedEntry }) =>
   located.location ? (
-    <InProjectItems projectId={located.location.project} located={located} />
+    <ProjectEntryItems projectId={located.location.project} located={located} />
   ) : (
     <SystemMenuItems target={{ ...located.entry, relativePath: null }} />
   );
@@ -43,7 +43,7 @@ export const LocatedEntryItems = ({ located }: { readonly located: LocatedEntry 
     );
   return (
     <OpenMenuItems open={open}>
-      <OutsideItems located={located} />
+      <SystemItems located={located} />
     </OpenMenuItems>
   );
 };
