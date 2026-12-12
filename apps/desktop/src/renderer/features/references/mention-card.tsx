@@ -10,7 +10,7 @@ import { formatCalendarDay } from "#renderer/lib/format.ts";
 import { referenceTargetOf } from "./reference-target.ts";
 import { useChatReference, useEntryReference, usePathReference } from "./use-reference.ts";
 
-const ICON_SIZE = 20;
+export const CARD_ICON_SIZE = 20;
 const OPEN_SHORTCUT = ["Enter"];
 const REMOVE_SHORTCUT = ["Backspace"];
 
@@ -25,7 +25,7 @@ interface CardBodyProps extends CardProps {
   readonly openLabel?: string | undefined;
 }
 
-const CardBody = ({ mention, icon, name, detail, openLabel }: CardBodyProps) => (
+export const CardBody = ({ mention, icon, name, detail, openLabel }: CardBodyProps) => (
   <EditorPopup
     popup={mention}
     role="group"
@@ -62,7 +62,7 @@ const EntryCard = ({ entry, ...props }: CardProps & { readonly entry: EntryRef }
   return (
     <CardBody
       {...props}
-      icon={<EntryIcon {...icon} size={ICON_SIZE} />}
+      icon={<EntryIcon {...icon} size={CARD_ICON_SIZE} />}
       name={located?.entry.name ?? props.mention.link.label}
       detail={unresolved ?? [folder, edited].filter(Boolean).join(" · ")}
       openLabel={link && (located?.entry.kind === "directory" ? "Open folder" : "Open file")}
@@ -82,7 +82,7 @@ const PathCard = ({ base, path, ...props }: PathCardProps) => {
   ) : (
     <CardBody
       {...props}
-      icon={<EntryIcon kind="other" token={null} size={ICON_SIZE} />}
+      icon={<EntryIcon kind="other" token={null} size={CARD_ICON_SIZE} />}
       name={props.mention.link.label}
       detail={unresolved}
     />
@@ -94,7 +94,7 @@ const ChatCard = ({ id, ...props }: CardProps & { readonly id: string }) => {
   return (
     <CardBody
       {...props}
-      icon={<Icon icon={ChatBubbleIcon} size={ICON_SIZE} />}
+      icon={<Icon icon={ChatBubbleIcon} size={CARD_ICON_SIZE} />}
       name={chat?.title ?? props.mention.link.label}
       detail={unresolved ?? (chat && `Chat · ${formatCalendarDay(chat.updatedAt)}`)}
       openLabel={link && "Open chat"}
