@@ -1,4 +1,5 @@
 import { type EntryRef, entryReference, type LocatedEntry } from "@starlight/client";
+import { Menu } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
 import { entryLink, revealLink } from "#renderer/features/navigation/entry-links.ts";
 import { usePathIn } from "#renderer/features/navigation/folder-names.ts";
@@ -52,5 +53,5 @@ export const LinkedEntryItems = ({ entry }: { readonly entry: EntryRef }) => {
   const { queries } = useStarlight();
   const { data: located, isError } = useQuery(queries.locatedEntry(entry));
   if (isError) return <MissingItem />;
-  return located ? <LocatedEntryItems located={located} /> : null;
+  return located ? <LocatedEntryItems located={located} /> : <Menu.Pending />;
 };
