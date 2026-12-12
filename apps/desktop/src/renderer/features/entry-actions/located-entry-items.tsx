@@ -16,14 +16,14 @@ interface ProjectEntryProps {
 
 const ProjectEntryItems = ({ projectId, located: { entry, trail } }: ProjectEntryProps) => {
   const relativePath = usePathIn(projectId)?.(trail, entry) ?? null;
-  return <SystemMenuItems target={{ ...entry, relativePath }} />;
+  return <SystemMenuItems targets={[{ ...entry, relativePath }]} />;
 };
 
 const SystemItems = ({ located }: { readonly located: LocatedEntry }) =>
   located.location ? (
     <ProjectEntryItems projectId={located.location.project} located={located} />
   ) : (
-    <SystemMenuItems target={{ ...located.entry, relativePath: null }} />
+    <SystemMenuItems targets={[{ ...located.entry, relativePath: null }]} />
   );
 
 export const LocatedEntryItems = ({ located }: { readonly located: LocatedEntry }) => {

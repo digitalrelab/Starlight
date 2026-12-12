@@ -6,14 +6,14 @@ import { copied, copyText } from "#renderer/lib/clipboard.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { ShowInFileManagerItem, useShowInFileManager } from "#renderer/lib/file-manager.tsx";
 import { useCopyEntries } from "./copy-entries.ts";
+import { nounOf } from "./entry-noun.ts";
 
 export interface SystemTarget extends Pick<Entry, "ref" | "kind"> {
   readonly relativePath: string | null;
 }
 
 interface Props {
-  readonly target: SystemTarget;
-  readonly readTargets?: () => ReadonlyArray<SystemTarget>;
+  readonly targets: ReadonlyArray<SystemTarget>;
 }
 
 const insideProject = ({ relativePath }: SystemTarget) => {
@@ -21,7 +21,8 @@ const insideProject = ({ relativePath }: SystemTarget) => {
   return below.length > 0 ? below.join("/") : null;
 };
 
-export const SystemMenuItems = ({ target, readTargets }: Props) => {
+export const SystemMenuItems = ({ targets }: Props) => {
+  const only = targets.length === 1 ? targets[0] : undefined;
   const { mutations } = useStarlight();
   const { mutate: open } = useMutation({
     ...mutations.openInDefaultApp(),
@@ -32,27 +33,23 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
     ...mutations.copyImage(),
     ...copied("Couldn’t copy the image"),
   });
-  const copyEntries = useCopyEntries(`Couldn’t copy the ${target.kind === "directory" ? "folder" : "file"}`);
-  const isImage = target.kind === "file" && mediaKindOf(entryName(target.ref)) === "image";
-  const readAll = () => {
-    const targets = readTargets?.() ?? [];
-    return targets.length > 0 ? targets : [target];
-  };
+  const copyEntries = useCopyEntries(`Couldn’t copy the ${only ? nounOf(only) : "items"}`);
+  const image = only?.kind === "file" && mediaKindOf(entryName(only.ref)) === "image" ? only : undefined;
   const copyEach = (noun: string, textOf: (each: SystemTarget) => string | null) => {
-    const texts = readAll().flatMap((each) => textOf(each) ?? []);
+    const texts = targets.flatMap((each) => textOf(each) ?? []);
     void copyText(texts.join("\n"), `Couldn’t copy the ${noun}`);
   };
   return (
     <>
-      <Menu.Item icon={CopyIcon} onClick={() => copyEntries(readAll())}>
+      <Menu.Item icon={CopyIcon} onClick={() => copyEntries(targets)}>
         Copy
       </Menu.Item>
       <Menu.Submenu>
         <Menu.SubmenuTrigger icon={ClipboardIcon}>Copy As</Menu.SubmenuTrigger>
         <Menu.Popup>
-          {isImage ? (
+          {image ? (
             <>
-              <Menu.Item icon={undefined} onClick={() => copyImage(target.ref)}>
+              <Menu.Item icon={undefined} onClick={() => copyImage(image.ref)}>
                 Image
               </Menu.Item>
               <Menu.Separator />
@@ -64,20 +61,24 @@ export const SystemMenuItems = ({ target, readTargets }: Props) => {
           <Menu.Item icon={undefined} onClick={() => copyEach("path", ({ ref }) => ref.id)}>
             Path
           </Menu.Item>
-          {insideProject(target) === null ? null : (
+          {targets.some((each) => insideProject(each) !== null) ? (
             <Menu.Item icon={undefined} onClick={() => copyEach("relative path", insideProject)}>
               Relative Path
             </Menu.Item>
-          )}
+          ) : null}
         </Menu.Popup>
       </Menu.Submenu>
-      <Menu.Separator />
-      {target.kind === "file" ? (
-        <Menu.Item icon={ExternalLinkIcon} onClick={() => open(target.ref)}>
-          Open in Default App
-        </Menu.Item>
+      {only ? (
+        <>
+          <Menu.Separator />
+          {only.kind === "file" ? (
+            <Menu.Item icon={ExternalLinkIcon} onClick={() => open(only.ref)}>
+              Open in Default App
+            </Menu.Item>
+          ) : null}
+          <ShowInFileManagerItem onClick={() => show(only.ref)} />
+        </>
       ) : null}
-      <ShowInFileManagerItem onClick={() => show(target.ref)} />
     </>
   );
 };

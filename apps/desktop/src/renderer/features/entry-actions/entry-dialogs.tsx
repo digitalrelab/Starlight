@@ -1,10 +1,10 @@
-import type { Entry } from "@starlight/client";
 import { type Store, useStore } from "@starlight/store";
 import { RenameDialog } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { selectStem } from "#renderer/features/files/name-field.tsx";
 import { useStarlight } from "#renderer/lib/context.ts";
+import { nounOf } from "./entry-noun.ts";
 import { type RenameRequest, renameRequest, trashRequest } from "./entry-requests.ts";
 import { TrashDialog } from "./trash-dialog.tsx";
 
@@ -13,17 +13,6 @@ const useRequest = <Request,>(store: Store<Request | null>) => {
   const [shown, setShown] = useState(request);
   if (request && request !== shown) setShown(request);
   return { shown, open: request !== null, onClose: () => store.set(null) };
-};
-
-const nounOf = ({ kind }: Entry) => {
-  switch (kind) {
-    case "file":
-      return "file";
-    case "directory":
-      return "folder";
-    default:
-      return "item";
-  }
 };
 
 interface RenameProps {

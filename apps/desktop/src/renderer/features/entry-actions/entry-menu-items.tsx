@@ -8,6 +8,7 @@ import type { TrailOf } from "#renderer/features/files/contents.ts";
 import { usePathIn } from "#renderer/features/navigation/folder-names.ts";
 import { OpenMenuItems } from "#renderer/features/navigation/open-menu-items.tsx";
 import { entryMention } from "#renderer/features/references/entry-mention.ts";
+import { formatItems } from "#renderer/lib/format.ts";
 import { AskAgentMenuItem } from "./ask-agent.tsx";
 import { requestRename, requestTrash } from "./entry-requests.ts";
 import { SystemMenuItems } from "./system-menu-items.tsx";
@@ -15,12 +16,11 @@ import { SystemMenuItems } from "./system-menu-items.tsx";
 interface Props {
   readonly projectId: string;
   readonly entry: Entry;
+  readonly entries?: ReadonlyArray<Entry>;
   readonly trailOf: TrailOf;
-  readonly readEntries?: () => ReadonlyArray<Entry>;
   readonly open?: LinkOptions | undefined;
   readonly folder?: LinkOptions | undefined;
   readonly onRename?: () => void;
-  readonly onTrash?: () => void;
   readonly finalFocus?: ConfirmDialogProps["finalFocus"];
 }
 
@@ -29,50 +29,56 @@ export const isLinkable = ({ kind }: Entry) => kind === "file" || kind === "dire
 export const EntryMenuItems = ({
   projectId,
   entry,
+  entries,
   trailOf,
-  readEntries,
   open,
   folder,
   onRename,
-  onTrash,
   finalFocus,
 }: Props) => {
-  const readAll = readEntries ?? (() => [entry]);
+  const all = entries ?? [entry];
+  const single = all.length === 1;
   const pathInProject = usePathIn(projectId);
   const pathOf = (each: Entry) => pathInProject?.(trailOf(each), each) ?? null;
-  const targetOf = (each: Entry) => ({ ...each, relativePath: pathOf(each) });
   const directory = trailOf(entry).at(-1)?.ref;
-  const exportDirectory = canExport(entry) ? directory : undefined;
-  const readMentions =
-    pathInProject &&
-    (() =>
-      readAll()
-        .filter(isLinkable)
-        .map((each) => entryMention(each, pathOf(each))));
-  const rename = onRename ?? (directory && (() => requestRename({ projectId, directory, entry })));
-  const trash = onTrash ?? (() => requestTrash({ projectId, trailOf, entries: readAll(), finalFocus }));
-  return (
-    <OpenMenuItems open={open} folder={folder}>
+  const exportDirectory = single && canExport(entry) ? directory : undefined;
+  const linkable = all.filter(isLinkable);
+  const readMentions = pathInProject && (() => linkable.map((each) => entryMention(each, pathOf(each))));
+  const rename =
+    single && (onRename ?? (directory && (() => requestRename({ projectId, directory, entry }))));
+  const items = (
+    <>
       {rename ? (
         <Menu.Item icon={PencilSquareIcon} onClick={rename}>
           Rename
         </Menu.Item>
       ) : null}
-      {isLinkable(entry) ? (
-        <>
-          <FavoriteMenuItem projectId={projectId} target={entryReference(entry.ref)} />
-          <AskAgentMenuItem projectId={projectId} readMentions={readMentions} />
-        </>
+      {single && isLinkable(entry) ? (
+        <FavoriteMenuItem projectId={projectId} target={entryReference(entry.ref)} />
       ) : null}
+      {linkable.length > 0 ? <AskAgentMenuItem projectId={projectId} readMentions={readMentions} /> : null}
       <Menu.Separator />
       {exportDirectory ? (
         <ExportEntryItem projectId={projectId} directory={exportDirectory} entry={entry} />
       ) : null}
-      <SystemMenuItems target={targetOf(entry)} readTargets={() => readAll().map(targetOf)} />
+      <SystemMenuItems targets={all.map((each) => ({ ...each, relativePath: pathOf(each) }))} />
       <Menu.Separator />
-      <Menu.Item icon={TrashIcon} onClick={trash}>
+      <Menu.Item
+        icon={TrashIcon}
+        onClick={() => requestTrash({ projectId, trailOf, entries: all, finalFocus })}
+      >
         Move to Trash
       </Menu.Item>
+    </>
+  );
+  return single ? (
+    <OpenMenuItems open={open} folder={folder}>
+      {items}
     </OpenMenuItems>
+  ) : (
+    <Menu.Group>
+      <Menu.GroupLabel>{formatItems(all.length)}</Menu.GroupLabel>
+      {items}
+    </Menu.Group>
   );
 };
