@@ -6,6 +6,7 @@ import { FavoriteMenuItem } from "#renderer/features/favorites/favorite-controls
 import { ShowCopyMenuItem } from "#renderer/features/worktrees/show-copy-controls.tsx";
 import { copyText } from "#renderer/lib/clipboard.ts";
 import { useHasDraft } from "./chat-drafts.ts";
+import { requestChatRename } from "./chat-rename.tsx";
 import { useConfirmDeleteChats } from "./delete-chats.tsx";
 import { useMostUrgentPullRequest } from "./use-chat-pull-requests.ts";
 
@@ -25,11 +26,9 @@ export const ChatMenuItems = ({ chat, onRename }: Props) => {
   const hasDraft = useHasDraft(id);
   return (
     <>
-      {onRename ? (
-        <Menu.Item icon={PencilSquareIcon} onClick={onRename}>
-          Rename
-        </Menu.Item>
-      ) : null}
+      <Menu.Item icon={PencilSquareIcon} onClick={onRename ?? (() => requestChatRename(chat))}>
+        Rename
+      </Menu.Item>
       <FavoriteMenuItem projectId={projectId} target={chatReference(id)} />
       <Menu.Item icon={LinkIcon} onClick={() => copyLink(chat)}>
         Copy Link

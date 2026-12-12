@@ -1,10 +1,10 @@
-import type { Entry, EntryRef } from "@starlight/client";
+import { type Entry, type EntryRef, entryReference } from "@starlight/client";
 import { cn, type FinalFocus, TitleButton, titleField, Tooltip } from "@starlight/ui";
 import { notifyManager } from "@tanstack/react-query";
 import { useState } from "react";
+import { useInlineRename } from "#renderer/lib/inline-renames.ts";
 import { EntryIcon } from "./entry-icon.tsx";
 import { EntryName } from "./entry-name.tsx";
-import { useInlineRename } from "./inline-renames.ts";
 import { itemKindOf } from "./kind-icon.tsx";
 import { NameField, renameDraft } from "./name-field.tsx";
 
@@ -20,7 +20,7 @@ interface Props {
 export const FileTitle = ({ projectId, directory, entry, token, className, finalFocus }: Props) => {
   const [editing, setEditing] = useState<Entry | null>(null);
   const renameLabel = `Rename ${entry.name}`;
-  useInlineRename(entry.ref, () => setEditing(entry));
+  useInlineRename(entryReference(entry.ref), () => setEditing(entry));
   return (
     <span className={cn("flex min-w-0 items-center gap-0.5", className)}>
       <EntryIcon kind={itemKindOf(entry)} token={token} />

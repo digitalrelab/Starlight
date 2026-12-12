@@ -2,6 +2,7 @@ import { type Chat, chatReference } from "@starlight/client";
 import { ActionsMenu, TitleButton, titleField } from "@starlight/ui";
 import { useRef, useState } from "react";
 import { FavoriteButton } from "#renderer/features/favorites/favorite-controls.tsx";
+import { useInlineRename } from "#renderer/lib/inline-renames.ts";
 import { ChatMenuItems } from "./chat-menu-items.tsx";
 import { ChatNameField } from "./chat-name-field.tsx";
 
@@ -10,6 +11,7 @@ export const ChatTitle = ({ chat }: { readonly chat: Chat }) => {
   const [renaming, setRenaming] = useState(false);
   const titleButton = useRef<HTMLButtonElement>(null);
   const rename = () => setRenaming(true);
+  useInlineRename(chatReference(id), rename);
 
   return (
     <>
@@ -29,7 +31,7 @@ export const ChatTitle = ({ chat }: { readonly chat: Chat }) => {
       </span>
       <FavoriteButton projectId={projectId} target={chatReference(id)} name={title} />
       <ActionsMenu label="Chat actions" size="sm">
-        <ChatMenuItems chat={chat} onRename={rename} />
+        <ChatMenuItems chat={chat} />
       </ActionsMenu>
     </>
   );
