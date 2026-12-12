@@ -104,24 +104,18 @@ export class References extends Context.Service<
         );
       };
 
-      const searchIn = (text: string, within: Project | null, includeHidden: boolean) =>
-        Effect.all(
-          [searchEntries(text, within, includeHidden), chats.search(text, CHAT_LIMIT, within?.id ?? null)],
-          { concurrency: "unbounded" },
-        );
+      const preferredProject = (preferred: ProjectId | null) =>
+        preferred ? projects.get(preferred).pipe(Effect.orElseSucceed(() => null)) : Effect.succeed(null);
 
-      const searchPreferring = Effect.fnUntraced(function* (
-        text: string,
-        preferred: ProjectId | null,
-        includeHidden: boolean,
-      ) {
-        const within = preferred && (yield* projects.get(preferred).pipe(Effect.orElseSucceed(() => null)));
-        if (within) {
-          const scoped = yield* searchIn(text, within, includeHidden);
-          if (scoped.some((found) => found.length > 0)) return scoped;
-        }
-        return yield* searchIn(text, null, includeHidden);
-      });
+      const preferring = <A, E, R>(
+        project: Project | null,
+        search: (within: Project | null) => Effect.Effect<ReadonlyArray<A>, E, R>,
+      ) =>
+        project
+          ? Effect.flatMap(search(project), (found) =>
+              found.length > 0 ? Effect.succeed(found) : search(null),
+            )
+          : search(null);
 
       const relativePaths = (base: LinkBase | null) => {
         if (base === null) return Effect.succeed(NO_PATHS);
@@ -153,10 +147,12 @@ export class References extends Context.Service<
       return References.of({
         search: Effect.fn("References.search")(function* (query, preferred, includeHidden, relativeTo) {
           const text = query.trim();
-          const [folders, [entries, found], relativePathTo] = yield* Effect.all(
+          const project = yield* preferredProject(preferred);
+          const [folders, entries, found, relativePathTo] = yield* Effect.all(
             [
               projectFolders(text),
-              searchPreferring(text, preferred, includeHidden),
+              preferring(project, (within) => searchEntries(text, within, includeHidden)),
+              preferring(project, (within) => chats.search(text, CHAT_LIMIT, within?.id ?? null)),
               relativePaths(relativeTo),
             ],
             { concurrency: "unbounded" },

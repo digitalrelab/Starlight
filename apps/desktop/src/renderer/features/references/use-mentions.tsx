@@ -16,7 +16,12 @@ import { matchesText } from "#renderer/lib/matches-text.ts";
 import { MentionCard } from "./mention-card.tsx";
 import { MentionGroup } from "./mention-group.tsx";
 import { referenceLinks } from "./reference-link.tsx";
-import { entryChoices, type ReferenceScope, useReferenceSearch } from "./reference-search.tsx";
+import {
+  entryChoices,
+  type ReferenceScope,
+  type ReferenceSearch,
+  useReferenceSearch,
+} from "./reference-search.tsx";
 import { HostPortals } from "#renderer/features/editor/host-portals.tsx";
 import {
   OpenTrigger,
@@ -39,10 +44,7 @@ const chatChoice = ({ id, title }: Extract<ReferenceMatch, { readonly _tag: "Cha
 
 const groupRank = (choice: MentionChoice) => GROUPS.indexOf(choice.group);
 
-const choicesOf = ({
-  matches,
-  candidates,
-}: ReturnType<typeof useReferenceSearch>): ReadonlyArray<MentionChoice> =>
+const choicesOf = ({ matches, candidates }: ReferenceSearch): ReadonlyArray<MentionChoice> =>
   [
     ...entryChoices(candidates),
     ...matches.flatMap((match) => (match._tag === "Chat" ? [chatChoice(match)] : [])),

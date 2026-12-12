@@ -24,19 +24,25 @@ interface EntryCandidate {
   readonly folders: ReadonlyArray<string>;
   readonly token: string | null;
   readonly relativePath: string | null;
-  readonly elsewhere: string | null;
+  readonly otherProject: string | null;
+}
+
+export interface ReferenceSearch {
+  readonly matches: ReadonlyArray<ReferenceMatch>;
+  readonly candidates: ReadonlyArray<EntryCandidate>;
+  readonly settled: boolean;
 }
 
 const candidatesOf =
-  (elsewhere: (projectId: EntryLocation["project"]) => string | null) =>
+  (otherProjectOf: (projectId: EntryLocation["project"]) => string | null) =>
   (match: ReferenceMatch): ReadonlyArray<EntryCandidate> => {
     switch (match._tag) {
       case "Entry":
-        return [{ ...match, elsewhere: elsewhere(match.location.project) }];
+        return [{ ...match, otherProject: otherProjectOf(match.location.project) }];
       case "ProjectFolder": {
         const { folder, projectName, relativePath } = match;
         const entry = { ...folder, kind: "directory" as const };
-        return [{ entry, folders: [projectName], token: null, relativePath, elsewhere: null }];
+        return [{ entry, folders: [projectName], token: null, relativePath, otherProject: null }];
       }
       case "Chat":
         return [];
@@ -62,14 +68,17 @@ export const entryChoices = (candidates: ReadonlyArray<EntryCandidate>) => {
   const collides = ({ entry }: EntryCandidate) => (named.get(entry.name)?.length ?? 0) > 1;
   const detailOf = (candidate: EntryCandidate) => {
     const trail = collides(candidate) ? trailOf(candidate) : undefined;
-    const { elsewhere } = candidate;
-    if (!elsewhere || trail === undefined || trail === elsewhere) return elsewhere ?? trail;
-    return `${elsewhere} / ${trail}`;
+    const { otherProject } = candidate;
+    if (!otherProject || trail === undefined || trail === otherProject) return otherProject ?? trail;
+    return `${otherProject} / ${trail}`;
   };
   return candidates.map((candidate) => entryChoice(candidate, detailOf(candidate)));
 };
 
-export const useReferenceSearch = (query: string, { projectId, relativeTo }: ReferenceScope) => {
+export const useReferenceSearch = (
+  query: string,
+  { projectId, relativeTo }: ReferenceScope,
+): ReferenceSearch => {
   const { queries } = useStarlight();
   const includeHidden = useStore(hiddenFiles) === "show";
   const search = useQuery({
@@ -77,12 +86,12 @@ export const useReferenceSearch = (query: string, { projectId, relativeTo }: Ref
     placeholderData: keepPreviousData,
   });
   const projectNames = new Map(useQuery(queries.projects()).data?.map(({ id, name }) => [id, name]));
-  const elsewhere = (id: EntryLocation["project"]) =>
+  const otherProjectOf = (id: EntryLocation["project"]) =>
     id === projectId ? null : (projectNames.get(id) ?? null);
   const matches = search.data ?? [];
   return {
     matches,
-    candidates: matches.flatMap(candidatesOf(elsewhere)),
+    candidates: matches.flatMap(candidatesOf(otherProjectOf)),
     settled: !search.isPending && !search.isPlaceholderData,
   };
 };
