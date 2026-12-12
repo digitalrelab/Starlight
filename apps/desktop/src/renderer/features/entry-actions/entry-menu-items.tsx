@@ -62,13 +62,17 @@ export const EntryMenuItems = ({
         <ExportEntryItem projectId={projectId} directory={exportDirectory} entry={entry} />
       ) : null}
       <SystemMenuItems targets={all.map((each) => ({ ...each, relativePath: pathOf(each) }))} />
-      <Menu.Separator />
-      <Menu.Item
-        icon={TrashIcon}
-        onClick={() => requestTrash({ projectId, trailOf, entries: all, finalFocus })}
-      >
-        Move to Trash
-      </Menu.Item>
+      {directory ? (
+        <>
+          <Menu.Separator />
+          <Menu.Item
+            icon={TrashIcon}
+            onClick={() => requestTrash({ projectId, trailOf, entries: all, finalFocus })}
+          >
+            Move to Trash
+          </Menu.Item>
+        </>
+      ) : null}
     </>
   );
   return single ? (
