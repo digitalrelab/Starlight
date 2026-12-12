@@ -114,9 +114,13 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
     const sql = yield* SqlClient.SqlClient;
 
     const listTitles = SqlSchema.findAll({
-      Request: Schema.Void,
+      Request: Schema.NullOr(ProjectId),
       Result: Schema.Struct({ id: ChatId, title: Schema.String }),
-      execute: () => sql`SELECT id, title FROM chats ORDER BY updated_at DESC`,
+      execute: (projectId) => sql`
+        SELECT id, title FROM chats
+        WHERE ${projectId} IS NULL OR project_id = ${projectId}
+        ORDER BY updated_at DESC
+      `,
     });
 
     const list = SqlSchema.findAll({
@@ -249,9 +253,9 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       });
 
     return ChatStore.of({
-      search: (query, limit) => {
+      search: (query, limit, projectId) => {
         const term = foldText(query);
-        return listTitles().pipe(
+        return listTitles(projectId).pipe(
           Effect.map((chats) => chats.filter(({ title }) => foldText(title).includes(term)).slice(0, limit)),
           Effect.orDie,
         );

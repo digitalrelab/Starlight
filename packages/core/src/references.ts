@@ -1,9 +1,11 @@
 import type {
+  Condition,
   DirectoryError,
   EntryRef,
   LinkBase,
   LocatedEntry,
   PathNotFound,
+  Project,
   ProjectId,
   ProjectNotFound,
   ReferenceMatch,
@@ -11,7 +13,7 @@ import type {
   SourceId,
   SourceUnavailable,
 } from "@starlight/contracts";
-import { FILES, FOLDERS } from "@starlight/contracts";
+import { FILES, FOLDERS, insideFolders } from "@starlight/contracts";
 import { Context, Effect, Layer, Option } from "effect";
 import { toEntry } from "./entry.ts";
 import { EntryIndex } from "./entry-index.ts";
@@ -82,18 +84,38 @@ export class References extends Context.Service<
           Effect.map((current): EntryRef => ({ source, id: current })),
         );
 
-      const searchPlaces = (text: string, preferred: ProjectId | null, includeHidden: boolean) =>
+      const projectFolders = (text: string) =>
         text === ""
           ? Effect.map(projects.list, (all) =>
               all.map(({ name, folder }) => ({ _tag: "ProjectFolder" as const, folder, projectName: name })),
             )
-          : Effect.map(
-              Effect.all([
-                entrySearch.search({ text, where: FOLDERS, includeHidden, limit: FOLDER_LIMIT }, preferred),
-                entrySearch.search({ text, where: FILES, includeHidden, limit: FILE_LIMIT }, preferred),
-              ]),
-              (groups) => groups.flat().map((match) => ({ _tag: "Entry" as const, ...match })),
-            );
+          : Effect.succeed([]);
+
+      const searchEntries = (text: string, within: Project | null, includeHidden: boolean) => {
+        if (text === "") return Effect.succeed([]);
+        const where = (kind: Condition) => (within ? insideFolders(kind, [within.folder.ref]) : kind);
+        const search = (kind: Condition, limit: number) =>
+          entrySearch.search({ text, where: where(kind), includeHidden, limit }, within?.id ?? null);
+        return Effect.map(
+          Effect.all([search(FOLDERS, FOLDER_LIMIT), search(FILES, FILE_LIMIT)], {
+            concurrency: "unbounded",
+          }),
+          (groups) => groups.flat().map((match) => ({ _tag: "Entry" as const, ...match })),
+        );
+      };
+
+      const preferredProject = (preferred: ProjectId | null) =>
+        preferred ? projects.get(preferred).pipe(Effect.orElseSucceed(() => null)) : Effect.succeed(null);
+
+      const preferring = <A, E, R>(
+        project: Project | null,
+        search: (within: Project | null) => Effect.Effect<ReadonlyArray<A>, E, R>,
+      ) =>
+        project
+          ? Effect.flatMap(search(project), (found) =>
+              found.length > 0 ? Effect.succeed(found) : search(null),
+            )
+          : search(null);
 
       const relativePaths = (base: LinkBase | null) => {
         if (base === null) return Effect.succeed(NO_PATHS);
@@ -125,16 +147,18 @@ export class References extends Context.Service<
       return References.of({
         search: Effect.fn("References.search")(function* (query, preferred, includeHidden, relativeTo) {
           const text = query.trim();
-          const [places, found, relativePathTo] = yield* Effect.all(
+          const project = yield* preferredProject(preferred);
+          const [folders, entries, found, relativePathTo] = yield* Effect.all(
             [
-              searchPlaces(text, preferred, includeHidden),
-              chats.search(text, CHAT_LIMIT),
+              projectFolders(text),
+              preferring(project, (within) => searchEntries(text, within, includeHidden)),
+              preferring(project, (within) => chats.search(text, CHAT_LIMIT, within?.id ?? null)),
               relativePaths(relativeTo),
             ],
             { concurrency: "unbounded" },
           );
           return [
-            ...places.map((place): ReferenceMatch => ({
+            ...[...folders, ...entries].map((place): ReferenceMatch => ({
               ...place,
               relativePath: relativePathTo(
                 place._tag === "ProjectFolder" ? place.folder.ref : place.entry.ref,

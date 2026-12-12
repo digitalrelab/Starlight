@@ -16,7 +16,6 @@ import {
 } from "#renderer/features/editor/trigger-menu.tsx";
 import { useDirectoryMedia } from "#renderer/features/files/directory-media.ts";
 import {
-  entryCandidates,
   entryChoices,
   entryOption,
   useReferenceSearch,
@@ -70,15 +69,13 @@ const useNearbyChoices = (query: string, scope: EmbedScope) => {
 const useEmbedChoices = (query: string, scope: EmbedScope): Resolution<EmbedChoice> => {
   const { projectId, file } = scope;
   const nearby = useNearbyChoices(query, scope);
-  const { matches, settled } = useReferenceSearch(query, {
+  const { candidates, settled } = useReferenceSearch(query, {
     projectId,
     relativeTo: { _tag: "File", ref: file },
   });
   const listed = new Set(nearby.map(({ key }) => key));
   const found = entryChoices(
-    entryCandidates(matches).filter(
-      ({ entry }) => entry.kind === "file" && entryKey(entry.ref) !== entryKey(file),
-    ),
+    candidates.filter(({ entry }) => entry.kind === "file" && entryKey(entry.ref) !== entryKey(file)),
   );
   return { choices: [...nearby, ...found.filter(({ key }) => !listed.has(key))], settled };
 };
