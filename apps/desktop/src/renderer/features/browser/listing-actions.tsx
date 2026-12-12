@@ -27,7 +27,7 @@ interface Props {
   readonly children: ReactNode;
 }
 
-interface Targeted {
+interface Target {
   readonly entry: Entry;
   readonly entries: ReadonlyArray<Entry>;
 }
@@ -43,7 +43,7 @@ export const ListingActions = ({
   children,
 }: Props) => {
   const create = useNewEntry();
-  const [target, setTarget] = useState<Targeted | null>(null);
+  const [target, setTarget] = useState<Target | null>(null);
   const listing = useRef<HTMLDivElement>(null);
   const [pasted, setPasted] = useState<ReadonlyArray<EntryRef>>([]);
   useFollowAll(selection, entries, pasted);
@@ -94,7 +94,8 @@ export const ListingActions = ({
         {target && folder ? (
           <EntryMenuItems
             projectId={projectId}
-            {...target}
+            entry={target.entry}
+            entries={target.entries}
             trailOf={trailOf}
             open={
               isLinkable(target.entry)

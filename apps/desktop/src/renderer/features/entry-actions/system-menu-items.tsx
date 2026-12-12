@@ -6,6 +6,7 @@ import { copied, copyText } from "#renderer/lib/clipboard.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { ShowInFileManagerItem, useShowInFileManager } from "#renderer/lib/file-manager.tsx";
 import { useCopyEntries } from "./copy-entries.ts";
+import { nounOf } from "./entry-noun.ts";
 
 export interface SystemTarget extends Pick<Entry, "ref" | "kind"> {
   readonly relativePath: string | null;
@@ -20,11 +21,6 @@ const insideProject = ({ relativePath }: SystemTarget) => {
   return below.length > 0 ? below.join("/") : null;
 };
 
-const nounOf = (targets: ReadonlyArray<SystemTarget>) => {
-  if (targets.length > 1) return "items";
-  return targets[0]?.kind === "directory" ? "folder" : "file";
-};
-
 export const SystemMenuItems = ({ targets }: Props) => {
   const only = targets.length === 1 ? targets[0] : undefined;
   const { mutations } = useStarlight();
@@ -37,7 +33,7 @@ export const SystemMenuItems = ({ targets }: Props) => {
     ...mutations.copyImage(),
     ...copied("Couldn’t copy the image"),
   });
-  const copyEntries = useCopyEntries(`Couldn’t copy the ${nounOf(targets)}`);
+  const copyEntries = useCopyEntries(`Couldn’t copy the ${only ? nounOf(only) : "items"}`);
   const image = only?.kind === "file" && mediaKindOf(entryName(only.ref)) === "image" ? only : undefined;
   const copyEach = (noun: string, textOf: (each: SystemTarget) => string | null) => {
     const texts = targets.flatMap((each) => textOf(each) ?? []);
