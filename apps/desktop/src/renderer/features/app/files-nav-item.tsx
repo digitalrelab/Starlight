@@ -21,7 +21,7 @@ export const FilesNavItem = ({ project }: { readonly project: Project }) => {
         label: "Project folder actions",
         items: (
           <OpenMenuItems open={link}>
-            <SystemMenuItems target={{ ref: project.folder.ref, kind: "directory", relativePath: null }} />
+            <SystemMenuItems targets={[{ ref: project.folder.ref, kind: "directory", relativePath: null }]} />
           </OpenMenuItems>
         ),
       }}

@@ -27,6 +27,11 @@ interface Props {
   readonly children: ReactNode;
 }
 
+interface Targeted {
+  readonly entry: Entry;
+  readonly entries: ReadonlyArray<Entry>;
+}
+
 export const ListingActions = ({
   projectId,
   directory,
@@ -38,23 +43,17 @@ export const ListingActions = ({
   children,
 }: Props) => {
   const create = useNewEntry();
-  const [target, setTarget] = useState<Entry | null>(null);
+  const [target, setTarget] = useState<Targeted | null>(null);
   const listing = useRef<HTMLDivElement>(null);
   const [pasted, setPasted] = useState<ReadonlyArray<EntryRef>>([]);
   useFollowAll(selection, entries, pasted);
   const paste = usePasteEntries(projectId, setPasted);
   const copyEntries = useCopyEntries("Couldn’t copy the selection");
 
-  const folder = target && trailOf(target).at(-1);
+  const folder = target && trailOf(target.entry).at(-1);
 
   const readSelected = () => selectedEntries(selection, entries);
-  const confirmTrash = () =>
-    requestTrash({
-      projectId,
-      trailOf,
-      entries: readSelected(),
-      finalFocus: () => listing.current && listIn(listing.current),
-    });
+  const focusList = () => listing.current && listIn(listing.current);
 
   return (
     <ContextMenu.Root
@@ -70,12 +69,12 @@ export const ListingActions = ({
           onTarget?.(hit?.item);
           if (hit && !selection.has(selectionId(hit.item)))
             selection.select(hit.index, { toggle: false, extend: false });
-          setTarget(hit?.item ?? null);
+          setTarget(hit ? { entry: hit.item, entries: readSelected() } : null);
         }}
         onKeyDown={(event) => {
           if (!isDeleteKey(event)) return;
           event.preventDefault();
-          confirmTrash();
+          requestTrash({ projectId, trailOf, entries: readSelected(), finalFocus: focusList });
         }}
         onCopy={(event) => {
           const selected = readSelected();
@@ -95,16 +94,15 @@ export const ListingActions = ({
         {target && folder ? (
           <EntryMenuItems
             projectId={projectId}
-            entry={target}
+            {...target}
             trailOf={trailOf}
-            readEntries={readSelected}
             open={
-              isLinkable(target)
-                ? locationLink(target, { project: projectId, directory: folder.ref })
+              isLinkable(target.entry)
+                ? locationLink(target.entry, { project: projectId, directory: folder.ref })
                 : undefined
             }
-            onRename={() => startRenaming(directory, folder.ref, target)}
-            onTrash={confirmTrash}
+            onRename={() => startRenaming(directory, folder.ref, target.entry)}
+            finalFocus={focusList}
           />
         ) : (
           <>
@@ -116,7 +114,7 @@ export const ListingActions = ({
               <>
                 <Menu.Separator />
                 <PasteMenuItem directory={directory} paste={paste} />
-                <SystemMenuItems target={{ ref: directory, kind: "directory", relativePath: null }} />
+                <SystemMenuItems targets={[{ ref: directory, kind: "directory", relativePath: null }]} />
               </>
             ) : null}
           </>
