@@ -1,7 +1,7 @@
 import { type Entry, entryKey, type Media } from "@starlight/client";
 import { clamp, ScrollArea } from "@starlight/ui";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { type RefObject, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useLoadMore } from "#renderer/features/files/contents.ts";
 import { useElementWidth } from "#renderer/lib/use-element-width.ts";
 import { useRevealFocus } from "#renderer/lib/selection.ts";
@@ -36,15 +36,7 @@ const leadingFolders = (entries: ReadonlyArray<Entry>) => {
 const aspectOf = (media: Media | undefined) =>
   media ? clamp(media.thumbnail.width / media.thumbnail.height, MIN_ASPECT, MAX_ASPECT) : ICON_TILE_ASPECT;
 
-const useGridLayout = (
-  scrollRef: RefObject<HTMLElement | null>,
-  entries: ReadonlyArray<Entry>,
-  media: MediaByFile,
-  drafting: boolean,
-) => {
-  const width = useElementWidth(scrollRef);
-  const folderCount = leadingFolders(entries);
-  const aspects = Float64Array.from(entries, (entry) => aspectOf(media.get(entry.fileId)));
+const gridLayout = (width: number, folderCount: number, aspects: Float64Array, drafting: boolean) => {
   const inner = Math.max(0, width - GUTTER * 2);
   const lead = drafting ? 1 : 0;
   const slots = shelve(folderCount + lead, {
@@ -75,8 +67,42 @@ const useGridLayout = (
   };
 };
 
+const createGridLayout = () => {
+  let previous:
+    | {
+        width: number;
+        drafting: boolean;
+        entries: ReadonlyArray<Entry>;
+        media: MediaByFile;
+        aspects: Float64Array;
+        layout: ReturnType<typeof gridLayout>;
+      }
+    | undefined;
+  return (width: number, entries: ReadonlyArray<Entry>, media: MediaByFile, drafting: boolean) => {
+    const last = previous;
+    const sameFrame = last && last.width === width && last.drafting === drafting;
+    if (sameFrame && last.entries === entries && last.media === media) return last.layout;
+    const folderCount = leadingFolders(entries);
+    const aspect = (entry: Entry) => aspectOf(media.get(entry.fileId));
+    if (
+      sameFrame &&
+      last.layout.folderCount === folderCount &&
+      last.aspects.length === entries.length &&
+      entries.every((entry, index) => Object.is(aspect(entry), last.aspects[index]))
+    ) {
+      last.entries = entries;
+      last.media = media;
+      return last.layout;
+    }
+    const aspects = Float64Array.from(entries, aspect);
+    const layout = gridLayout(width, folderCount, aspects, drafting);
+    previous = { width, entries, media, drafting, aspects, layout };
+    return layout;
+  };
+};
+
 const useTilesAhead = (
-  layout: ReturnType<typeof useGridLayout>,
+  layout: ReturnType<typeof gridLayout>,
   entries: ReadonlyArray<Entry>,
   media: MediaByFile,
   firstRow: number,
@@ -99,7 +125,8 @@ const Grid = ({ contents, media, selection, naming, scope, onHover, onOpen }: Gr
   const { entries, locationOf } = contents;
   const draft = draftOf(naming);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const layout = useGridLayout(scrollRef, entries, media, draft !== null);
+  const [layoutFor] = useState(createGridLayout);
+  const layout = layoutFor(useElementWidth(scrollRef), entries, media, draft !== null);
 
   const virtualizer = useVirtualizer({
     count: layout.rows.length,
