@@ -4,16 +4,7 @@ import { isExecutable } from "#adapters/is-executable.ts";
 import { inSystem32 } from "#adapters/system32.ts";
 import type { PlatformShell } from "./platform-shell.ts";
 
-const OPTIONS = [
-  "-NoLogo",
-  "-NoProfile",
-  "-NonInteractive",
-  "-ExecutionPolicy",
-  "Bypass",
-  "-OutputFormat",
-  "Text",
-  "-EncodedCommand",
-];
+const OPTIONS = ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command"];
 const USE_PLAIN_UTF8 =
   "$ProgressPreference = 'SilentlyContinue'; [Console]::OutputEncoding = $OutputEncoding = New-Object System.Text.UTF8Encoding $false";
 const EXIT_LIKE_LAST_COMMAND =
@@ -21,12 +12,9 @@ const EXIT_LIKE_LAST_COMMAND =
 
 const PATH = process.env["PATH"];
 
-const encoded = (command: string) =>
-  Buffer.from([USE_PLAIN_UTF8, command, EXIT_LIKE_LAST_COMMAND].join("\n"), "utf16le").toString("base64");
-
 const invoke = (command: string) => ({
   file: inSystem32("WindowsPowerShell\\v1.0\\powershell.exe"),
-  args: [...OPTIONS, encoded(command)],
+  args: [...OPTIONS, [USE_PLAIN_UTF8, command, EXIT_LIKE_LAST_COMMAND].join("\n")],
 });
 
 export const powershell: PlatformShell = {
