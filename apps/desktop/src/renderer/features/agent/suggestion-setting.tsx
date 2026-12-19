@@ -4,9 +4,9 @@ import { useStarlight } from "#renderer/lib/context.ts";
 
 export const SuggestionSetting = () => {
   const { queries, mutations } = useStarlight();
-  const { data: enabled } = useSuspenseQuery(queries.messageSuggestions());
+  const { data: enabled } = useSuspenseQuery(queries.messageSuggestionsEnabled());
   const { mutate: setEnabled } = useMutation({
-    ...mutations.setMessageSuggestions(),
+    ...mutations.setMessageSuggestionsEnabled(),
     meta: { failure: "Couldn’t change message suggestions" },
   });
   return (
@@ -17,7 +17,7 @@ export const SuggestionSetting = () => {
           Show what you might say next, and press Tab to use it. Claude Code only, with a little extra usage.
         </Item.Description>
       </Item.Content>
-      <Switch id="suggestions" checked={enabled} onCheckedChange={(checked) => setEnabled(checked)} />
+      <Switch id="suggestions" checked={enabled} onCheckedChange={(next) => setEnabled(next)} />
     </Item.Root>
   );
 };

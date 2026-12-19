@@ -1,21 +1,15 @@
 import type { ChatDetail } from "@starlight/client";
+import type { Suggestion } from "@starlight/markdown/editor";
 import { createStore, useStore } from "@starlight/store";
 import { defineFamily } from "#renderer/lib/define-family.ts";
 
-const dismissedMessageId = defineFamily(() => createStore<string | null>(null));
+const dismissedReplyId = defineFamily(() => createStore<string | null>(null));
 
-export const useSuggestion = ({ chat, draft, messages, suggestion }: ChatDetail) => {
-  const dismissed = dismissedMessageId(chat.id);
+export const useSuggestion = ({ chat, draft, messages, suggestion }: ChatDetail): Suggestion | null => {
+  const dismissed = dismissedReplyId(chat.id);
   const dismissedId = useStore(dismissed);
-  const isCurrent =
-    draft === null &&
-    suggestion !== null &&
-    suggestion.messageId === messages.at(-1)?.id &&
-    suggestion.messageId !== dismissedId;
-  return {
-    suggestion: isCurrent ? suggestion.text : null,
-    dismiss: () => {
-      if (suggestion) dismissed.set(suggestion.messageId);
-    },
-  };
+  if (!suggestion || draft) return null;
+  const { replyId, text } = suggestion;
+  if (replyId === dismissedId || replyId !== messages.at(-1)?.id) return null;
+  return { text, dismiss: () => dismissed.set(replyId) };
 };

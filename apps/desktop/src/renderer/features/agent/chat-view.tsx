@@ -80,7 +80,7 @@ export const ChatView = ({ chatId }: Props) => {
   const dueOffer: ChatOffer | null = offersFresh ? { kind: "fresh" } : canCompact ? compaction.offer : null;
   const offer = edited ? null : dueOffer;
 
-  const { suggestion, dismiss: dismissSuggestion } = useSuggestion(detail);
+  const suggestion = useSuggestion(detail);
 
   const item = useOpenedItem();
   const open = useOpenItem();
@@ -146,14 +146,13 @@ export const ChatView = ({ chatId }: Props) => {
                             draft={chatDraft(chatId)}
                             placeholder="Reply…"
                             suggestion={suggestion}
-                            onDismissSuggestion={dismissSuggestion}
                             prefersSteer={detail.approvals.length > 0}
                             canSteer={isSteerable(detail.draft)}
                             onStop={detail.draft === null ? undefined : stopReply}
                             onEditPrevious={queuedEdit.editLast}
                             onSubmit={(prompt, model, steer) => {
                               if (offer?.kind === "compact") compaction.dismiss();
-                              dismissSuggestion();
+                              suggestion?.dismiss();
                               transcript.current?.scrollToEnd();
                               return send.mutateAsync({ chatId, prompt, model, steer });
                             }}

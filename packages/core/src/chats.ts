@@ -583,6 +583,14 @@ export class Chats extends Context.Service<
         return addUpdate(chatId, id, update, isNews ? { status: null, unread: true } : null);
       };
 
+      const suggestAfter = (chatId: ChatId, replyId: string, provider: AgentProviderId) =>
+        Effect.gen(function* () {
+          const suggest = drivers.get(provider)?.suggest;
+          const { session } = yield* find(chatId);
+          if (suggest && Option.isSome(session))
+            yield* suggestions.request(chatId, replyId, suggest(session.value));
+        }).pipe(Effect.ignoreCause({ log: true }));
+
       const finish = (chatId: ChatId, provider: AgentProviderId, ending: Ending | null) =>
         Effect.gen(function* () {
           const draft = drafts.get(chatId);
@@ -608,6 +616,7 @@ export class Chats extends Context.Service<
           );
           yield* listChanged;
           yield* PubSub.publish(settled, provider);
+          if (ending === null) yield* suggestAfter(chatId, reply.id, provider);
           return [...updates.values()].filter((update) => update._tag === "ProcessEnded");
         }).pipe(Effect.uninterruptible);
 
@@ -860,7 +869,7 @@ export class Chats extends Context.Service<
             model,
             toolkit,
             workspace,
-            suggests: yield* suggestions.enabled,
+            wantsSuggestion: yield* suggestions.enabled,
             nextSteer,
           }).pipe(
             Stream.tap((event) =>
@@ -915,23 +924,6 @@ export class Chats extends Context.Service<
         );
       };
 
-      const suggestAfter = (chatId: ChatId, messageId: string, provider: AgentProviderId) =>
-        Effect.gen(function* () {
-          const { session } = yield* find(chatId);
-          const suggest = drivers.get(provider)?.suggest;
-          if (!suggest || Option.isNone(session)) return;
-          yield* suggestions.request(chatId, messageId, suggest(session.value));
-        }).pipe(Effect.ignoreCause({ log: true }));
-
-      const complete = (chatId: ChatId, provider: AgentProviderId) =>
-        Effect.suspend(() => {
-          const replyId = drafts.get(chatId)?.id;
-          const finished = finish(chatId, provider, null);
-          return replyId === undefined
-            ? finished
-            : Effect.tap(finished, () => suggestAfter(chatId, replyId, provider));
-        });
-
       const takeTurn = (
         stored: StoredChat,
         run: RunTurn,
@@ -944,7 +936,7 @@ export class Chats extends Context.Service<
         return prepare(stored).pipe(
           Effect.flatMap((prepared) => respond(prepared, run, turnId, messages, model, steers)),
           Effect.raceFirst(saveWhileUnfinished(id)),
-          Effect.andThen(complete(id, model.provider)),
+          Effect.andThen(finish(id, model.provider, null)),
           Effect.flatMap((updates) => advance(id, updates)),
           Effect.catchCause((cause) =>
             Cause.hasInterruptsOnly(cause)

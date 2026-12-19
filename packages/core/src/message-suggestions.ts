@@ -1,5 +1,5 @@
 import type { ChatId, MessageSuggestion } from "@starlight/contracts";
-import { Context, Effect, FiberMap, Layer, Option, PubSub, Stream, SubscriptionRef } from "effect";
+import { Context, Effect, FiberMap, Layer, Option, PubSub, Stream, SynchronizedRef } from "effect";
 import { collapseWhitespace } from "./collapse-whitespace.ts";
 import { AuditLog, CurrentActor, MessageSuggestionsStore } from "./ports.ts";
 import { isStarlightUpdate } from "./starlight-update.ts";
@@ -16,7 +16,7 @@ export class MessageSuggestions extends Context.Service<
     readonly latest: (chatId: ChatId) => MessageSuggestion | null;
     readonly request: (
       chatId: ChatId,
-      messageId: string,
+      replyId: string,
       suggest: Effect.Effect<Option.Option<string>, Error>,
     ) => Effect.Effect<void>;
     readonly forget: (chatId: ChatId) => Effect.Effect<void>;
@@ -27,15 +27,15 @@ export class MessageSuggestions extends Context.Service<
     Effect.gen(function* () {
       const store = yield* MessageSuggestionsStore;
       const audit = yield* AuditLog;
-      const enabled = yield* SubscriptionRef.make(Option.getOrElse(yield* store.load, () => true));
+      const enabled = yield* SynchronizedRef.make(Option.getOrElse(yield* store.load, () => true));
       const changes = yield* PubSub.unbounded<ChatId>();
       const requests = yield* FiberMap.make<ChatId>();
       const latest = new Map<ChatId, MessageSuggestion>();
 
       return MessageSuggestions.of({
-        enabled: SubscriptionRef.get(enabled),
+        enabled: SynchronizedRef.get(enabled),
         setEnabled: Effect.fn("MessageSuggestions.setEnabled")(function* (next) {
-          yield* SubscriptionRef.updateEffect(enabled, () => Effect.as(store.save(next), next));
+          yield* SynchronizedRef.updateEffect(enabled, () => Effect.as(store.save(next), next));
           if (!next) {
             yield* FiberMap.clear(requests);
             const chatIds = [...latest.keys()];
@@ -44,17 +44,17 @@ export class MessageSuggestions extends Context.Service<
           }
           yield* audit.record({
             actor: yield* CurrentActor,
-            action: "SetMessageSuggestions",
+            action: "SetMessageSuggestionsEnabled",
             target: String(next),
           });
         }, Effect.uninterruptible),
         latest: (chatId) => latest.get(chatId) ?? null,
-        request: Effect.fnUntraced(function* (chatId, messageId, suggest) {
-          if (!(yield* SubscriptionRef.get(enabled))) return;
+        request: Effect.fnUntraced(function* (chatId, replyId, suggest) {
+          if (!(yield* SynchronizedRef.get(enabled))) return;
           const keep = Effect.flatMap(suggest, (suggested) => {
             const text = collapseWhitespace(Option.getOrElse(suggested, () => ""));
             if (!isUsable(text)) return Effect.void;
-            latest.set(chatId, { messageId, text });
+            latest.set(chatId, { replyId, text });
             return PubSub.publish(changes, chatId);
           });
           yield* FiberMap.run(requests, chatId, Effect.ignoreCause(keep, { log: true }));

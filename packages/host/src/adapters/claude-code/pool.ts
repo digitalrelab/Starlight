@@ -14,14 +14,14 @@ export const makePool = (
   open: (
     resume: string | undefined,
     workspace: Option.Option<AgentWorkspace>,
-    suggests: boolean,
+    wantsSuggestion: boolean,
   ) => Promise<Session>,
 ) => {
   const parked = new Map<string, Held<Session>>();
   const abandoned = new Map<string, Promise<void>>();
   const unstopped = new Map<string, () => Promise<void>>();
   let spare: Held<Promise<Session>> | undefined;
-  let spareSuggests = true;
+  let spareWantsSuggestion = true;
 
   const unpark = (id: string) => {
     const held = parked.get(id);
@@ -70,7 +70,7 @@ export const makePool = (
 
   const prepare = () => {
     if (spare) return spare.value;
-    const session = open(undefined, Option.none(), spareSuggests);
+    const session = open(undefined, Option.none(), spareWantsSuggestion);
     const held = {
       value: session,
       timer: setTimeout(() => {
@@ -87,23 +87,23 @@ export const makePool = (
   const resumeSession = async (
     id: string,
     workspace: Option.Option<AgentWorkspace>,
-    suggests: boolean,
+    wantsSuggestion: boolean,
     signal: AbortSignal,
   ) => {
     await abandoned.get(id);
     await ensureStopped(id);
     const session = unpark(id);
-    if (session?.setup === setupKey(workspace, suggests)) return session;
+    if (session?.setup === setupKey(workspace, wantsSuggestion)) return session;
     if (session) await stop(session);
     signal.throwIfAborted();
-    return open(id, workspace, suggests);
+    return open(id, workspace, wantsSuggestion);
   };
 
-  const startSession = (workspace: Option.Option<AgentWorkspace>, suggests: boolean) => {
-    const start = () => open(undefined, workspace, suggests);
+  const startSession = (workspace: Option.Option<AgentWorkspace>, wantsSuggestion: boolean) => {
+    const start = () => open(undefined, workspace, wantsSuggestion);
     if (Option.isSome(workspace)) return start();
-    if (spareSuggests !== suggests) closeSpare();
-    spareSuggests = suggests;
+    if (spareWantsSuggestion !== wantsSuggestion) closeSpare();
+    spareWantsSuggestion = wantsSuggestion;
     const session = takeSpare()?.catch(start) ?? start();
     void prepare().catch(() => {});
     return session;
@@ -124,11 +124,13 @@ export const makePool = (
     acquire: (
       id: string | undefined,
       workspace: Option.Option<AgentWorkspace>,
-      suggests: boolean,
+      wantsSuggestion: boolean,
       signal: AbortSignal,
     ) => {
       const acquiring =
-        id === undefined ? startSession(workspace, suggests) : resumeSession(id, workspace, suggests, signal);
+        id === undefined
+          ? startSession(workspace, wantsSuggestion)
+          : resumeSession(id, workspace, wantsSuggestion, signal);
       signal.addEventListener("abort", () => abandon(id, acquiring));
       return acquiring;
     },

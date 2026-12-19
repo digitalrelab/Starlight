@@ -2,7 +2,7 @@ import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/cl
 import { type Placement, replaceSelected } from "@starlight/editor";
 import { appendInline } from "@starlight/editor/inline";
 import { ArrowUpIcon, XIcon } from "@starlight/icons";
-import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
+import { type EditorHandle, insertQuote, MarkdownEditor, type Suggestion } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
@@ -50,7 +50,7 @@ interface Props {
   readonly workingProjectId?: string | null;
   readonly draft: ChatDraft;
   readonly placeholder: string;
-  readonly suggestion?: string | null;
+  readonly suggestion?: Suggestion | null;
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
@@ -60,7 +60,6 @@ interface Props {
   readonly noticeSide?: NoticeSide;
   readonly onCancel?: (() => void) | undefined;
   readonly onEditPrevious?: (() => void) | undefined;
-  readonly onDismissSuggestion?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
 }
@@ -80,7 +79,6 @@ export const Composer = ({
   noticeSide = "top",
   onCancel,
   onEditPrevious,
-  onDismissSuggestion,
   onSubmit,
   ref,
 }: Props) => {
@@ -245,7 +243,6 @@ export const Composer = ({
             className="min-h-12 chat-text"
             placeholder={placeholder}
             suggestion={images?.length === 0 && !sending && !adding ? suggestion : null}
-            onDismissSuggestion={onDismissSuggestion}
             autoFocus={autoFocus || generation > 0}
             extensions={[mentions.extension, references.extension]}
             onChange={(read) => {

@@ -509,7 +509,7 @@ export const ContextSize = Schema.Struct({
 });
 export type ContextSize = typeof ContextSize.Type;
 
-export const MessageSuggestion = Schema.Struct({ messageId: Schema.String, text: Schema.String });
+export const MessageSuggestion = Schema.Struct({ replyId: Schema.String, text: Schema.String });
 export type MessageSuggestion = typeof MessageSuggestion.Type;
 
 const ChatState = Schema.Struct({

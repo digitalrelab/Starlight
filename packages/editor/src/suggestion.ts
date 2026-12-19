@@ -1,27 +1,37 @@
 import { type EditorState, Facet } from "@codemirror/state";
 import { Decoration, EditorView, keymap, WidgetType } from "@codemirror/view";
 
-export const suggestedText = Facet.define<string, string>({ combine: ([text = ""]) => text });
+export interface Suggestion {
+  readonly text: string;
+  readonly dismiss: () => void;
+}
+
+export const suggested = Facet.define<Suggestion, Suggestion | undefined>({
+  combine: ([suggestion]) => suggestion,
+});
 
 const remainderIn = (state: EditorState) => {
-  const suggestion = state.facet(suggestedText);
+  const text = state.facet(suggested)?.text ?? "";
   const { length } = state.doc;
-  if (length >= suggestion.length) return "";
-  const matches = suggestion.toLowerCase().startsWith(state.sliceDoc().toLowerCase());
-  return matches ? suggestion.slice(length) : "";
+  const matches = length < text.length && text.toLowerCase().startsWith(state.sliceDoc().toLowerCase());
+  return matches ? text.slice(length) : "";
 };
 
-const accept = (view: EditorView) => {
-  if (view.composing || remainderIn(view.state) === "") return false;
-  const suggestion = view.state.facet(suggestedText);
-  view.dispatch({
-    changes: { from: 0, to: view.state.doc.length, insert: suggestion },
-    selection: { anchor: suggestion.length },
-    scrollIntoView: true,
-    userEvent: "insert",
-  });
+const whileShown = (run: (view: EditorView, suggestion: Suggestion) => void) => (view: EditorView) => {
+  const suggestion = view.state.facet(suggested);
+  if (!suggestion || view.composing || remainderIn(view.state) === "") return false;
+  run(view, suggestion);
   return true;
 };
+
+const accept = whileShown((view, { text }) =>
+  view.dispatch({
+    changes: { from: 0, to: view.state.doc.length, insert: text },
+    selection: { anchor: text.length },
+    scrollIntoView: true,
+    userEvent: "insert",
+  }),
+);
 
 class Remainder extends WidgetType {
   constructor(
@@ -41,7 +51,7 @@ class Remainder extends WidgetType {
     key.tabIndex = -1;
     key.className = "cm-suggestion-key";
     key.textContent = "⇥";
-    key.addEventListener("pointerdown", (event) => event.preventDefault());
+    key.addEventListener("mousedown", (event) => event.preventDefault());
     key.addEventListener("click", () => {
       accept(view);
       view.focus();
@@ -53,48 +63,22 @@ class Remainder extends WidgetType {
     remainder.append(this.text, key);
     return remainder;
   }
-
-  override coordsAt(dom: HTMLElement) {
-    const range = document.createRange();
-    range.selectNodeContents(dom.firstChild ?? dom);
-    const [first] = range.getClientRects();
-    if (!first) return null;
-    const { left, top, bottom } = first;
-    return { left, right: left, top, bottom };
-  }
-
-  override ignoreEvent(event: Event) {
-    return event.target instanceof Element && event.target.closest("button") !== null;
-  }
 }
 
-const decorations = EditorView.decorations.compute(["doc", suggestedText], (state) => {
-  const text = remainderIn(state);
-  if (text === "") return Decoration.none;
-  const { length } = state.doc;
-  return Decoration.set(
-    Decoration.widget({ widget: new Remainder(text, length === 0), side: 1 }).range(length),
-  );
-});
-
-const description = EditorView.contentAttributes.compute([suggestedText], (state): Record<string, string> => {
-  const suggestion = state.facet(suggestedText);
-  return suggestion === "" ? {} : { "aria-placeholder": suggestion };
-});
-
-export const suggestions = (dismiss: () => void) => [
-  decorations,
-  description,
+export const suggestions = [
+  EditorView.decorations.compute(["doc", suggested], (state) => {
+    const text = remainderIn(state);
+    if (text === "") return Decoration.none;
+    const { length } = state.doc;
+    const widget = new Remainder(text, length === 0);
+    return Decoration.set(Decoration.widget({ widget, side: 1 }).range(length));
+  }),
+  EditorView.contentAttributes.compute([suggested], (state): Record<string, string> => {
+    const suggestion = state.facet(suggested);
+    return suggestion ? { "aria-placeholder": suggestion.text } : {};
+  }),
   keymap.of([
     { key: "Tab", run: accept },
-    {
-      key: "Escape",
-      stopPropagation: true,
-      run: (view) => {
-        if (view.composing || remainderIn(view.state) === "") return false;
-        dismiss();
-        return true;
-      },
-    },
+    { key: "Escape", stopPropagation: true, run: whileShown((_, { dismiss }) => dismiss()) },
   ]),
 ];

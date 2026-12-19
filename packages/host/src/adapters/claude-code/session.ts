@@ -108,13 +108,14 @@ const createInput = () => {
   };
 };
 
-export const setupKey = (workspace: Option.Option<AgentWorkspace>, suggests: boolean) => {
-  const { directory, gitDirectories, unrestricted } = Option.getOrElse(
-    workspace,
-    (): Partial<AgentWorkspace> => ({}),
-  );
-  return JSON.stringify([suggests, directory, gitDirectories, unrestricted]);
-};
+export const setupKey = (workspace: Option.Option<AgentWorkspace>, wantsSuggestion: boolean) =>
+  JSON.stringify([
+    wantsSuggestion,
+    ...Option.match(workspace, {
+      onNone: () => [],
+      onSome: ({ directory, gitDirectories, unrestricted }) => [directory, gitDirectories, unrestricted],
+    }),
+  ]);
 
 const systemPromptFor = (
   workspace: Option.Option<AgentWorkspace>,
@@ -157,7 +158,7 @@ export const openSession = async (
   workingDirectory: string,
   resume: string | undefined,
   initial: Option.Option<AgentWorkspace>,
-  suggests: boolean,
+  wantsSuggestion: boolean,
 ) => {
   const input = createInput();
   let workspace = Option.none<AgentWorkspace>();
@@ -280,7 +281,7 @@ export const openSession = async (
         autoMemoryEnabled: false,
       },
       includePartialMessages: true,
-      promptSuggestions: suggests,
+      promptSuggestions: wantsSuggestion,
       extraArgs: { "replay-user-messages": null },
       thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),
@@ -390,7 +391,7 @@ export const openSession = async (
   };
 
   return {
-    setup: setupKey(initial, suggests),
+    setup: setupKey(initial, wantsSuggestion),
     takeEdits: pendingEdits.take,
     models: () => query.supportedModels(),
     usage: () => query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
@@ -451,7 +452,7 @@ export const openSession = async (
       if (problem !== undefined) throw turnFailed(problem);
     },
     suggestion: async () => {
-      awaitsSuggestion = suggests;
+      awaitsSuggestion = wantsSuggestion;
       while (awaitsSuggestion) {
         const reading = query.next();
         readAhead.push(reading);

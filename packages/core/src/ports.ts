@@ -707,7 +707,7 @@ export interface AgentSessionInput {
   readonly model: ModelChoice;
   readonly toolkit: AgentToolkit;
   readonly workspace: Option.Option<AgentWorkspace>;
-  readonly suggests: boolean;
+  readonly wantsSuggestion: boolean;
 }
 
 export interface AgentTurnInput extends AgentSessionInput {
