@@ -6,16 +6,14 @@ import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx
 import { newChatLink } from "#renderer/features/navigation/chat-links.ts";
 import { OpenMenuItems } from "#renderer/features/navigation/open-menu-items.tsx";
 import { DRAFT_LABEL, DraftGlyph } from "./chat-glyph.tsx";
-import { RowDetail } from "./row-detail.tsx";
 import type { RowSelection } from "./row-selection.tsx";
 
 interface Props {
   readonly draft: DraftChat;
-  readonly detailed: boolean;
   readonly rowSelection: RowSelection;
 }
 
-export const DraftChatItem = ({ draft, detailed, rowSelection }: Props) => {
+export const DraftChatItem = ({ draft, rowSelection }: Props) => {
   const { id, projectId } = draft;
   const confirmDelete = useConfirmDeleteChats();
   const title = useDraftTitle(id) || "New Chat";
@@ -23,8 +21,8 @@ export const DraftChatItem = ({ draft, detailed, rowSelection }: Props) => {
 
   return (
     <NavItem
-      icon={<DraftGlyph />}
-      detail={detailed ? <RowDetail label={DRAFT_LABEL} /> : undefined}
+      trailing={<DraftGlyph />}
+      detail={<span aria-hidden>{DRAFT_LABEL}</span>}
       render={<Link {...link} />}
       menu={{
         label: "Draft actions",

@@ -21,6 +21,18 @@
   }
 }
 
+@custom-variant nav-active {
+  @variant group-hover/nav {
+    @slot;
+  }
+  @variant group-has-focus-visible/nav {
+    @slot;
+  }
+  @variant group-engaged/nav {
+    @slot;
+  }
+}
+
 @utility scroll-fade-y {
   --scroll-fade: 2rem;
   mask-image: linear-gradient(

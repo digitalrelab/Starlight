@@ -11,7 +11,7 @@ import { NOTICE_LOOKS, STATE_LOOKS } from "#renderer/features/pull-requests/pull
 import type { ShownPullRequest } from "#renderer/features/pull-requests/shown-pull-request.ts";
 import { headLook, headName } from "#renderer/features/repositories/head.ts";
 import { PLACES } from "#renderer/features/worktrees/places.ts";
-import { formatAge, formatCalendarDay, MINUTE_MS } from "#renderer/lib/format.ts";
+import { formatAgo, formatCalendarDay, MINUTE_MS } from "#renderer/lib/format.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
 
 const STATUS_TONES: Record<ActiveStatus, StatusTone> = {
@@ -48,9 +48,6 @@ const PullRequestFact = ({ pullRequest }: { readonly pullRequest: ShownPullReque
     </Fact>
   );
 };
-
-const updatedLabel = (age: number) =>
-  age < MINUTE_MS ? "Updated just now" : `Updated ${formatAge(age)} ago`;
 
 interface Props {
   readonly chat: ChatSummary;
@@ -90,7 +87,7 @@ export const ChatCard = ({ chat, status }: Props) => {
       </ul>
       <p className="flex justify-between gap-2 border-t border-default pt-2.5 text-xs text-subtlest tabular-nums">
         <span className="truncate">Started {formatCalendarDay(createdAt)}</span>
-        <span className="shrink-0">{updatedLabel(now - updatedAt)}</span>
+        <span className="shrink-0">Updated {formatAgo(now - updatedAt)}</span>
       </p>
     </div>
   );

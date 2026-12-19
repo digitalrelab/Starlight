@@ -22,7 +22,7 @@ export const FAILED = { icon: AlertTriangleIcon, color: "text-danger" };
 export const FAILED_STEP = { ...FAILED, icon: XIcon };
 
 export const STATUS_LABELS: Record<ActiveStatus, string> = {
-  waiting: "Needs your OK",
+  waiting: "Needs OK",
   asking: "Has a question",
   replying: "Working",
   failed: "Reply failed",
@@ -30,15 +30,14 @@ export const STATUS_LABELS: Record<ActiveStatus, string> = {
   unread: "Unread",
 };
 
-interface StatusNotice {
+export interface StatusNotice extends Look {
   readonly tone: "warning" | "danger";
-  readonly color: string;
   readonly label: string;
 }
 
 export const STATUS_NOTICES: Partial<Record<ActiveStatus, StatusNotice>> = {
-  waiting: { tone: "warning", color: WAITING.color, label: STATUS_LABELS.waiting },
-  asking: { tone: "warning", color: ASKING.color, label: STATUS_LABELS.asking },
-  failed: { tone: "danger", color: FAILED.color, label: STATUS_LABELS.failed },
-  interrupted: { tone: "warning", color: INTERRUPTED.color, label: STATUS_LABELS.interrupted },
+  waiting: { ...WAITING, tone: "warning", label: STATUS_LABELS.waiting },
+  asking: { ...ASKING, tone: "warning", label: STATUS_LABELS.asking },
+  failed: { ...FAILED, tone: "danger", label: STATUS_LABELS.failed },
+  interrupted: { ...INTERRUPTED, tone: "warning", label: STATUS_LABELS.interrupted },
 };
