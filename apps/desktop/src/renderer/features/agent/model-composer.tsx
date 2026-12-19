@@ -1,4 +1,5 @@
 import type { Chat, ChatPrompt, ModelChoice } from "@starlight/client";
+import type { Suggestion } from "@starlight/markdown/editor";
 import type { ReactNode, Ref } from "react";
 import { useModelChoice } from "#renderer/features/providers/model-choice.ts";
 import { ModelPicker } from "#renderer/features/providers/model-picker.tsx";
@@ -12,6 +13,7 @@ interface Props {
   readonly chat?: Chat;
   readonly draft: ChatDraft;
   readonly placeholder: string;
+  readonly suggestion?: Suggestion | null;
   readonly prefersSteer?: boolean;
   readonly canSteer?: boolean;
   readonly keepsDraft?: boolean;

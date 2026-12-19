@@ -18,6 +18,7 @@ import {
   Links,
   MediaLibrary,
   MessageExports,
+  MessageSuggestions,
   Notes,
   NotesFolders,
   Projects,
@@ -46,6 +47,7 @@ const HandlersLive = HostRpcs.toLayer(
     const ignoreRules = yield* IgnoreRules;
     const links = yield* Links;
     const messageExports = yield* MessageExports;
+    const messageSuggestions = yield* MessageSuggestions;
     const notes = yield* Notes;
     const notesFolders = yield* NotesFolders;
     const references = yield* References;
@@ -157,6 +159,8 @@ const HandlersLive = HostRpcs.toLayer(
       GetChatNaming: () => chatTitles.naming,
       SetChatNaming: ({ naming }) => chatTitles.setNaming(naming),
       WatchChatNamingFailure: () => chatTitles.failureChanges,
+      GetMessageSuggestionsEnabled: () => messageSuggestions.enabled,
+      SetMessageSuggestionsEnabled: ({ enabled }) => messageSuggestions.setEnabled(enabled),
       AnswerApproval: ({ chatId, approvalId, answer }) => chats.answerApproval(chatId, approvalId, answer),
       ProvideSecrets: ({ chatId, approvalId, secrets }) => chats.provideSecrets(chatId, approvalId, secrets),
       AnswerQuestions: ({ chatId, approvalId, answers }) =>

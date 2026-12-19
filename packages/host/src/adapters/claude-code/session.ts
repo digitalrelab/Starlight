@@ -18,6 +18,7 @@ import {
   type AgentContent,
   agentInstructionsFor,
   type AgentMessage,
+  type AgentSessionInput,
   type AgentToolkit,
   AgentTurnFailed,
   type AgentWorkspace,
@@ -39,6 +40,7 @@ import {
 import { openCommandPolicy } from "./command-policy.ts";
 import { makePendingEdits } from "./edits.ts";
 import { decide, refuse } from "./hook-decisions.ts";
+import { makeMessageReader } from "./message-reader.ts";
 import { isEffort } from "./models.ts";
 import { projectInstructionsFor } from "./project-instructions.ts";
 import { ASK_USER, questionHook } from "./questions.ts";
@@ -108,11 +110,16 @@ const createInput = () => {
   };
 };
 
-export const setupKey = Option.match({
-  onNone: () => "",
-  onSome: ({ directory, gitDirectories, unrestricted }: AgentWorkspace) =>
-    JSON.stringify([directory, gitDirectories, unrestricted]),
-});
+export type SessionSetup = Pick<AgentSessionInput, "workspace" | "wantsSuggestion">;
+
+export const setupKey = ({ workspace, wantsSuggestion }: SessionSetup) =>
+  JSON.stringify([
+    wantsSuggestion,
+    ...Option.match(workspace, {
+      onNone: () => [],
+      onSome: ({ directory, gitDirectories, unrestricted }) => [directory, gitDirectories, unrestricted],
+    }),
+  ]);
 
 const systemPromptFor = (
   workspace: Option.Option<AgentWorkspace>,
@@ -154,8 +161,9 @@ export const openSession = async (
   executable: string,
   workingDirectory: string,
   resume: string | undefined,
-  initial: Option.Option<AgentWorkspace>,
+  setup: SessionSetup,
 ) => {
+  const { workspace: initial, wantsSuggestion } = setup;
   const input = createInput();
   let workspace = Option.none<AgentWorkspace>();
   let toolkit: AgentToolkit | undefined;
@@ -277,6 +285,7 @@ export const openSession = async (
         autoMemoryEnabled: false,
       },
       includePartialMessages: true,
+      promptSuggestions: wantsSuggestion,
       extraArgs: { "replay-user-messages": null },
       thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),
@@ -297,9 +306,10 @@ export const openSession = async (
   let held: Array<AgentMessage> | undefined;
   const unread = new Map<UUID, AgentMessage>();
   const subagents = makeForegroundSubagents();
+  const reader = makeMessageReader(query);
 
   const next = async () => {
-    const { value, done } = await query.next();
+    const { value, done } = await reader.next();
     if (done) throw new Error(STOPPED);
     if (value.type === "system" && value.subtype === "init") id = value.session_id;
     subagents.track(value);
@@ -383,7 +393,7 @@ export const openSession = async (
   };
 
   return {
-    setup: setupKey(initial),
+    setup: setupKey(setup),
     takeEdits: pendingEdits.take,
     models: () => query.supportedModels(),
     usage: () => query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
@@ -443,6 +453,7 @@ export const openSession = async (
       const problem = yield* compact();
       if (problem !== undefined) throw turnFailed(problem);
     },
+    suggestion: reader.suggestion,
     steer: async (message: AgentMessage) => {
       if (!steerable) return;
       await answerTo(subagents.moveToBackground(query));

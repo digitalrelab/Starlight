@@ -112,6 +112,18 @@
   @apply text-subtlest;
 }
 
+.editor .cm-editor .cm-suggestion {
+  @apply pointer-events-none text-subtlest select-none;
+}
+
+.editor .cm-editor .cm-suggestion[data-whole] {
+  @apply transition-opacity duration-300 motion-reduce:transition-none starting:opacity-0;
+}
+
+.editor .cm-editor .cm-suggestion-key {
+  @apply pointer-events-auto ml-2 min-w-4 cursor-pointer rounded-sm bg-neutral px-1 text-center align-middle font-sans text-xs text-subtle hover:bg-neutral-hovered;
+}
+
 .code-editor .cm-editor .cm-scroller {
   @apply font-mono;
   font-size: 0.875rem;

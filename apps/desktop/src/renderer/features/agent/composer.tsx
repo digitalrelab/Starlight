@@ -2,7 +2,7 @@ import { type ChatPrompt, imageReferenceKeyOf, projectBase } from "@starlight/cl
 import { type Placement, replaceSelected } from "@starlight/editor";
 import { appendInline } from "@starlight/editor/inline";
 import { ArrowUpIcon, XIcon } from "@starlight/icons";
-import { type EditorHandle, insertQuote, MarkdownEditor } from "@starlight/markdown/editor";
+import { type EditorHandle, insertQuote, MarkdownEditor, type Suggestion } from "@starlight/markdown/editor";
 import { useStore } from "@starlight/store";
 import { cn, IconButton, ScrollArea } from "@starlight/ui";
 import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
@@ -50,6 +50,7 @@ interface Props {
   readonly workingProjectId?: string | null;
   readonly draft: ChatDraft;
   readonly placeholder: string;
+  readonly suggestion?: Suggestion | null;
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
@@ -68,6 +69,7 @@ export const Composer = ({
   workingProjectId = projectId,
   draft,
   placeholder,
+  suggestion = null,
   onStop,
   autoFocus = false,
   prefersSteer = false,
@@ -240,6 +242,7 @@ export const Composer = ({
             variant="message"
             className="min-h-12 chat-text"
             placeholder={placeholder}
+            suggestion={images?.length === 0 && !sending && !adding ? suggestion : null}
             autoFocus={autoFocus || generation > 0}
             extensions={[mentions.extension, references.extension]}
             onChange={(read) => {

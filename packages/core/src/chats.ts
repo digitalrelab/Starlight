@@ -122,6 +122,7 @@ import { handoffOf } from "./handoff.ts";
 import { keepRunning } from "./keep-running.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { limitLength } from "./limit-length.ts";
+import { MessageSuggestions } from "./message-suggestions.ts";
 import { planRewind } from "./plan-rewind.ts";
 import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
@@ -439,6 +440,7 @@ export class Chats extends Context.Service<
       const worktrees = yield* Worktrees;
       const copyHeads = yield* CopyHeads;
       const titles = yield* ChatTitles;
+      const suggestions = yield* MessageSuggestions;
       const drivers = yield* AgentProviderDrivers;
       const audit = yield* AuditLog;
       const ids = yield* IdGenerator;
@@ -581,6 +583,14 @@ export class Chats extends Context.Service<
         return addUpdate(chatId, id, update, isNews ? { status: null, unread: true } : null);
       };
 
+      const suggestAfter = (chatId: ChatId, replyId: string, provider: AgentProviderId) =>
+        Effect.gen(function* () {
+          const suggest = drivers.get(provider)?.suggest;
+          const { session } = yield* find(chatId);
+          if (suggest && Option.isSome(session))
+            yield* suggestions.request(chatId, replyId, suggest(session.value));
+        }).pipe(Effect.ignoreCause({ log: true }));
+
       const finish = (chatId: ChatId, provider: AgentProviderId, ending: Ending | null) =>
         Effect.gen(function* () {
           const draft = drafts.get(chatId);
@@ -606,6 +616,7 @@ export class Chats extends Context.Service<
           );
           yield* listChanged;
           yield* PubSub.publish(settled, provider);
+          if (ending === null) yield* suggestAfter(chatId, reply.id, provider);
           return [...updates.values()].filter((update) => update._tag === "ProcessEnded");
         }).pipe(Effect.uninterruptible);
 
@@ -850,7 +861,17 @@ export class Chats extends Context.Service<
           const nextSteer = Effect.flatMap(Queue.take(steers), (message) =>
             Effect.map(contentOf(id, [message]), (content) => ({ id: message.id, content })),
           );
-          yield* run({ turnId, prompt, session, context, model, toolkit, workspace, nextSteer }).pipe(
+          yield* run({
+            turnId,
+            prompt,
+            session,
+            context,
+            model,
+            toolkit,
+            workspace,
+            wantsSuggestion: yield* suggestions.enabled,
+            nextSteer,
+          }).pipe(
             Stream.tap((event) =>
               Effect.sync(() => {
                 if (event._tag === "MessageReceived") received.add(event.id);
@@ -964,6 +985,7 @@ export class Chats extends Context.Service<
         begin: (draft: Draft) => Effect.Effect<ReadonlyArray<PromptMessage>, never, CurrentActor>,
       ) {
         const chatId = stored.chat.id;
+        yield* suggestions.forget(chatId);
         const queued = steeringIds.has(chatId) ? yield* store.queue(chatId) : [];
         const startedAt = prompt?.createdAt ?? (yield* Clock.currentTimeMillis);
         const draft: Draft = {
@@ -1195,6 +1217,7 @@ export class Chats extends Context.Service<
           queue: yield* queueOf(id),
           approvals: approvals.pending(id),
           processes: processes.overview(id),
+          suggestion: suggestions.latest(id),
         };
       });
 
@@ -1337,6 +1360,7 @@ export class Chats extends Context.Service<
           heldReplies.delete(id);
           automaticReplies.reset(id);
           yield* approvals.forget(id);
+          yield* suggestions.forget(id);
           yield* cleanups.start;
           yield* publishSnapshot(id);
           yield* listChanged;
@@ -1423,6 +1447,7 @@ export class Chats extends Context.Service<
                 rewoundPeriods.reset(id);
                 automaticReplies.reset(id);
                 yield* approvals.forget(id);
+                yield* suggestions.forget(id);
                 yield* audit
                   .record({ actor: yield* CurrentActor, action: "DeleteChat", target: id })
                   .pipe(Effect.ignoreCause({ log: true }));
@@ -1473,6 +1498,14 @@ export class Chats extends Context.Service<
           publish(id, { _tag: "ProcessesChanged", processes: processes.overview(id) }),
         ),
         keepRunning("Following processes"),
+        Effect.forkScoped,
+      );
+
+      yield* suggestions.changes.pipe(
+        Stream.runForEach((id) =>
+          publish(id, { _tag: "SuggestionChanged", suggestion: suggestions.latest(id) }),
+        ),
+        keepRunning("Following message suggestions"),
         Effect.forkScoped,
       );
 

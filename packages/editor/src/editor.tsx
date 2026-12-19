@@ -16,8 +16,9 @@ import { dropFiles } from "./drop-files.ts";
 import { insertLater, pendingInserts, type Placement, replaceSelected } from "./insert-later.ts";
 import { pasteData } from "./paste-data.ts";
 import { pasteFiles } from "./paste-files.ts";
+import { suggested, type Suggestion, suggestions } from "./suggestion.ts";
 
-export { type Placement, replaceSelected };
+export { type Placement, replaceSelected, type Suggestion };
 
 export interface EditorHandle {
   readonly focusEnd: () => void;
@@ -33,6 +34,7 @@ export interface EditorProps extends Omit<
   readonly extensions?: Extension;
   readonly editable?: boolean;
   readonly placeholder?: string;
+  readonly suggestion?: Suggestion | null;
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
   readonly onPasteData?: (data: DataTransfer) => boolean;
@@ -49,12 +51,14 @@ const settingsOf = (
   label: string,
   editable: boolean,
   placeholder: string | undefined,
+  suggestion: Suggestion | null,
 ) => [
   extensions,
   EditorView.contentAttributes.of({ "aria-label": label }),
   EditorView.editable.of(editable),
   EditorState.readOnly.of(!editable),
-  editable && placeholder ? placeholderText(placeholder) : [],
+  editable && suggestion ? suggested.of(suggestion) : [],
+  editable && placeholder && !suggestion ? placeholderText(placeholder) : [],
 ];
 
 const isLocal = (transaction: Transaction) =>
@@ -91,6 +95,7 @@ export const Editor = ({
   extensions = [],
   editable = true,
   placeholder,
+  suggestion = null,
   autoFocus = false,
   className,
   onChange,
@@ -106,7 +111,7 @@ export const Editor = ({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const synced = useRef(value);
-  const settings = settingsOf(extensions, label, editable, placeholder);
+  const settings = settingsOf(extensions, label, editable, placeholder, suggestion);
   const [initial] = useState({
     value,
     settings,
@@ -156,6 +161,7 @@ export const Editor = ({
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
           upWhenEmpty(upped),
+          suggestions,
           pendingInserts,
           pasteData(pastedData),
           pasteFiles(pasted),

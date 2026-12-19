@@ -247,6 +247,12 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
 
   agentAccess: () => queryOptions({ queryKey: ["agentAccess"], queryFn: () => client.chats.access() }),
 
+  messageSuggestionsEnabled: () =>
+    queryOptions({
+      queryKey: ["messageSuggestionsEnabled"],
+      queryFn: () => client.chats.suggestionsEnabled(),
+    }),
+
   chatNaming: () => queryOptions({ queryKey: ["chatNaming"], queryFn: () => client.chats.naming() }),
 
   chatNamingFailure: () =>
@@ -642,6 +648,8 @@ const createMutations = (
   setAgentAccess: () => settingMutation(queryClient, queries.agentAccess(), client.chats.setAccess),
 
   setChatNaming: () => settingMutation(queryClient, queries.chatNaming(), client.chats.setNaming),
+  setMessageSuggestionsEnabled: () =>
+    settingMutation(queryClient, queries.messageSuggestionsEnabled(), client.chats.setSuggestionsEnabled),
 
   answerApproval: (chatId: string) =>
     mutationOptions({
@@ -1170,6 +1178,8 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           return update((detail) => ({ ...detail, approvals: event.approvals }));
         case "ProcessesChanged":
           return update((detail) => ({ ...detail, processes: event.processes }));
+        case "SuggestionChanged":
+          return update((detail) => ({ ...detail, suggestion: event.suggestion }));
       }
     });
   },
