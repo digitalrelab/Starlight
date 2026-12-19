@@ -33,6 +33,12 @@ export interface ProcessTrees {
 export const STOP_FAILED =
   "Starlight couldn't confirm that this command stopped. It, or something it started, might still be running.";
 
+export class GuardFailed extends Error {
+  constructor() {
+    super("The process guard couldn't start.");
+  }
+}
+
 export class StopFailed extends Error {
   constructor() {
     super(STOP_FAILED);

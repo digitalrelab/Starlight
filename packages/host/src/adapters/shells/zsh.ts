@@ -37,7 +37,7 @@ const readFromLoginShell = (command: string, timeout: Seconds) =>
 export const zsh: PlatformShell = {
   name: NAME,
   readVariable: (name) => `"$${name}"`,
-  invoke: (command) => invoke(command),
+  invoke,
   invokeWithMergedOutput: (command) => invoke(MERGE_OUTPUT, command),
   findInPath: (name) => Effect.option(readFromLoginShell(`command -v ${name}`, LOOKUP_TIMEOUT)),
   readPath: (timeout) =>

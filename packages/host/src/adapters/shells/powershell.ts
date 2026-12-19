@@ -1,6 +1,6 @@
 import { delimiter, isAbsolute, join } from "node:path";
 import { Effect, Option } from "effect";
-import { isExecutable } from "#adapters/is-executable.ts";
+import { findExecutableFile } from "#adapters/executable-file.ts";
 import { inSystem32 } from "#adapters/system32.ts";
 import type { PlatformShell } from "./platform-shell.ts";
 
@@ -23,12 +23,11 @@ export const powershell: PlatformShell = {
   invoke,
   invokeWithMergedOutput: invoke,
   findInPath: (name) =>
-    Effect.findFirst(
+    findExecutableFile(
       (PATH ?? "")
         .split(delimiter)
         .filter(isAbsolute)
-        .map((directory) => join(directory, `${name}.exe`)),
-      isExecutable,
+        .map((directory) => join(directory, name)),
     ),
   readPath: () => Effect.succeed(Option.fromNullishOr(PATH)),
 };
