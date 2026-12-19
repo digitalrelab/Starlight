@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.41.0](https://github.com/digitalrelab/Starlight/compare/v0.40.0...v0.41.0) (2026-12-19)
+
+
+### Features
+
+* **menus:** every chat menu offers Rename ([#694](https://github.com/digitalrelab/Starlight/issues/694)) ([3289505](https://github.com/digitalrelab/Starlight/commit/32895053c65e482da25a89aaf9076f5cb794a34d))
+
+
+### Bug Fixes
+
+* **agent:** start Codex chats however many tools are connected ([#696](https://github.com/digitalrelab/Starlight/issues/696)) ([6875aa8](https://github.com/digitalrelab/Starlight/commit/6875aa85a7475b47475fa220fe0f2187bb66def1))
+
+
+### Performance Improvements
+
+* **agent:** reuse unchanged history when opening a chat ([#698](https://github.com/digitalrelab/Starlight/issues/698)) ([07edde8](https://github.com/digitalrelab/Starlight/commit/07edde82b6cd8113f4da9cbb31635ee189ee4374))
+* **desktop:** reduce repeated work when browsing media and typing in chats ([#697](https://github.com/digitalrelab/Starlight/issues/697)) ([9458b93](https://github.com/digitalrelab/Starlight/commit/9458b93d4df625da56d595a7388a7dc9787d3326))
+
 ## [0.40.0](https://github.com/digitalrelab/Starlight/compare/v0.39.0...v0.40.0) (2026-12-12)
 
 
