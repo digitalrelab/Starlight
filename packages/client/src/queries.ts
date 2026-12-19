@@ -1084,20 +1084,22 @@ const createMutations = (
     }),
 });
 
-const hasMessage = ({ messages }: ChatDetail, id: string) => messages.some((message) => message.id === id);
+const messageIndex = ({ messages }: ChatDetail, id: string) =>
+  messages.findLastIndex((each) => each.id === id);
 
-const withMessage = (detail: ChatDetail, message: ChatMessage): ChatDetail => ({
-  ...detail,
-  historyRevision: null,
-  messages: hasMessage(detail, message.id)
-    ? detail.messages.map((each) => (each.id === message.id ? message : each))
-    : [...detail.messages, message],
-  draft: detail.draft?.id === message.id ? null : detail.draft,
-  queue: {
-    ...detail.queue,
-    messages: detail.queue.messages.filter(({ id }) => id !== message.id),
-  },
-});
+const withMessage = (detail: ChatDetail, message: ChatMessage): ChatDetail => {
+  const index = messageIndex(detail, message.id);
+  return {
+    ...detail,
+    historyRevision: null,
+    messages: index < 0 ? [...detail.messages, message] : detail.messages.with(index, message),
+    draft: detail.draft?.id === message.id ? null : detail.draft,
+    queue: {
+      ...detail.queue,
+      messages: detail.queue.messages.filter(({ id }) => id !== message.id),
+    },
+  };
+};
 
 const updatedMedia = (media: ReadonlyArray<Media>, updates: ReadonlyMap<string, MediaUpdate>) => {
   let next: Array<Media> | undefined;
@@ -1148,7 +1150,7 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
         case "DraftStarted":
           return update((current) => {
             const detail = event.messages.reduce(withMessage, current);
-            return hasMessage(detail, event.draft.id) ? detail : { ...detail, draft: event.draft };
+            return messageIndex(detail, event.draft.id) >= 0 ? detail : { ...detail, draft: event.draft };
           });
         case "DraftChanged":
           return update((detail) =>

@@ -1177,10 +1177,14 @@ export class Chats extends Context.Service<
         yield* Effect.ignoreCause(advanceQueue(id), { log: true });
       });
 
-      const unsavedAfter = (chatId: ChatId, messages: ReadonlyArray<ChatMessage>) => {
-        const reply = unsaved.get(chatId);
-        return reply && !messages.some(({ id }) => id === reply.id) ? [reply] : [];
-      };
+      const historyOf = Effect.fnUntraced(function* (id: ChatId) {
+        const messages = yield* store.messages(id);
+        const reply = unsaved.get(id);
+        return {
+          messages,
+          unsavedReply: reply && !messages.some((each) => each.id === reply.id) ? reply : null,
+        };
+      });
 
       const chatState = Effect.fnUntraced(function* ({ chat, context }: StoredChat) {
         const { id } = chat;
@@ -1195,13 +1199,11 @@ export class Chats extends Context.Service<
       });
 
       const detailOf = Effect.fnUntraced(function* (stored: StoredChat) {
-        const { id } = stored.chat;
-        const messages = yield* store.messages(id);
-        const extra = unsavedAfter(id, messages);
+        const { messages, unsavedReply } = yield* historyOf(stored.chat.id);
         return {
           ...(yield* chatState(stored)),
-          historyRevision: extra.length ? null : stored.historyRevision,
-          messages: extra.length ? [...messages, ...extra.map(withUnsavedNotice)] : messages,
+          historyRevision: unsavedReply ? null : stored.historyRevision,
+          messages: unsavedReply ? [...messages, withUnsavedNotice(unsavedReply)] : messages,
         };
       });
 
@@ -1306,8 +1308,9 @@ export class Chats extends Context.Service<
         );
         return Effect.gen(function* () {
           yield* FiberMap.remove(retries, id);
-          const saved = yield* store.messages(id);
-          const found = planRewind([...saved, ...unsavedAfter(id, saved)], yield* store.turns(id), messageId);
+          const { messages, unsavedReply } = yield* historyOf(id);
+          const history = unsavedReply ? [...messages, unsavedReply] : messages;
+          const found = planRewind(history, yield* store.turns(id), messageId);
           if (Option.isNone(found)) return yield* cancel;
           const { since, removed, keptUpdates, turns: turnIds } = found.value;
           const cut = yield* cutSession(stored, turnIds).pipe(
