@@ -1,12 +1,12 @@
 import { DoubleCheckIcon, KeyIcon, LockIcon, TerminalIcon } from "@starlight/icons";
-import { Button, Menu } from "@starlight/ui";
+import { Menu } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
-import { ApprovalButton } from "./allow-buttons.tsx";
+import { AllowButtons } from "./allow-buttons.tsx";
 import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
 import { DetailsToggle } from "./details-toggle.tsx";
@@ -31,15 +31,16 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
   const [values, setValues] = useState(() => secrets.map(() => ""));
   const [replacing, setReplacing] = useState<ReadonlySet<string>>(() => new Set());
   const [showsCommand, setShowsCommand] = useState(false);
-  const reuses = (name: string, index: number) =>
-    remembered.includes(name) && !replacing.has(name) && !values[index];
-  const provided = secrets.map(({ name }, index) => (reuses(name, index) ? null : (values[index] ?? "")));
+  const provided = secrets.map(({ name }, index) => {
+    const value = values[index] ?? "";
+    return !value && remembered.includes(name) && !replacing.has(name) ? null : value;
+  });
   const disabled = provide.isPending || isPending;
-  const ready = !disabled && !provided.includes("");
+  const ready = !provided.includes("");
   const run = (allowRepeats: boolean) => {
-    if (ready) provide.mutate({ id, secrets: provided, allowRepeats });
+    if (!disabled && ready) provide.mutate({ id, secrets: provided, allowRepeats });
   };
-  const fresh = secrets.filter(({ name }, index) => !reuses(name, index)).length;
+  const fresh = provided.filter((value) => value !== null).length;
   const noun = secrets.length === 1 ? "a secret" : formatCount(secrets.length, "secret");
   const title =
     fresh === 0
@@ -67,18 +68,11 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
           />
         }
         actions={
-          <>
-            <Button disabled={disabled} onClick={answerOnClick("deny")}>
-              Decline
-            </Button>
-            <ApprovalButton type="submit" disabled={!ready}>
-              <Menu.Item icon={DoubleCheckIcon} onClick={() => run(true)}>
-                {secrets.length === 1
-                  ? "Don’t ask again for this secret"
-                  : "Don’t ask again for these secrets"}
-              </Menu.Item>
-            </ApprovalButton>
-          </>
+          <AllowButtons action="run" disabled={disabled} ready={ready} answerOnClick={answerOnClick}>
+            <Menu.Item icon={DoubleCheckIcon} onClick={() => run(true)}>
+              {secrets.length === 1 ? "Don’t ask again for this secret" : "Don’t ask again for these secrets"}
+            </Menu.Item>
+          </AllowButtons>
         }
       >
         <TrayCard.Header
@@ -93,7 +87,7 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
             {secrets.map(({ name, label, detail, placeholder }, index) => {
               const variable = showsCommand ? name : null;
               const shownDetail = detail ? reveal(detail) : null;
-              return reuses(name, index) ? (
+              return provided[index] === null ? (
                 <RememberedField
                   key={name}
                   label={reveal(label)}

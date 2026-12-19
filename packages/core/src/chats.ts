@@ -28,8 +28,6 @@ import {
   isUpdatePart,
   labelImageReferences,
   type MessagePart,
-  type ApprovalAnswer,
-  type QuestionAnswers,
   type ImageState,
   type Approval,
   type Chat,
@@ -53,7 +51,6 @@ import {
   type ProcessOutput,
   type ProjectId,
   type ProjectNotFound,
-  type ProvidedSecrets,
   type PullRequestMerged,
   type RemovedChats,
   RewindFailed,
@@ -357,22 +354,9 @@ export class Chats extends Context.Service<
     ) => Effect.Effect<Chat, ProjectNotFound | ModelUnavailable | ChatPromptError, CurrentActor>;
     readonly access: Effect.Effect<AgentAccess>;
     readonly setAccess: (access: AgentAccess) => Effect.Effect<void, never, CurrentActor>;
-    readonly answerApproval: (
-      id: ChatId,
-      approvalId: string,
-      answer: ApprovalAnswer,
-    ) => Effect.Effect<void, never, CurrentActor>;
-    readonly provideSecrets: (
-      chatId: ChatId,
-      approvalId: string,
-      secrets: ProvidedSecrets,
-      allowRepeats: boolean,
-    ) => Effect.Effect<void, never, CurrentActor>;
-    readonly answerQuestions: (
-      chatId: ChatId,
-      approvalId: string,
-      answers: QuestionAnswers,
-    ) => Effect.Effect<void, never, CurrentActor>;
+    readonly answerApproval: Approvals["Service"]["answer"];
+    readonly provideSecrets: Approvals["Service"]["provideSecrets"];
+    readonly answerQuestions: Approvals["Service"]["answerQuestions"];
     readonly stopProcess: (id: ChatId, processId: string) => Effect.Effect<void, never, CurrentActor>;
     readonly dismissProcess: (id: ChatId, processId: string) => Effect.Effect<void>;
     readonly processOutput: (id: ChatId, processId: string) => Effect.Effect<ProcessOutput | null>;

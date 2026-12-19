@@ -57,6 +57,12 @@ class Shell extends Context.Service<Shell, ShellClient>()("@starlight/client/She
 
 export type MergeChoice = Omit<MergeRequest, "chatId">;
 
+export interface SecretSubmission {
+  readonly id: string;
+  readonly secrets: ReadonlyArray<string | null>;
+  readonly allowRepeats: boolean;
+}
+
 export interface ImportRequest {
   readonly path: string;
   readonly signal: AbortSignal;
@@ -345,16 +351,11 @@ export const createClient = (ports: PortSources) => {
         watch("Chat naming", (c) => c.WatchChatNamingFailure(), onChange),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
         host((c) => c.AnswerApproval({ chatId: chat(chatId), approvalId, answer })),
-      provideSecrets: (
-        chatId: string,
-        approvalId: string,
-        secrets: ReadonlyArray<string | null>,
-        allowRepeats: boolean,
-      ) =>
+      provideSecrets: (chatId: string, { id, secrets, allowRepeats }: SecretSubmission) =>
         host((c) =>
           c.ProvideSecrets({
             chatId: chat(chatId),
-            approvalId,
+            approvalId: id,
             allowRepeats,
             secrets: secrets.map((secret) => (secret === null ? null : Redacted.make(secret))),
           }),
