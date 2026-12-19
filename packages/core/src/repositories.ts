@@ -73,6 +73,12 @@ interface FoundRepository {
   readonly limitedTo: string | null;
 }
 
+interface RepositoryLookup {
+  readonly projectId: ProjectId;
+  readonly folder: EntryRef;
+  readonly requested: EntryRef;
+}
+
 interface WatchedCheckout extends FoundRepository {
   readonly project: Project;
   readonly driver: SourceDriver;
@@ -140,7 +146,10 @@ export class Repositories extends Context.Service<
       const changesIn = (driver: SourceDriver, { source, scope, repository }: Checkout) => {
         const changesTo = (id: EntryId) =>
           Stream.filter(sourceWatch.changes({ source, id }), affects(driver, repository));
-        return Stream.zipLatest(changesTo(scope), changesTo(repository.commonDir));
+        const files = changesTo(scope);
+        return driver.contains(scope, repository.commonDir)
+          ? files
+          : Stream.zipLatest(files, changesTo(repository.commonDir));
       };
 
       const checkouts = yield* RcMap.make({
@@ -151,7 +160,7 @@ export class Repositories extends Context.Service<
           const { driver, repositories } = yield* driversFor(source);
 
           const stateWith = (status: Effect.Effect<CheckoutStatus>): Effect.Effect<CheckoutState> =>
-            Effect.all({ head: repositories.head(repository), status });
+            Effect.all({ head: repositories.head(repository), status }, { concurrency: "unbounded" });
           const checking = stateWith(Effect.succeed({ _tag: "Checking" }));
           const checked = stateWith(
             repositories.changes(repository, scope, CHANGE_LIMIT).pipe(
@@ -252,6 +261,14 @@ export class Repositories extends Context.Service<
           Effect.orElseSucceed(Option.none<FoundRepository>),
         );
 
+      const lookups = yield* RcMap.make({
+        lookup: ({ projectId, folder, requested }: RepositoryLookup) =>
+          refreshed(sourceWatch.changes(folder), findFrom(projectId, requested)).pipe(
+            Stream.changes,
+            Stream.broadcast({ capacity: 1, strategy: "sliding", replay: 1 }),
+          ),
+      });
+
       const followFrom = (projectId: ProjectId, requested: EntryRef) =>
         Stream.unwrap(
           Effect.gen(function* () {
@@ -259,9 +276,7 @@ export class Repositories extends Context.Service<
             const driver = yield* projects.driverFor(requested.source);
             const owner = ownerOf([project], driver, requested);
             const updates = owner
-              ? refreshed(sourceWatch.changes(owner.folder.ref), findFrom(projectId, requested)).pipe(
-                  Stream.changes,
-                )
+              ? yield* RcMap.get(lookups, { projectId, folder: owner.folder.ref, requested })
               : Stream.make(Option.none<FoundRepository>());
             return Stream.map(updates, (found) => ({ project, driver, found }));
           }),
