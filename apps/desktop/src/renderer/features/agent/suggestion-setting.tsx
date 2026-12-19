@@ -14,7 +14,7 @@ export const SuggestionSetting = () => {
       <Item.Content>
         <Item.Title htmlFor="suggestions">Suggest next message</Item.Title>
         <Item.Description>
-          Show what you might say next, and press Tab to use it. Claude Code only, with a little extra usage.
+          Show what you might say next, and press Tab to use it. Each suggestion adds a little usage.
         </Item.Description>
       </Item.Content>
       <Switch id="suggestions" checked={enabled} onCheckedChange={(next) => setEnabled(next)} />
