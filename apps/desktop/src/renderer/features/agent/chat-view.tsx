@@ -1,4 +1,4 @@
-import { findContextFull, findInterrupted, isSteerable, projectBase } from "@starlight/client";
+import { conversationEnd, isSteerable, projectBase } from "@starlight/client";
 import { MediaPlayer } from "@starlight/media-player";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
@@ -71,16 +71,16 @@ export const ChatView = ({ chatId }: Props) => {
   const stopReply = () => stop.mutate(chatId);
 
   const [dismissedAt, setDismissedAt] = useState<string | null>(null);
-  const fullAt = detail.draft === null ? (findContextFull(detail.messages)?.id ?? null) : null;
-  const canContinue = detail.draft === null && detail.chat.workingProjectId !== null;
-  const interruptedAt = canContinue ? (findInterrupted(detail.messages)?.id ?? null) : null;
+  const end = detail.draft === null ? conversationEnd(detail.messages) : null;
+  const fullAt = end?.contextFull ? end.messageId : null;
+  const interruptedAt = end?.interrupted && workingProjectId !== null ? end.messageId : null;
   const offersFresh = fullAt !== null && fullAt !== dismissedAt;
   const compaction = useCompactOffer(chatId, detail.context);
   const canCompact = detail.draft === null && fullAt === null && interruptedAt === null;
   const dueOffer: ChatOffer | null = offersFresh ? { kind: "fresh" } : canCompact ? compaction.offer : null;
   const offer = edited ? null : dueOffer;
 
-  const suggestion = useSuggestion(detail);
+  const suggestion = useSuggestion(detail, end?.messageId);
 
   const item = useOpenedItem();
   const open = useOpenItem();

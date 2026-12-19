@@ -267,19 +267,12 @@ export type ChatMessage = typeof ChatMessage.Type;
 
 export const isUpdate = ({ parts }: ChatMessage) => parts.length > 0 && parts.every(isUpdatePart);
 
-const findLatest = (messages: ReadonlyArray<ChatMessage>) => {
+export const conversationEnd = (messages: ReadonlyArray<ChatMessage>) => {
   const latest = messages.findLast(({ parts }) => !parts.every(isUpdatePart));
-  return { latest, ending: latest?.parts.at(-1) };
-};
-
-export const findContextFull = (messages: ReadonlyArray<ChatMessage>) => {
-  const { latest, ending } = findLatest(messages);
-  return ending && "contextFull" in ending && ending.contextFull ? latest : undefined;
-};
-
-export const findInterrupted = (messages: ReadonlyArray<ChatMessage>) => {
-  const { latest, ending } = findLatest(messages);
-  return ending?._tag === "Interrupted" && !ending.contextFull ? latest : undefined;
+  const ending = latest?.parts.at(-1);
+  if (!latest || !ending) return null;
+  const contextFull = "contextFull" in ending && ending.contextFull === true;
+  return { messageId: latest.id, contextFull, interrupted: ending._tag === "Interrupted" && !contextFull };
 };
 
 export const Draft = Schema.Struct({

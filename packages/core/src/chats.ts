@@ -6,14 +6,13 @@ import {
   type AgentProviderId,
   applyDraftChanges,
   type ChatMessage,
+  conversationEnd,
   type Draft,
   type DraftChange,
   type EditedFile,
   type EntryRef,
   endTool,
   filesIn,
-  findContextFull,
-  findInterrupted,
   type Hunk,
   imageLabel,
   imagesIn,
@@ -1057,7 +1056,7 @@ export class Chats extends Context.Service<
         const { provider, model, effort } = stored.chat;
         if (model === null || Option.isNone(stored.session) || stored.pendingRewind !== null) return;
         const messages = yield* store.messages(id);
-        if (findContextFull(messages)) return;
+        if (conversationEnd(messages)?.contextFull) return;
         const choice: ModelChoice = { provider, model, effort };
         const driver = yield* driverFor(choice);
         const updates = undeliveredUpdates(messages);
@@ -1680,7 +1679,7 @@ export class Chats extends Context.Service<
             id,
             Effect.fnUntraced(function* (stored) {
               const messages = yield* store.messages(id);
-              if (!findInterrupted(messages)) return;
+              if (!conversationEnd(messages)?.interrupted) return;
               yield* continueWith(
                 stored,
                 Effect.fnUntraced(function* (draft) {
@@ -1700,7 +1699,7 @@ export class Chats extends Context.Service<
             id,
             Effect.fnUntraced(function* (stored) {
               const messages = yield* store.messages(id);
-              if (!findContextFull(messages)) return;
+              if (!conversationEnd(messages)?.contextFull) return;
               yield* continueWith(
                 { ...stored, session: Option.none(), context: null },
                 Effect.fnUntraced(function* (draft) {
