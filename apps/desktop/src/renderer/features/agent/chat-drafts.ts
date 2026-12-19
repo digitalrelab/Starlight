@@ -1,5 +1,5 @@
 import { promptTitle } from "@starlight/client";
-import { createStore, type Store, useStore } from "@starlight/store";
+import { createStore, type ReadableStore, type Store, useStore } from "@starlight/store";
 import { useEffect, useEffectEvent, useRef } from "react";
 import { type StartPick, toStartPick } from "#renderer/features/worktrees/start-pick.ts";
 import { defineFamily } from "#renderer/lib/define-family.ts";
@@ -61,13 +61,11 @@ const draftProjectId = (draftId: string, shownIn: string) =>
 export const isDraftElsewhere = (draftId: string, projectId: string) =>
   draftProjectId(draftId, projectId) !== projectId;
 
-const draftEdits = createStore(0);
-
 const toTime = (value: unknown) => (typeof value === "number" ? value : 0);
 
 const draftEditedAt = defineStoredFamily((id) => `chat-draft-edited-at.${id}`, json(toTime), 0);
 
-export const chatDraft = defineFamily<ChatDraft>((id) => {
+export const chatDraft = defineFamily((id) => {
   const draft = {
     id,
     text: defineStored(`chat-draft.${id}`, anyString, ""),
@@ -75,13 +73,15 @@ export const chatDraft = defineFamily<ChatDraft>((id) => {
     sending: createStore(false),
     images: draftImageIds(id),
   };
+  const editedAt = createStore(isDraftBlank(draft) ? undefined : draftEditedAt(id).get());
   const noteEdit = () => {
-    draftEditedAt(id).set(isDraftBlank(draft) ? 0 : Date.now());
-    draftEdits.set(draftEdits.get() + 1);
+    const time = isDraftBlank(draft) ? undefined : Date.now();
+    draftEditedAt(id).set(time ?? 0);
+    editedAt.set(time);
   };
   draft.text.subscribe(noteEdit);
   draft.images.subscribe(noteEdit);
-  return draft;
+  return { ...draft, editedAt };
 });
 
 const deletions = new Map<string, number>();
@@ -137,16 +137,33 @@ export const clearSentStartPick = (draft: ChatDraft) => {
   if (isDraftBlank(draft)) draftStartPick(draft.id).set(null);
 };
 
-const hasDraft = (chatId: string) => !isDraftBlank(chatDraft(chatId));
+export const useHasDraft = (chatId: string) =>
+  useStore(chatDraft(chatId).editedAt, (time) => time !== undefined);
 
-export const useHasDraft = (chatId: string) => useStore(draftEdits, () => hasDraft(chatId));
-
-export const useDraftEditTimes = (chatIds: ReadonlyArray<string>): ReadonlyMap<string, number> => {
-  const times = useStore(draftEdits, () =>
-    JSON.stringify(chatIds.filter(hasDraft).map((id) => [id, draftEditedAt(id).get()])),
-  );
-  return new Map<string, number>(JSON.parse(times));
+const draftTimes = (chatIds: ReadonlyArray<string>): ReadableStore<ReadonlyMap<string, number>> => {
+  const drafts = chatIds.map(chatDraft);
+  let times = new Map<string, number>();
+  return {
+    get: () => {
+      if (drafts.some(({ id, editedAt }) => times.get(id) !== editedAt.get())) {
+        times = new Map();
+        for (const { id, editedAt } of drafts) {
+          const time = editedAt.get();
+          if (time !== undefined) times.set(id, time);
+        }
+      }
+      return times;
+    },
+    subscribe: (listener) => {
+      const stops = drafts.map(({ editedAt }) => editedAt.subscribe(listener));
+      return () => {
+        for (const stop of stops) stop();
+      };
+    },
+  };
 };
+
+export const useDraftEditTimes = (chatIds: ReadonlyArray<string>) => useStore(draftTimes(chatIds));
 
 export const useDraftedIds = (chatIds: ReadonlyArray<string>) => [...useDraftEditTimes(chatIds).keys()];
 
