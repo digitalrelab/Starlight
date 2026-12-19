@@ -1,4 +1,10 @@
-import type { ChatDetail, Generation, GenerationEnded, GenerationResult } from "@starlight/client";
+import type {
+  ChatDetail,
+  Generation,
+  GenerationEnded,
+  GenerationResult,
+  MessagePart,
+} from "@starlight/client";
 import { AudioWaveSolidIcon, VideoSolidIcon } from "@starlight/icons";
 import { cn } from "@starlight/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -16,12 +22,17 @@ const PLAYERS = {
   audio: { name: "Audio", icon: AudioWaveSolidIcon, size: COMPACT_AUDIO_SIZE },
 } as const satisfies Record<PlayerKind, unknown>;
 
-const resultOf =
-  (id: string) =>
-  ({ messages, draft }: ChatDetail) =>
-    [...messages.flatMap(({ parts }) => parts), ...(draft?.parts ?? [])].find(
-      (part): part is GenerationEnded => part._tag === "GenerationEnded" && part.id === id,
-    )?.result ?? null;
+const resultOf = (id: string) => {
+  const matches = (part: MessagePart): part is GenerationEnded =>
+    part._tag === "GenerationEnded" && part.id === id;
+  return ({ messages, draft }: ChatDetail) => {
+    for (const { parts } of messages) {
+      const match = parts.find(matches);
+      if (match) return match.result;
+    }
+    return draft?.parts.find(matches)?.result ?? null;
+  };
+};
 
 interface PlayerProps {
   readonly chatId: string;

@@ -1150,7 +1150,11 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
         case "DraftStarted":
           return update((current) => {
             const detail = event.messages.reduce(withMessage, current);
-            return messageIndex(detail, event.draft.id) >= 0 ? detail : { ...detail, draft: event.draft };
+            const { draft } = event;
+            if (detail.draft?.id === draft.id) {
+              if (detail.draft.revision > draft.revision) return detail;
+            } else if (messageIndex(detail, draft.id) >= 0) return detail;
+            return { ...detail, draft };
           });
         case "DraftChanged":
           return update((detail) =>
