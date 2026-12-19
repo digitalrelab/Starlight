@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.41.0](https://github.com/digitalrelab/Starlight/compare/v0.40.0...v0.41.0) (2026-12-19)
+
+
+### Features
+
+* **agent:** give chat titles the full row and move the time below ([#702](https://github.com/digitalrelab/Starlight/issues/702)) ([848691c](https://github.com/digitalrelab/Starlight/commit/848691c9eb9c261553f5602600510b890162f979))
+* **agent:** suggest the next message in Claude chats ([#699](https://github.com/digitalrelab/Starlight/issues/699)) ([a2692af](https://github.com/digitalrelab/Starlight/commit/a2692af774edb189ba94c48c6e4baaaf3ea506e0))
+* **agent:** suggest the next message in Codex chats ([#700](https://github.com/digitalrelab/Starlight/issues/700)) ([003ab89](https://github.com/digitalrelab/Starlight/commit/003ab897acf80405ace9e20d8a714081c31a7a0f))
+* **menus:** every chat menu offers Rename ([#694](https://github.com/digitalrelab/Starlight/issues/694)) ([3289505](https://github.com/digitalrelab/Starlight/commit/32895053c65e482da25a89aaf9076f5cb794a34d))
+
+
+### Bug Fixes
+
+* **agent:** start Codex chats however many tools are connected ([#696](https://github.com/digitalrelab/Starlight/issues/696)) ([6875aa8](https://github.com/digitalrelab/Starlight/commit/6875aa85a7475b47475fa220fe0f2187bb66def1))
+
+
+### Performance Improvements
+
+* **agent:** reuse unchanged history when opening a chat ([#698](https://github.com/digitalrelab/Starlight/issues/698)) ([07edde8](https://github.com/digitalrelab/Starlight/commit/07edde82b6cd8113f4da9cbb31635ee189ee4374))
+* **desktop:** reduce repeated work when browsing media and typing in chats ([#697](https://github.com/digitalrelab/Starlight/issues/697)) ([9458b93](https://github.com/digitalrelab/Starlight/commit/9458b93d4df625da56d595a7388a7dc9787d3326))
+* **git:** start chat comparisons alongside status when switching projects ([#704](https://github.com/digitalrelab/Starlight/issues/704)) ([bf62b77](https://github.com/digitalrelab/Starlight/commit/bf62b7782c2a63f362f54f5cf4511942dcb67cbe))
+
 ## [0.40.0](https://github.com/digitalrelab/Starlight/compare/v0.39.0...v0.40.0) (2026-12-12)
 
 
