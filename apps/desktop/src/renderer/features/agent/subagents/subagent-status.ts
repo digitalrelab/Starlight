@@ -2,13 +2,7 @@ import { CheckIcon, ChevronDownIcon, StopCircleIcon } from "@starlight/icons";
 import { use } from "react";
 import type { Look } from "#renderer/features/agent/look-icon.tsx";
 import { PendingApprovals } from "#renderer/features/agent/pending-approvals.ts";
-import {
-  FAILED_STEP,
-  INTERRUPTED,
-  STATUS_LABELS,
-  WAITING,
-  WORKING,
-} from "#renderer/features/agent/status-looks.ts";
+import { CHAT_STATUS_LOOKS, FAILED_STEP, WORKING } from "#renderer/features/agent/status-looks.ts";
 import type { Subagent } from "./subagents.ts";
 
 export type SubagentStatus = Subagent["status"] | "waiting" | "background";
@@ -18,13 +12,13 @@ interface StatusLook extends Look {
 }
 
 export const STATUS_LOOKS: Readonly<Record<SubagentStatus, StatusLook>> = {
-  running: { ...WORKING, label: STATUS_LABELS.replying },
-  waiting: { ...WAITING, label: STATUS_LABELS.waiting },
+  running: CHAT_STATUS_LOOKS.replying,
+  waiting: CHAT_STATUS_LOOKS.waiting,
   background: { ...WORKING, label: "In background" },
   done: { icon: CheckIcon, label: "Finished" },
   failed: { ...FAILED_STEP, label: "Failed" },
   stopped: { icon: StopCircleIcon, label: "Stopped" },
-  interrupted: { icon: INTERRUPTED.icon, label: STATUS_LABELS.interrupted },
+  interrupted: { icon: CHAT_STATUS_LOOKS.interrupted.icon, label: CHAT_STATUS_LOOKS.interrupted.label },
   continued: { icon: ChevronDownIcon, label: "Continued below" },
 };
 

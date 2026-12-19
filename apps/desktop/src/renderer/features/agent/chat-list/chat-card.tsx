@@ -1,9 +1,9 @@
 import type { ChatSummary } from "@starlight/client";
-import { StatusPill, type StatusTone } from "@starlight/ui";
+import { StatusPill } from "@starlight/ui";
 import type { ReactNode } from "react";
 import type { ActiveStatus } from "#renderer/features/agent/chat-status.ts";
 import { LookIcon } from "#renderer/features/agent/look-icon.tsx";
-import { STATUS_LABELS } from "#renderer/features/agent/status-looks.ts";
+import { CHAT_STATUS_LOOKS } from "#renderer/features/agent/status-looks.ts";
 import { useMostUrgentPullRequest } from "#renderer/features/agent/use-chat-pull-requests.ts";
 import { ProviderIcon } from "#renderer/features/providers/provider-icon.tsx";
 import { useEffortName, useModelName } from "#renderer/features/providers/use-model-name.ts";
@@ -13,15 +13,6 @@ import { headLook, headName } from "#renderer/features/repositories/head.ts";
 import { PLACES } from "#renderer/features/worktrees/places.ts";
 import { formatAgo, formatCalendarDay, MINUTE_MS } from "#renderer/lib/format.ts";
 import { useNow } from "#renderer/lib/use-now.ts";
-
-const STATUS_TONES: Record<ActiveStatus, StatusTone> = {
-  waiting: "warning",
-  asking: "warning",
-  failed: "danger",
-  interrupted: "warning",
-  replying: "neutral",
-  unread: "brand",
-};
 
 interface FactProps {
   readonly glyph: ReactNode;
@@ -67,8 +58,8 @@ export const ChatCard = ({ chat, status }: Props) => {
       <div className="flex flex-col items-start gap-2">
         <p className="line-clamp-3 font-medium wrap-anywhere">{title}</p>
         {status ? (
-          <StatusPill tone={STATUS_TONES[status]} pulse={status === "replying"}>
-            {STATUS_LABELS[status]}
+          <StatusPill tone={CHAT_STATUS_LOOKS[status].tone} pulse={status === "replying"}>
+            {CHAT_STATUS_LOOKS[status].label}
           </StatusPill>
         ) : null}
       </div>
