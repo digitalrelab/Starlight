@@ -6,8 +6,17 @@ export type MediaByFile = ReadonlyMap<Entry["fileId"], Media>;
 
 const NO_MEDIA: MediaByFile = new Map();
 
-export const byFileId = (media: ReadonlyArray<Media>): MediaByFile =>
-  new Map(media.map((item) => [item.fileId, item]));
+const indexes = new WeakMap<ReadonlyArray<Media>, MediaByFile>();
+
+export const byFileId = (media: ReadonlyArray<Media>): MediaByFile => {
+  if (media.length === 0) return NO_MEDIA;
+  const known = indexes.get(media);
+  if (known) return known;
+  const index = new Map<Entry["fileId"], Media>();
+  for (const item of media) index.set(item.fileId, item);
+  indexes.set(media, index);
+  return index;
+};
 
 export const useDirectoryMedia = (projectId: string, directory: EntryRef | null, enabled = true) => {
   const { queries } = useStarlight();
@@ -23,6 +32,6 @@ export const useEntryMedia = (projectId: string, directory: EntryRef, { fileId }
   const { queries } = useStarlight();
   return useQuery({
     ...queries.media(projectId, directory),
-    select: (media) => media.find((item) => item.fileId === fileId),
+    select: (media) => byFileId(media).get(fileId),
   }).data;
 };

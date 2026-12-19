@@ -31,14 +31,14 @@ export const CatalogerLive = Layer.effectDiscard(
       version: number,
       entries: Arr.NonEmptyReadonlyArray<UncatalogedEntry>,
     ) {
-      const directory = { source, id: Arr.headNonEmpty(entries).parent };
+      const directory = Arr.headNonEmpty(entries).parent;
       const candidates = entries.filter(isIdentified).filter(driver.extractors.thumbnail.accepts);
       if (candidates.length > 0) {
-        if (Option.isNone(yield* Effect.option(driver.stat(directory.id)))) return;
-        const thumbnails = yield* catalog.directory("thumbnail", driver, directory, candidates);
+        if (Option.isNone(yield* Effect.option(driver.stat(directory)))) return;
+        const thumbnails = yield* catalog.probe("thumbnail", driver, candidates);
         const sampled = candidates.filter((entry) => thumbnails.has(entry.id) && !isPageFile(entry.name));
-        yield* catalog.directory("dimensions", driver, directory, candidates);
-        yield* catalog.directory("duration", driver, directory, candidates);
+        yield* catalog.probe("dimensions", driver, candidates);
+        yield* catalog.probe("duration", driver, candidates);
         yield* Stream.runDrain(catalog.process(driver, sampled, SAMPLE_CONCURRENCY));
       }
       yield* store.markCataloged(source, entries, version);

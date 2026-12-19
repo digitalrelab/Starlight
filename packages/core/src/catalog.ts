@@ -44,14 +44,16 @@ type Extractions<A> = RcMap.RcMap<Extraction<A>, Option.Option<A>>;
 const makeExtractions = <A>() =>
   RcMap.make({ lookup: ({ extractor, file }: Extraction<A>) => extractor.extract(file) });
 
-const snapshotOf = ({ fileId, id, key, kind, size, modifiedAt }: IdentifiedFile): IdentifiedFile => ({
-  fileId,
-  id,
-  key,
-  kind,
-  size,
-  modifiedAt,
-});
+const snapshots = new WeakMap<IdentifiedFile, IdentifiedFile>();
+
+const snapshotOf = (entry: IdentifiedFile): IdentifiedFile => {
+  const known = snapshots.get(entry);
+  if (known) return known;
+  const { fileId, id, key, kind, size, modifiedAt } = entry;
+  const snapshot = { fileId, id, key, kind, size, modifiedAt };
+  snapshots.set(entry, snapshot);
+  return snapshot;
+};
 
 const isFresh = (
   stored: StoredFact | undefined,
@@ -60,8 +62,11 @@ const isFresh = (
 ): stored is StoredFact =>
   stored?.size === file.size && stored.modifiedAt === file.modifiedAt && stored.version === version;
 
-const byFileId = (stored: ReadonlyArray<StoredFact>) =>
-  new Map<FileId, StoredFact>(stored.map((fact) => [fact.fileId, fact]));
+const byFileId = (stored: ReadonlyArray<StoredFact>) => {
+  const facts = new Map<FileId, StoredFact>();
+  for (const fact of stored) facts.set(fact.fileId, fact);
+  return facts;
+};
 
 const readStored = <A>(
   format: FactFormat<A>,
@@ -103,18 +108,18 @@ const newFact = <A>(
 export class Catalog extends Context.Service<
   Catalog,
   {
-    readonly directory: <F extends keyof ProbedFacts>(
+    readonly probe: <F extends keyof ProbedFacts>(
       fact: F,
       driver: SourceDriver,
-      directory: EntryRef,
       entries: ReadonlyArray<IdentifiedEntry>,
+      directory?: EntryRef,
     ) => Effect.Effect<ReadonlyMap<EntryId, ProbedFacts[F]>>;
     readonly entry: <F extends keyof ProbedFacts>(
       fact: F,
       driver: SourceDriver,
       entry: IdentifiedEntry,
     ) => Effect.Effect<Option.Option<ProbedFacts[F]>>;
-    readonly probed: <F extends keyof ProbedFacts>(
+    readonly cachedProbe: <F extends keyof ProbedFacts>(
       fact: F,
       driver: SourceDriver,
       entries: ReadonlyArray<IdentifiedEntry>,
@@ -145,21 +150,26 @@ export class Catalog extends Context.Service<
       const save = (fact: FactName, facts: ReadonlyArray<NewFact>) =>
         Effect.andThen(store.save(fact, facts), PubSub.publish(saved, undefined));
 
-      const resolve = <A>(
-        fact: FactName,
-        format: FactFormat<A>,
-        extractor: Extractor<A>,
-        running: Extractions<A>,
+      const probe = <F extends keyof ProbedFacts>(
+        fact: F,
+        driver: SourceDriver,
         entries: ReadonlyArray<IdentifiedEntry>,
-        stored: ReadonlyArray<StoredFact>,
+        directory?: EntryRef,
       ) =>
         Effect.gen(function* () {
-          const { values, stale } = readStored(format, extractor.version, entries, stored);
+          const extractor = driver.extractors[fact];
+          const accepted = entries.filter(extractor.accepts);
+          if (accepted.length === 0) return new Map<EntryId, ProbedFacts[F]>();
+          const stored = yield* directory
+            ? store.inDirectory({ source: directory.source, fact }, directory.id)
+            : store.ofFiles(fact, fileIdsOf(accepted));
+          const format = probedFormat(fact);
+          const { values, stale } = readStored(format, extractor.version, accepted, stored);
           if (stale.length === 0) return values;
           const extracted = yield* Effect.forEach(
             stale,
             (entry) =>
-              Effect.map(RcMap.get(running, { extractor, file: snapshotOf(entry) }), (value) => ({
+              Effect.map(RcMap.get(extractions[fact], { extractor, file: snapshotOf(entry) }), (value) => ({
                 entry,
                 value,
               })),
@@ -176,15 +186,18 @@ export class Catalog extends Context.Service<
         }).pipe(Effect.scoped);
 
       const unprocessed = <A extends IdentifiedFile>(files: ReadonlyArray<A>) =>
-        Effect.map(
-          Effect.forEach(processedNames, (fact) =>
-            Effect.map(store.ofFiles(fact, fileIdsOf(files)), (stored) => {
-              const known = byFileId(stored);
-              return (file: A) => isFresh(known.get(file.fileId), file, processors[fact].version);
-            }),
-          ),
-          (checks) => files.filter((file) => !checks.every((isDone) => isDone(file))),
-        );
+        Effect.gen(function* () {
+          const ids = fileIdsOf(files);
+          const pending = new Set<A>();
+          for (const fact of processedNames) {
+            if (pending.size === files.length) return files;
+            const known = byFileId(yield* store.ofFiles(fact, ids));
+            for (const file of files) {
+              if (!isFresh(known.get(file.fileId), file, processors[fact].version)) pending.add(file);
+            }
+          }
+          return files.filter((file) => pending.has(file));
+        });
 
       const saveProcessed = <F extends ProcessedName>(
         fact: F,
@@ -210,46 +223,26 @@ export class Catalog extends Context.Service<
         }),
       });
 
+      const cached = <A>(
+        fact: FactName,
+        format: FactFormat<A>,
+        version: number,
+        entries: ReadonlyArray<IdentifiedEntry>,
+      ) =>
+        entries.length === 0
+          ? Effect.succeed(new Map<EntryId, A>())
+          : Effect.map(
+              store.ofFiles(fact, fileIdsOf(entries)),
+              (stored) => readStored(format, version, entries, stored).values,
+            );
+
       return Catalog.of({
-        directory: (fact, driver, directory, entries) =>
-          Effect.gen(function* () {
-            const extractor = driver.extractors[fact];
-            const stored = yield* store.inDirectory({ source: directory.source, fact }, directory.id);
-            return yield* resolve(
-              fact,
-              probedFormat(fact),
-              extractor,
-              extractions[fact],
-              entries.filter(extractor.accepts),
-              stored,
-            );
-          }),
+        probe,
         entry: (fact, driver, entry) =>
-          Effect.gen(function* () {
-            const extractor = driver.extractors[fact];
-            if (!extractor.accepts(entry)) return Option.none();
-            const stored = yield* store.ofFiles(fact, [entry.fileId]);
-            const values = yield* resolve(
-              fact,
-              probedFormat(fact),
-              extractor,
-              extractions[fact],
-              [entry],
-              stored,
-            );
-            return Option.fromNullishOr(values.get(entry.id));
-          }),
-        probed: (fact, driver, entries) =>
-          Effect.map(
-            store.ofFiles(fact, fileIdsOf(entries)),
-            (stored) =>
-              readStored(probedFormat(fact), driver.extractors[fact].version, entries, stored).values,
-          ),
-        processed: (fact, entries) =>
-          Effect.map(
-            store.ofFiles(fact, fileIdsOf(entries)),
-            (stored) => readStored(processedFormat(fact), processors[fact].version, entries, stored).values,
-          ),
+          Effect.map(probe(fact, driver, [entry]), (values) => Option.fromNullishOr(values.get(entry.id))),
+        cachedProbe: (fact, driver, entries) =>
+          cached(fact, probedFormat(fact), driver.extractors[fact].version, entries),
+        processed: (fact, entries) => cached(fact, processedFormat(fact), processors[fact].version, entries),
         process: (driver, entries, concurrency) =>
           Stream.unwrap(
             Effect.map(unprocessed(entries), (pending) =>

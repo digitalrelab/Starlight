@@ -6,6 +6,7 @@ import {
   mutationOptions,
   queryOptions,
   type QueryClient,
+  type QueryFilters,
   type QueryKey,
   skipToken,
 } from "@tanstack/react-query";
@@ -39,6 +40,8 @@ import {
   type DeviceCode,
   type Crumb,
   type Listing,
+  type Media,
+  type MediaUpdate,
   type ModelChoice,
   type PageRequest,
   type Project,
@@ -103,8 +106,8 @@ const directoryKey = (projectId: string) => [...directoriesKey, projectId] as co
 const listingKey = (projectId: string, directory: string | null, facet: "entries" | "media") =>
   [...directoryKey(projectId), directory, facet] as const;
 
-const detailsKey = (projectId: string, directory: EntryRef, fileId: Entry["fileId"]) =>
-  [...directoryKey(projectId), entryKey(directory), "details", fileId] as const;
+const detailsKey = (projectId: string, directory: EntryRef) =>
+  [...directoryKey(projectId), entryKey(directory), "details"] as const;
 
 const filtersKey = (projectId: string) => ["filters", projectId] as const;
 
@@ -225,7 +228,7 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
 
   fileDetails: (projectId: string, directory: EntryRef, { ref, fileId }: Pick<Entry, "ref" | "fileId">) =>
     queryOptions({
-      queryKey: [...detailsKey(projectId, directory, fileId), entryKey(ref)],
+      queryKey: [...detailsKey(projectId, directory), fileId, entryKey(ref)],
       queryFn: () => client.files.details(projectId, ref),
     }),
 
@@ -1095,6 +1098,18 @@ const withMessage = (detail: ChatDetail, message: ChatMessage): ChatDetail => ({
   },
 });
 
+const updatedMedia = (media: ReadonlyArray<Media>, updates: ReadonlyMap<string, MediaUpdate>) => {
+  let next: Array<Media> | undefined;
+  media.forEach((item, index) => {
+    const update = updates.get(item.fileId);
+    if (!update || (item.placeholder === update.placeholder && item.transparent === update.transparent))
+      return;
+    next ??= media.slice();
+    next[index] = { ...item, ...update };
+  });
+  return next;
+};
+
 const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   linkUpdates: client.links.watch,
   agentUsage: () =>
@@ -1178,17 +1193,21 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     ),
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {
-      const byFileId = new Map(updates.map((update) => [update.fileId, update]));
-      queryClient.setQueryData(queries.media(projectId, directory).queryKey, (media) =>
-        media?.map((item) => {
-          const update = byFileId.get(item.fileId);
-          return update ? { ...item, ...update } : item;
-        }),
+      const byFileId = new Map<string, MediaUpdate>();
+      for (const update of updates) byFileId.set(update.fileId, update);
+      queryClient.setQueryData(
+        queries.media(projectId, directory).queryKey,
+        (media) => media && updatedMedia(media, byFileId),
       );
-      for (const fileId of byFileId.keys()) {
-        const queryKey = detailsKey(projectId, directory, fileId);
-        void queryClient.cancelQueries({ queryKey }).then(() => queryClient.invalidateQueries({ queryKey }));
-      }
+      const prefix = detailsKey(projectId, directory);
+      const affected: QueryFilters = {
+        queryKey: prefix,
+        predicate: ({ queryKey }) => {
+          const fileId = queryKey[prefix.length];
+          return typeof fileId === "string" && byFileId.has(fileId);
+        },
+      };
+      void queryClient.cancelQueries(affected).then(() => queryClient.invalidateQueries(affected));
     }),
   entries: (projectId: string) =>
     client.entries.watch(projectId, (change) => {

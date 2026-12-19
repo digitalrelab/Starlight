@@ -1,5 +1,6 @@
 import { Effect, Option } from "effect";
 import { findCommand } from "#adapters/executable.ts";
+import { memoizeAsync } from "#adapters/memoize-async.ts";
 import { agentEnv } from "#adapters/shell.ts";
 import { requireVersion } from "#adapters/version.ts";
 import { type AppServer, startAppServer } from "./app-server.ts";
@@ -37,17 +38,7 @@ export interface Connection {
   readonly endedTurns: Set<string>;
 }
 
-export const perConnection = <A>(load: (connection: Connection) => Promise<A>) => {
-  const loads = new WeakMap<Connection, Promise<A>>();
-  return (connection: Connection) => {
-    const known = loads.get(connection);
-    if (known) return known;
-    const loading = load(connection);
-    loads.set(connection, loading);
-    void loading.catch(() => loads.delete(connection));
-    return loading;
-  };
-};
+export const perConnection = <A>(load: (connection: Connection) => Promise<A>) => memoizeAsync(load);
 
 const handshake = async (server: AppServer, workingDirectory: string): Promise<Connection> => {
   const { version, home } = await server.initialize();
