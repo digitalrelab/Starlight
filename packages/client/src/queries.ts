@@ -1190,7 +1190,7 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
             if (detail.draft?.id === draft.id) {
               if (detail.draft.revision > draft.revision) return detail;
             } else if (messageIndex(detail, draft.id) >= 0) return detail;
-            return { ...detail, draft };
+            return { ...detail, draft, suggestion: null };
           });
         case "DraftChanged":
           return update((detail) =>
