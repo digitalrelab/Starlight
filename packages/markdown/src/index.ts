@@ -1,5 +1,6 @@
+export { visibleText } from "./renderer/visible-text.ts";
 export * from "./renderer/markdown.tsx";
-export { firstLineIn, lastLineIn, markdownIn, rangeWithin } from "./renderer/selected.ts";
+export { firstLineIn, lastLineIn, markdownIn, matchRangesIn, rangeWithin } from "./renderer/selected.ts";
 export {
   embedsIn,
   type FoundLink,

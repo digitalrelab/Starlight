@@ -20,6 +20,7 @@ import { createElement, Fragment, memo, type ReactNode, useState } from "react";
 import type { GroupLinks } from "#link-groups.ts";
 import { CodeBlock, loadHighlighting, type RenderCodeAction } from "./code-block.tsx";
 import { createIncrementalParser } from "./parse.ts";
+import { codeOf, HIDDEN, inlineParts } from "./visible-text.ts";
 
 export interface RenderedLink {
   readonly url: string;
@@ -54,25 +55,6 @@ interface Source extends Renderers {
   readonly plain: boolean;
 }
 
-const HIDDEN = new Set([
-  "CodeInfo",
-  "CodeMark",
-  "Comment",
-  "CommentBlock",
-  "EmphasisMark",
-  "HeaderMark",
-  "LinkMark",
-  "LinkReference",
-  "LinkTitle",
-  "ListMark",
-  "ProcessingInstruction",
-  "ProcessingInstructionBlock",
-  "QuoteMark",
-  "StrikethroughMark",
-  "TableDelimiter",
-  "TaskMarker",
-]);
-
 const HEADINGS: Readonly<Record<string, `h${1 | 2 | 3 | 4 | 5 | 6}`>> = {
   ATXHeading1: "h1",
   ATXHeading2: "h2",
@@ -93,7 +75,6 @@ const FORMATS: Readonly<Record<string, "em" | "strong" | "del">> = {
 };
 
 const BLANK_LINE = /\n[ \t>]*\n/;
-const LINE_BREAK = /\n/g;
 
 const textOf = (source: Source, { from, to }: SyntaxNode) => source.text.slice(from, to);
 
@@ -124,7 +105,7 @@ const hosted = (key: number, markdown: string, content: ReactNode) => (
 
 const groupsIn = (node: SyntaxNode, source: Source, from: number, to: number) => {
   const { text, references, linkGroups, linksDisabled } = source;
-  if (!linkGroups || linksDisabled) return [];
+  if (!linkGroups || linksDisabled) return undefined;
   const links = node.getChildren("Link").flatMap((child) => {
     if (child.from < from || child.to > to) return [];
     const target = targetOf(child, text, references);
@@ -132,36 +113,28 @@ const groupsIn = (node: SyntaxNode, source: Source, from: number, to: number) =>
       ? [{ from: child.from, to: child.to, node: child, target }]
       : [];
   });
-  return linkGroups
-    .group(links, (start, end) => text.slice(start, end))
-    .filter((group) => group.links.length > 1)
-    .map((group) => ({
-      ...group,
-      markdown: group.links.map((each) => linkSource(each.node, each.target, source)).join(" "),
-      content: linkGroups.render(
-        group.links.map((each) => ({
-          url: each.target.url,
-          label: labelOf(each.target, each.node, source),
-        })),
-      ),
-    }));
+  if (links.length < 2) return undefined;
+  const groups = new Map<number, { to: number; content: ReactNode }>();
+  for (const group of linkGroups.group(links, (start, end) => text.slice(start, end))) {
+    if (group.links.length < 2) continue;
+    const markdown = group.links.map(({ node, target }) => linkSource(node, target, source)).join(" ");
+    const content = linkGroups.render(
+      group.links.map(({ node, target }) => ({ url: target.url, label: labelOf(target, node, source) })),
+    );
+    groups.set(group.from, { to: group.to, content: hosted(group.from, markdown, content) });
+  }
+  return groups;
 };
 
-const inline = (node: SyntaxNode, source: Source, from = node.from, to = node.to) => {
-  const nodes: Array<ReactNode> = [];
-  const groups = groupsIn(node, source, from, to);
-  let position = from;
-  for (let child = node.firstChild; child; child = child.nextSibling) {
-    const { from: start } = child;
-    if (child.to <= position || start >= to) continue;
-    if (start > position) nodes.push(source.text.slice(position, start));
-    const group = groups.find((each) => each.from === start);
-    nodes.push(group ? hosted(start, group.markdown, group.content) : inlineElement(child, source));
-    position = (group ?? child).to;
-  }
-  if (to > position) nodes.push(source.text.slice(position, to));
-  return nodes;
-};
+const inline = (node: SyntaxNode, source: Source, from = node.from, to = node.to) =>
+  inlineParts(
+    node,
+    source.text,
+    from,
+    to,
+    (child) => inlineElement(child, source),
+    groupsIn(node, source, from, to),
+  );
 
 const anchor = (key: number, url: string, children: ReactNode, { linksDisabled }: Source) => {
   const href = linksDisabled ? undefined : safeUrl(url);
@@ -231,19 +204,6 @@ const inlineElement = (node: SyntaxNode, source: Source): ReactNode => {
     default:
       return node.firstChild ? <Fragment key={from}>{inline(node, source)}</Fragment> : textOf(source, node);
   }
-};
-
-const countLineBreaks = (text: string) => text.match(LINE_BREAK)?.length ?? 0;
-
-const codeOf = (node: SyntaxNode, source: Source) => {
-  let code = "";
-  let previous: SyntaxNode | undefined;
-  for (const piece of node.getChildren("CodeText")) {
-    if (previous) code += "\n".repeat(countLineBreaks(source.text.slice(previous.to, piece.from)));
-    code += textOf(source, piece);
-    previous = piece;
-  }
-  return code.replace(/\n+$/, "");
 };
 
 const languageIn = (info: string) => info.trim().split(/\s/, 1)[0] || undefined;
@@ -434,7 +394,7 @@ const block = (node: SyntaxNode, source: Source): ReactNode => {
       return (
         <CodeBlock
           key={from}
-          code={codeOf(node, source)}
+          code={codeOf(node, source.text)}
           language={languageOf(node, source)}
           renderAction={source.renderCodeAction}
         />

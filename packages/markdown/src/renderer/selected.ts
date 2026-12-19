@@ -6,6 +6,7 @@ const WHOLE = `pre, ${LIST}, [data-table]`;
 const TEXT_BLOCK = `p, h1, h2, h3, h4, h5, h6, blockquote, ${WHOLE}`;
 const BLOCK = `${TEXT_BLOCK}, hr, ${EMBED}`;
 const SCOPE = `${TEXT_BLOCK}, .markdown, li, th, td`;
+const MATCH_BOUNDARY = `${SCOPE}, br`;
 
 const MAY_BE_SYNTAX = /[\\`*_~&[]/;
 const DELIMITERS = new Set(["CodeMark", "EmphasisMark", "StrikethroughMark"]);
@@ -230,6 +231,42 @@ export const rangeWithin = (range: Range, node: Node) => {
   if (range.compareBoundaryPoints(Range.END_TO_END, within) < 0)
     within.setEnd(range.endContainer, range.endOffset);
   return within;
+};
+
+export const matchRangesIn = (root: Element, pattern: RegExp) => {
+  const ranges: Array<Range> = [];
+  const pieces: Array<{ node: Text; start: number }> = [];
+  let text = "";
+  const read = (node: Node) => {
+    if (node instanceof Text && node.length) {
+      pieces.push({ node, start: text.length });
+      text += node.data;
+    } else if (node instanceof Element && node.matches(EMBED)) {
+      text += "\n";
+    } else if (node instanceof Element && !node.hasAttribute("data-code-action")) {
+      const block = node.matches(MATCH_BOUNDARY);
+      if (block) text += "\n";
+      node.childNodes.forEach(read);
+      if (block) text += "\n";
+    }
+  };
+  read(root);
+  let index = 0;
+  const pointAt = (offset: number) => {
+    while ((pieces[index + 1]?.start ?? Infinity) <= offset) index++;
+    return pieces[index];
+  };
+  for (const match of text.matchAll(pattern)) {
+    const end = match.index + match[0].length;
+    const first = pointAt(match.index);
+    const last = pointAt(end - 1);
+    if (!first || !last) continue;
+    const range = new Range();
+    range.setStart(first.node, match.index - first.start);
+    range.setEnd(last.node, end - last.start);
+    ranges.push(range);
+  }
+  return ranges;
 };
 
 const findLine = (range: Range, node: Node, fromEnd: boolean): DOMRect | undefined => {

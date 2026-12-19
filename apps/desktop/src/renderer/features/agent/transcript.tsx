@@ -27,6 +27,7 @@ import { referenceGroups } from "#renderer/features/references/mention-group.tsx
 import { referenceLinks } from "#renderer/features/references/reference-link.tsx";
 import { RetrySetupButton } from "#renderer/features/worktrees/retry-setup-button.tsx";
 import { keepMounted } from "#renderer/lib/keep-mounted.ts";
+import { ChatFind } from "./chat-find.tsx";
 import { ContinueFreshButton } from "./continue-fresh-button.tsx";
 import { ContinueReplyButton } from "./continue-reply-button.tsx";
 import { CopyMessageButton } from "./copy-message-button.tsx";
@@ -284,6 +285,7 @@ export const Transcript = ({
   const lastId = keys[sentCount - 1] ?? null;
   const needsSetup = chat.workingProjectId === null && draft === null;
   const { held, hold } = useHold(lastId, draft === null);
+  const [finding, setFinding] = useState(false);
   const [lastPlayedId, setLastPlayedId] = useState<string | null>(null);
   const selectedRows = useSelectedRows(list, keys);
   const virtualizer = useVirtualizer({
@@ -293,7 +295,7 @@ export const Transcript = ({
       observeElementRect(instance, (rect) => {
         const lostHeight = (instance.scrollRect?.height ?? 0) - rect.height;
         onChange(rect);
-        stayAtEnd(instance, scrollTop.current, lostHeight);
+        if (instance.options.followOnAppend) stayAtEnd(instance, scrollTop.current, lostHeight);
         recordScrollTop();
       }),
     scrollToFn: (offset, options, instance) => {
@@ -306,8 +308,8 @@ export const Transcript = ({
     paddingEnd: END_SPACE,
     overscan: 4,
     rangeExtractor: keepMounted(lastPlayedId === null ? -1 : keys.indexOf(lastPlayedId), ...selectedRows),
-    anchorTo: held ? "start" : "end",
-    followOnAppend: true,
+    anchorTo: held || finding ? "start" : "end",
+    followOnAppend: !finding,
     scrollEndThreshold: AT_END_WITHIN_PX,
   });
   useImperativeHandle(
@@ -323,14 +325,27 @@ export const Transcript = ({
 
   const followsQueue = useRef(false);
   useLayoutEffect(() => {
-    if (followsQueue.current) virtualizer.scrollToEnd();
-  }, [lastId, virtualizer]);
+    if (!finding && followsQueue.current) virtualizer.scrollToEnd();
+  }, [finding, lastId, virtualizer]);
   useLayoutEffect(() => {
-    followsQueue.current = queue.messages.length > 0 && virtualizer.isAtEnd();
+    followsQueue.current = !finding && queue.messages.length > 0 && virtualizer.isAtEnd();
   });
 
   return (
     <TranscriptToggle value={hold}>
+      <div className={cn(insetClassName, finding && "h-12 shrink-0")}>
+        <div className="chat-column">
+          <ChatFind
+            open={finding}
+            onOpenChange={setFinding}
+            messages={messages}
+            draft={draft}
+            queued={queue.messages}
+            list={list}
+            virtualizer={virtualizer}
+          />
+        </div>
+      </div>
       <ScrollArea
         className="flex-1"
         ref={viewport}
