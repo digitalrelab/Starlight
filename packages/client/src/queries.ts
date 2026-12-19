@@ -247,13 +247,14 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
 
   agentAccess: () => queryOptions({ queryKey: ["agentAccess"], queryFn: () => client.chats.access() }),
 
-  chatNaming: () => queryOptions({ queryKey: ["chatNaming"], queryFn: () => client.chats.naming() }),
-
   messageSuggestionsEnabled: () =>
     queryOptions({
       queryKey: ["messageSuggestionsEnabled"],
       queryFn: () => client.chats.suggestionsEnabled(),
     }),
+
+  chatNaming: () => queryOptions({ queryKey: ["chatNaming"], queryFn: () => client.chats.naming() }),
+
   chatNamingFailure: () =>
     queryOptions<ChatNamingFailure | null>({
       queryKey: ["chatNamingFailure"],

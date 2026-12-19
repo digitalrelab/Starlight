@@ -120,9 +120,9 @@ import { CONTINUE, INTERRUPTED, unansweredPrompts } from "./continuation.ts";
 import { type EndedGeneration, Generations } from "./generations.ts";
 import { handoffOf } from "./handoff.ts";
 import { keepRunning } from "./keep-running.ts";
-import { MessageSuggestions } from "./message-suggestions.ts";
 import { makeKeyedLimit } from "./keyed-limit.ts";
 import { limitLength } from "./limit-length.ts";
+import { MessageSuggestions } from "./message-suggestions.ts";
 import { planRewind } from "./plan-rewind.ts";
 import { type EndedProcess, Processes } from "./processes.ts";
 import { Projects } from "./projects.ts";
@@ -1360,6 +1360,7 @@ export class Chats extends Context.Service<
           heldReplies.delete(id);
           automaticReplies.reset(id);
           yield* approvals.forget(id);
+          yield* suggestions.forget(id);
           yield* cleanups.start;
           yield* publishSnapshot(id);
           yield* listChanged;
