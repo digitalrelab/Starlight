@@ -14,6 +14,7 @@ export const useShownFile = (comparison: ReadyComparison | null, requested: Entr
   };
   const file = (requested && find(requested)) ?? (shown ? find(shown.file.ref) : comparison?.files[0]);
   const latest = comparison && file ? { file, from: comparison.from } : null;
+  if (!comparison && shown) setShown(null);
   if (latest && (!shown || entryKey(latest.file.ref) !== entryKey(shown.file.ref))) setShown(latest);
 
   return {

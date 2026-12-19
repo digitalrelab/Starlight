@@ -18,6 +18,7 @@ import {
   Context,
   type Duration,
   Effect,
+  Equal,
   Layer,
   Option,
   PubSub,
@@ -257,6 +258,7 @@ export class Repositories extends Context.Service<
         lookup: Effect.fnUntraced(function* ({ projectId, directory }: RepositoryTarget) {
           const driver = yield* projects.driverFor(directory.source);
           return yield* projects.watch(projectId).pipe(
+            Stream.changesWith((a, b) => a.name === b.name && Equal.equals(a.folder.ref, b.folder.ref)),
             Stream.switchMap((project) => {
               const folder = project.folder.ref;
               const updates = contains(driver, folder, directory)
