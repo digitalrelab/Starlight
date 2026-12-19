@@ -4,7 +4,7 @@ import type { CloudflareCommand } from "@starlight/core";
 import { Duration, Effect, Exit, Schema } from "effect";
 import { runProcess } from "#adapters/run-process.ts";
 import { COMMAND_TIMEOUT_MS, completeOutput, type Environment } from "#adapters/command.ts";
-import { isExecutable } from "#adapters/executable-file.ts";
+import { isExecutable } from "#adapters/executable.ts";
 import { HOME_BIN } from "#adapters/home-bin.ts";
 import { loginEnv } from "#adapters/shell.ts";
 import { parseVersion } from "#adapters/version.ts";

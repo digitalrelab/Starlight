@@ -16,7 +16,7 @@ import { makeUsage } from "./usage.ts";
 
 const OLDEST_VERSION = "2.1.329";
 
-const findExecutable = findCommand("claude", ".claude/local/claude");
+const findExecutable = findCommand("claude", ".claude/local");
 
 const requireExecutable = async () => {
   const executable = await Effect.runPromise(findExecutable);

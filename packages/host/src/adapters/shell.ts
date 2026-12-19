@@ -14,12 +14,14 @@ const AGENT_PATH_RETRY_DELAY = "1 minute";
 
 const shell = byPlatform({ darwin: zsh, win32: powershell });
 
-export const { invoke: inShell, invokeWithMergedOutput: inShellWithMergedOutput, findInPath } = shell;
+export const { invoke: inShell, invokeWithMergedOutput: inShellWithMergedOutput } = shell;
+
+export const loginPath = shell.readPath(LOGIN_PATH_TIMEOUT);
 
 const pathEnv = (path: Option.Option<string>): Environment =>
   Option.isSome(path) ? { PATH: `${path.value}${delimiter}${HOME_BIN}` } : {};
 
-export const loginEnv = Effect.map(shell.readPath(LOGIN_PATH_TIMEOUT), pathEnv);
+export const loginEnv = Effect.map(loginPath, pathEnv);
 
 const agentPath = shell.readPath(AGENT_PATH_TIMEOUT).pipe(
   Effect.cachedWithTTL((exit: Exit.Exit<Option.Option<string>>) =>

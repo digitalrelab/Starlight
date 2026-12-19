@@ -2,16 +2,14 @@ import { join } from "node:path";
 import { Effect, Option } from "effect";
 import { byPlatform } from "#adapters/by-platform.ts";
 import { output } from "#adapters/command.ts";
-import { findExecutableFile } from "#adapters/executable-file.ts";
-import { findInSharedBins, orFind } from "#adapters/executable.ts";
-import { findInPath } from "#adapters/shell.ts";
+import { findInPath, findInSharedBins, isExecutable, orFind } from "#adapters/executable.ts";
 
 const APPLE_PLACEHOLDER = "/usr/bin/git";
 
 export const XCODE_SELECT = "/usr/bin/xcode-select";
 
 const findAppleGit = output(XCODE_SELECT, ["-p"]).pipe(
-  Effect.flatMap((directory) => findExecutableFile([join(directory, "usr/bin/git")])),
+  Effect.flatMap((directory) => Effect.findFirst([join(directory, "usr/bin/git")], isExecutable)),
   Effect.orElseSucceed(() => Option.none<string>()),
 );
 

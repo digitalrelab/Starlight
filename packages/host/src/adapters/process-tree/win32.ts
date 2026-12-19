@@ -57,8 +57,7 @@ const openJob = () => {
 
   const close = () => void closeHandle(job);
 
-  if (!job) throw new GuardFailed();
-  if (!setFlags(KILL_ON_JOB_CLOSE)) {
+  if (!job || !setFlags(KILL_ON_JOB_CLOSE)) {
     close();
     throw new GuardFailed();
   }
@@ -73,8 +72,9 @@ const openJob = () => {
     },
     members: () => {
       const info = query(MEMBERS);
-      return Array.from({ length: info?.readUInt32LE(MEMBERS.countAt) ?? 0 }, (_, index) =>
-        Number(info?.readBigUInt64LE(MEMBERS.idsAt + index * ID_SIZE)),
+      if (!info) return [];
+      return Array.from({ length: info.readUInt32LE(MEMBERS.countAt) }, (_, index) =>
+        Number(info.readBigUInt64LE(MEMBERS.idsAt + index * ID_SIZE)),
       );
     },
     releaseMembers: () => void setFlags(0),
