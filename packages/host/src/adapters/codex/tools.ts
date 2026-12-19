@@ -23,7 +23,7 @@ const toFunction = ({ name, description, parameters }: AgentTool) => ({
 const groupOf = (tools: ReadonlyArray<AgentTool>) => ({
   type: "namespace",
   name: "starlight",
-  description: tools.map(({ name }) => name).join(", "),
+  description: "Tools provided by Starlight.",
   tools: tools.map((tool) => ({ ...toFunction(tool), deferLoading: true })),
 });
 
