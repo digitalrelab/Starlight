@@ -592,7 +592,7 @@ export class HostRpcs extends RpcGroup.make(
     stream: true,
   }),
   Rpc.make("WatchChat", {
-    payload: { chatId: ChatId },
+    payload: { chatId: ChatId, historyRevision: ChatDetail.fields.historyRevision },
     success: ChatEvent,
     error: ChatNotFound,
     stream: true,

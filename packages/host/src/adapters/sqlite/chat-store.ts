@@ -43,6 +43,7 @@ const ChatRow = Schema.Struct({
   worktree_id: Schema.NullOr(ProjectId),
   worktree_base: Schema.NullOr(Schema.String),
   pending_rewind: Schema.NullOr(Schema.fromJsonString(PendingRewind)),
+  history_revision: Schema.Number,
   provider: AgentProviderId,
   model: Schema.NullOr(ModelId),
   effort: Schema.NullOr(Schema.String),
@@ -93,6 +94,7 @@ const toHead = (branch: string | null): RepositoryHead | null =>
 
 const toStored = (row: typeof ChatRow.Type): StoredChat => ({
   chat: toChat(row),
+  historyRevision: row.history_revision,
   pendingBase: row.worktree_base,
   pendingRewind: row.pending_rewind,
   session: Option.fromNullishOr(row.session),
@@ -231,7 +233,10 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
       Effect.gen(function* () {
         yield* save(id, message, 0);
         yield* sql`DELETE FROM queued_messages WHERE id = ${message.id}`;
-        yield* sql`UPDATE chats SET updated_at = ${message.createdAt} WHERE id = ${id}`;
+        yield* sql`
+          UPDATE chats SET updated_at = ${message.createdAt}, history_revision = history_revision + 1
+          WHERE id = ${id}
+        `;
         if (progress) yield* saveProgress(id, progress);
       });
 
@@ -278,8 +283,15 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
           Effect.orDie,
         ),
       create: (input) => insertChat(input).pipe(Effect.map(toStored), Effect.orDie),
-      removeMessage: (messageId) =>
-        sql`DELETE FROM chat_messages WHERE id = ${messageId}`.pipe(Effect.asVoid, Effect.orDie),
+      removeMessage: (id, messageId) =>
+        sql
+          .withTransaction(
+            Effect.gen(function* () {
+              yield* sql`DELETE FROM chat_messages WHERE chat_id = ${id} AND id = ${messageId}`;
+              yield* sql`UPDATE chats SET history_revision = history_revision + 1 WHERE id = ${id}`;
+            }),
+          )
+          .pipe(Effect.orDie),
       queue: (id) => findQueued(id).pipe(Effect.orDie),
       addQueued: (id, queued) => addQueued(id, queued).pipe(Effect.asVoid, Effect.orDie),
       removeQueued: (id, messageId) =>
@@ -339,7 +351,10 @@ export const SqliteChatStoreLive = Layer.effect(ChatStore)(
                 { discard: true },
               );
               yield* replaceSession(id, session);
-              yield* sql`UPDATE chats SET pending_rewind = NULL, context = NULL WHERE id = ${id}`;
+              yield* sql`
+                UPDATE chats SET pending_rewind = NULL, context = NULL, history_revision = history_revision + 1
+                WHERE id = ${id}
+              `;
               yield* saveProgress(id, caughtUp);
               if (keptUpdates) yield* save(id, keptUpdates, 0);
             }),

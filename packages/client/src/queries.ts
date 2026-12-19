@@ -1088,6 +1088,7 @@ const hasMessage = ({ messages }: ChatDetail, id: string) => messages.some((mess
 
 const withMessage = (detail: ChatDetail, message: ChatMessage): ChatDetail => ({
   ...detail,
+  historyRevision: null,
   messages: hasMessage(detail, message.id)
     ? detail.messages.map((each) => (each.id === message.id ? message : each))
     : [...detail.messages, message],
@@ -1133,10 +1134,13 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     const update = (change: (detail: ChatDetail) => ChatDetail) =>
       queryClient.setQueryData(queryKey, (detail) => detail && change(detail));
 
-    return client.chats.watch(id, (event) => {
+    const historyRevision = queryClient.getQueryData(queryKey)?.historyRevision ?? null;
+    return client.chats.watch(id, historyRevision, (event) => {
       switch (event._tag) {
         case "Snapshot":
           return queryClient.setQueryData(queryKey, event.detail);
+        case "HistoryUnchanged":
+          return update((detail) => ({ ...detail, ...event.state }));
         case "TitleChanged":
           return update((detail) => ({ ...detail, chat: { ...detail.chat, title: event.title } }));
         case "ContextChanged":

@@ -833,6 +833,7 @@ export class ChatNamingStore extends Context.Service<ChatNamingStore, SettingSto
 export type ReadyChat = Chat & { readonly workingProjectId: ProjectId };
 
 export interface StoredChat {
+  readonly historyRevision: number;
   readonly chat: Chat;
   readonly pendingBase: string | null;
   readonly pendingRewind: PendingRewind | null;
@@ -893,7 +894,7 @@ export class ChatStore extends Context.Service<
       readonly title: string;
     }) => Effect.Effect<StoredChat>;
     readonly append: (id: ChatId, message: ChatMessage, progress: ChatProgress | null) => Effect.Effect<void>;
-    readonly removeMessage: (messageId: string) => Effect.Effect<void>;
+    readonly removeMessage: (id: ChatId, messageId: string) => Effect.Effect<void>;
     readonly startTurn: (id: ChatId, turnId: string, prompt: ChatMessage | null) => Effect.Effect<void>;
     readonly turns: (id: ChatId) => Effect.Effect<ReadonlyArray<StoredTurn>>;
     readonly setPendingRewind: (id: ChatId, rewind: PendingRewind | null) => Effect.Effect<void>;

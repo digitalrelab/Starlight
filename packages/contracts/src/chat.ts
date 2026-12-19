@@ -509,19 +509,25 @@ export const ContextSize = Schema.Struct({
 });
 export type ContextSize = typeof ContextSize.Type;
 
-export const ChatDetail = Schema.Struct({
+const ChatState = Schema.Struct({
   chat: Chat,
   context: Schema.NullOr(ContextSize),
-  messages: Schema.Array(ChatMessage),
   draft: Schema.NullOr(Draft),
   queue: ChatQueue,
   approvals: Schema.Array(Approval),
   processes: Schema.Array(AgentProcess),
 });
+
+export const ChatDetail = Schema.Struct({
+  ...ChatState.fields,
+  historyRevision: Schema.NullOr(Schema.Number),
+  messages: Schema.Array(ChatMessage),
+});
 export type ChatDetail = typeof ChatDetail.Type;
 
 export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("Snapshot", { detail: ChatDetail }),
+  Schema.TaggedStruct("HistoryUnchanged", { state: ChatState }),
   Schema.TaggedStruct("TitleChanged", { title: Schema.String }),
   Schema.TaggedStruct("ContextChanged", { context: Schema.NullOr(ContextSize) }),
   Schema.TaggedStruct("DraftStarted", { messages: Schema.Array(ChatMessage), draft: Draft }),
