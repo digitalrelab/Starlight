@@ -18,7 +18,6 @@ export interface NavItemProps extends useRender.ComponentProps<"button"> {
   readonly selected?: boolean | undefined;
   readonly tone?: keyof typeof TONES | undefined;
   readonly trailing?: ReactNode;
-  readonly trailingLabel?: ReactNode;
   readonly detail?: ReactNode;
 }
 
@@ -38,7 +37,6 @@ const NavItemControl = ({
   icon,
   tone = "neutral",
   trailing,
-  trailingLabel,
   detail,
   selected,
   render,
@@ -77,26 +75,7 @@ const NavItemControl = ({
                 <span className="min-w-0 flex-1 truncate text-left nav-active:mask-r-from-[calc(100%-1.5rem)] nav-active:text-clip">
                   {children}
                 </span>
-                {trailing ? (
-                  <span
-                    className={cn(
-                      "flex shrink-0 items-center",
-                      trailingLabel
-                        ? "transition-[padding] duration-150 nav-active:pr-6 motion-reduce:transition-none"
-                        : "nav-active:opacity-0",
-                    )}
-                  >
-                    {trailing}
-                    {trailingLabel ? (
-                      <span
-                        aria-hidden
-                        className="max-w-0 overflow-hidden text-xs font-medium whitespace-nowrap opacity-0 transition-[max-width,opacity] duration-150 nav-active:max-w-28 nav-active:opacity-100 motion-reduce:transition-none"
-                      >
-                        <span className="pl-1">{trailingLabel}</span>
-                      </span>
-                    ) : null}
-                  </span>
-                ) : null}
+                {trailing ? <span className="flex shrink-0 nav-active:opacity-0">{trailing}</span> : null}
               </span>
               {detail ? <span className="flex items-center gap-1 text-xs text-subtle">{detail}</span> : null}
             </span>
