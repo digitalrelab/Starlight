@@ -509,6 +509,9 @@ export const ContextSize = Schema.Struct({
 });
 export type ContextSize = typeof ContextSize.Type;
 
+export const MessageSuggestion = Schema.Struct({ messageId: Schema.String, text: Schema.String });
+export type MessageSuggestion = typeof MessageSuggestion.Type;
+
 const ChatState = Schema.Struct({
   chat: Chat,
   context: Schema.NullOr(ContextSize),
@@ -516,6 +519,7 @@ const ChatState = Schema.Struct({
   queue: ChatQueue,
   approvals: Schema.Array(Approval),
   processes: Schema.Array(AgentProcess),
+  suggestion: Schema.NullOr(MessageSuggestion),
 });
 
 export const ChatDetail = Schema.Struct({
@@ -540,6 +544,7 @@ export const ChatEvent = Schema.Union([
   Schema.TaggedStruct("QueueChanged", { queue: ChatQueue }),
   Schema.TaggedStruct("ApprovalsChanged", { approvals: Schema.Array(Approval) }),
   Schema.TaggedStruct("ProcessesChanged", { processes: Schema.Array(AgentProcess) }),
+  Schema.TaggedStruct("SuggestionChanged", { suggestion: Schema.NullOr(MessageSuggestion) }),
 ]);
 export type ChatEvent = typeof ChatEvent.Type;
 

@@ -469,6 +469,12 @@ export class HostRpcs extends RpcGroup.make(
     success: Schema.NullOr(ChatNamingFailure),
     stream: true,
   }),
+  Rpc.make("GetMessageSuggestions", {
+    success: Schema.Boolean,
+  }),
+  Rpc.make("SetMessageSuggestions", {
+    payload: { enabled: Schema.Boolean },
+  }),
   Rpc.make("AnswerApproval", {
     payload: { chatId: ChatId, approvalId: Schema.String, answer: ApprovalAnswer },
   }),

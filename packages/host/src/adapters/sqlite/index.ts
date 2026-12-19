@@ -16,6 +16,7 @@ import { SqliteHeldWorkStoreLive } from "./held-work-store.ts";
 import { SqliteIgnoreStoreLive } from "./ignore-store.ts";
 import { SqliteLinkUpdateStoreLive } from "./link-update-store.ts";
 import { migrations } from "./migrations.ts";
+import { SqliteMessageSuggestionsStoreLive } from "./message-suggestions-store.ts";
 import { SqliteNotesFolderStoreLive } from "./notes-folder-store.ts";
 import { SqliteGenerationStoreLive } from "./generation-store.ts";
 import { SqliteProcessStoreLive } from "./process-store.ts";
@@ -51,6 +52,7 @@ export const SqliteLive = (filename: string) => {
     SqliteLinkUpdateStoreLive,
     SqliteAgentAccessStoreLive,
     SqliteChatNamingStoreLive,
+    SqliteMessageSuggestionsStoreLive,
     SqliteAuditLogLive,
     SqliteUsageStoreLive,
     SqliteCopyPullRequestStoreLive,

@@ -339,6 +339,8 @@ export const createClient = (ports: PortSources) => {
       setAccess: (access: AgentAccess) => host((c) => c.SetAgentAccess({ access })),
       naming: () => host((c) => c.GetChatNaming()),
       setNaming: (naming: ChatNaming) => host((c) => c.SetChatNaming({ naming })),
+      suggestsMessages: () => host((c) => c.GetMessageSuggestions()),
+      setSuggestsMessages: (enabled: boolean) => host((c) => c.SetMessageSuggestions({ enabled })),
       watchNamingFailure: (onChange: (failure: ChatNamingFailure | null) => void) =>
         watch("Chat naming", (c) => c.WatchChatNamingFailure(), onChange),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>

@@ -41,6 +41,7 @@ import { useDeleteFromHere } from "./use-delete-from-here.tsx";
 import { useMarkRead } from "./use-mark-read.ts";
 import { useMessageEdit } from "./use-message-edit.ts";
 import { useQueuedEdit } from "./use-queued-edit.ts";
+import { useSuggestion } from "./use-suggestion.ts";
 
 interface Props {
   readonly chatId: string;
@@ -78,6 +79,8 @@ export const ChatView = ({ chatId }: Props) => {
   const canCompact = detail.draft === null && fullAt === null && interruptedAt === null;
   const dueOffer: ChatOffer | null = offersFresh ? { kind: "fresh" } : canCompact ? compaction.offer : null;
   const offer = edited ? null : dueOffer;
+
+  const { suggestion, dismiss: dismissSuggestion } = useSuggestion(detail);
 
   const item = useOpenedItem();
   const open = useOpenItem();
@@ -142,12 +145,15 @@ export const ChatView = ({ chatId }: Props) => {
                             chat={detail.chat}
                             draft={chatDraft(chatId)}
                             placeholder="Reply…"
+                            suggestion={suggestion}
+                            onDismissSuggestion={dismissSuggestion}
                             prefersSteer={detail.approvals.length > 0}
                             canSteer={isSteerable(detail.draft)}
                             onStop={detail.draft === null ? undefined : stopReply}
                             onEditPrevious={queuedEdit.editLast}
                             onSubmit={(prompt, model, steer) => {
                               if (offer?.kind === "compact") compaction.dismiss();
+                              dismissSuggestion();
                               transcript.current?.scrollToEnd();
                               return send.mutateAsync({ chatId, prompt, model, steer });
                             }}

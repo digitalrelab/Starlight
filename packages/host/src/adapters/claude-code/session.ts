@@ -108,11 +108,13 @@ const createInput = () => {
   };
 };
 
-export const setupKey = Option.match({
-  onNone: () => "",
-  onSome: ({ directory, gitDirectories, unrestricted }: AgentWorkspace) =>
-    JSON.stringify([directory, gitDirectories, unrestricted]),
-});
+export const setupKey = (workspace: Option.Option<AgentWorkspace>, suggests: boolean) => {
+  const { directory, gitDirectories, unrestricted } = Option.getOrElse(
+    workspace,
+    (): Partial<AgentWorkspace> => ({}),
+  );
+  return JSON.stringify([suggests, directory, gitDirectories, unrestricted]);
+};
 
 const systemPromptFor = (
   workspace: Option.Option<AgentWorkspace>,
@@ -155,6 +157,7 @@ export const openSession = async (
   workingDirectory: string,
   resume: string | undefined,
   initial: Option.Option<AgentWorkspace>,
+  suggests: boolean,
 ) => {
   const input = createInput();
   let workspace = Option.none<AgentWorkspace>();
@@ -277,6 +280,7 @@ export const openSession = async (
         autoMemoryEnabled: false,
       },
       includePartialMessages: true,
+      promptSuggestions: suggests,
       extraArgs: { "replay-user-messages": null },
       thinking: { type: "adaptive", display: "summarized" },
       ...(resume === undefined ? {} : { resume }),
@@ -297,9 +301,11 @@ export const openSession = async (
   let held: Array<AgentMessage> | undefined;
   const unread = new Map<UUID, AgentMessage>();
   const subagents = makeForegroundSubagents();
+  const readAhead: Array<ReturnType<Query["next"]>> = [];
+  let awaitsSuggestion = false;
 
   const next = async () => {
-    const { value, done } = await query.next();
+    const { value, done } = await (readAhead.shift() ?? query.next());
     if (done) throw new Error(STOPPED);
     if (value.type === "system" && value.subtype === "init") id = value.session_id;
     subagents.track(value);
@@ -324,6 +330,7 @@ export const openSession = async (
     turnToolkit: AgentToolkit,
     current: Option.Option<AgentWorkspace>,
   ) => {
+    awaitsSuggestion = false;
     workspace = current;
     toolkit = turnToolkit;
     directories.clear();
@@ -383,7 +390,7 @@ export const openSession = async (
   };
 
   return {
-    setup: setupKey(initial),
+    setup: setupKey(initial, suggests),
     takeEdits: pendingEdits.take,
     models: () => query.supportedModels(),
     usage: () => query.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
@@ -442,6 +449,17 @@ export const openSession = async (
       await prepare(choice, toolkit, current);
       const problem = yield* compact();
       if (problem !== undefined) throw turnFailed(problem);
+    },
+    suggestion: async () => {
+      awaitsSuggestion = suggests;
+      while (awaitsSuggestion) {
+        const reading = query.next();
+        readAhead.push(reading);
+        const { value, done } = await reading;
+        if (done) return undefined;
+        if (value.type === "prompt_suggestion") return value.suggestion;
+      }
+      return undefined;
     },
     steer: async (message: AgentMessage) => {
       if (!steerable) return;

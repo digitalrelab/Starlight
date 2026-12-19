@@ -16,6 +16,7 @@ import { dropFiles } from "./drop-files.ts";
 import { insertLater, pendingInserts, type Placement, replaceSelected } from "./insert-later.ts";
 import { pasteData } from "./paste-data.ts";
 import { pasteFiles } from "./paste-files.ts";
+import { suggestedText, suggestions } from "./suggestion.ts";
 
 export { type Placement, replaceSelected };
 
@@ -33,6 +34,7 @@ export interface EditorProps extends Omit<
   readonly extensions?: Extension;
   readonly editable?: boolean;
   readonly placeholder?: string;
+  readonly suggestion?: string | null;
   readonly autoFocus?: boolean;
   readonly onChange?: (read: () => string) => void;
   readonly onPasteData?: (data: DataTransfer) => boolean;
@@ -41,6 +43,7 @@ export interface EditorProps extends Omit<
   readonly onSubmit?: (withCommand: boolean) => void;
   readonly onCancel?: (() => void) | undefined;
   readonly onUpWhenEmpty?: (() => void) | undefined;
+  readonly onDismissSuggestion?: (() => void) | undefined;
   readonly ref?: Ref<EditorHandle>;
 }
 
@@ -49,12 +52,14 @@ const settingsOf = (
   label: string,
   editable: boolean,
   placeholder: string | undefined,
+  suggestion: string | null,
 ) => [
   extensions,
   EditorView.contentAttributes.of({ "aria-label": label }),
   EditorView.editable.of(editable),
   EditorState.readOnly.of(!editable),
-  editable && placeholder ? placeholderText(placeholder) : [],
+  editable && suggestion ? suggestedText.of(suggestion) : [],
+  editable && placeholder && !suggestion ? placeholderText(placeholder) : [],
 ];
 
 const isLocal = (transaction: Transaction) =>
@@ -91,6 +96,7 @@ export const Editor = ({
   extensions = [],
   editable = true,
   placeholder,
+  suggestion = null,
   autoFocus = false,
   className,
   onChange,
@@ -100,13 +106,15 @@ export const Editor = ({
   onSubmit,
   onCancel,
   onUpWhenEmpty,
+  onDismissSuggestion,
   ref,
   ...props
 }: EditorProps) => {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(null);
   const synced = useRef(value);
-  const settings = settingsOf(extensions, label, editable, placeholder);
+  const dismissed = useEffectEvent(() => onDismissSuggestion?.());
+  const settings = settingsOf(extensions, label, editable, placeholder, suggestion);
   const [initial] = useState({
     value,
     settings,
@@ -156,6 +164,7 @@ export const Editor = ({
           initial.submits ? submitOnEnter(submitted) : [],
           cancelOnEscape(cancelled),
           upWhenEmpty(upped),
+          suggestions(dismissed),
           pendingInserts,
           pasteData(pastedData),
           pasteFiles(pasted),

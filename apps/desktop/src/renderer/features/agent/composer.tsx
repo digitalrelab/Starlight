@@ -50,6 +50,7 @@ interface Props {
   readonly workingProjectId?: string | null;
   readonly draft: ChatDraft;
   readonly placeholder: string;
+  readonly suggestion?: string | null;
   readonly onStop?: (() => void) | undefined;
   readonly autoFocus?: boolean;
   readonly prefersSteer?: boolean;
@@ -59,6 +60,7 @@ interface Props {
   readonly noticeSide?: NoticeSide;
   readonly onCancel?: (() => void) | undefined;
   readonly onEditPrevious?: (() => void) | undefined;
+  readonly onDismissSuggestion?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle> | undefined;
 }
@@ -68,6 +70,7 @@ export const Composer = ({
   workingProjectId = projectId,
   draft,
   placeholder,
+  suggestion = null,
   onStop,
   autoFocus = false,
   prefersSteer = false,
@@ -77,6 +80,7 @@ export const Composer = ({
   noticeSide = "top",
   onCancel,
   onEditPrevious,
+  onDismissSuggestion,
   onSubmit,
   ref,
 }: Props) => {
@@ -240,6 +244,8 @@ export const Composer = ({
             variant="message"
             className="min-h-12 chat-text"
             placeholder={placeholder}
+            suggestion={images?.length === 0 && !sending && !adding ? suggestion : null}
+            onDismissSuggestion={onDismissSuggestion}
             autoFocus={autoFocus || generation > 0}
             extensions={[mentions.extension, references.extension]}
             onChange={(read) => {

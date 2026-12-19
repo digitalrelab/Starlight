@@ -12,6 +12,7 @@ interface Props {
   readonly chat?: Chat;
   readonly draft: ChatDraft;
   readonly placeholder: string;
+  readonly suggestion?: string | null;
   readonly prefersSteer?: boolean;
   readonly canSteer?: boolean;
   readonly keepsDraft?: boolean;
@@ -20,6 +21,7 @@ interface Props {
   readonly onStop?: (() => void) | undefined;
   readonly onCancel?: () => void;
   readonly onEditPrevious?: (() => void) | undefined;
+  readonly onDismissSuggestion?: (() => void) | undefined;
   readonly onSubmit: (prompt: ChatPrompt, model: ModelChoice, steer: boolean) => Promise<unknown>;
   readonly ref?: Ref<ComposerHandle>;
 }

@@ -25,6 +25,7 @@ import { IndexerLive } from "./indexer.ts";
 import { Links } from "./links.ts";
 import { MediaLibrary } from "./media.ts";
 import { MessageExports } from "./message-exports.ts";
+import { MessageSuggestions } from "./message-suggestions.ts";
 import { Notes } from "./notes.ts";
 import { NotesFolders } from "./notes-folders.ts";
 import { Generations } from "./generations.ts";
@@ -59,6 +60,7 @@ export * from "./files.ts";
 export * from "./links.ts";
 export * from "./media.ts";
 export * from "./message-exports.ts";
+export * from "./message-suggestions.ts";
 export * from "./notes.ts";
 export * from "./notes-folders.ts";
 export * from "./ports.ts";
@@ -96,6 +98,7 @@ export const CoreLive = Layer.mergeAll(
       Cleanups.layer,
       Comparisons.layer,
       CopyHeads.layer,
+      MessageSuggestions.layer,
       Notes.layer,
       Worktrees.layer,
     ),

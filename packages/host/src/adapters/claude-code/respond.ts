@@ -160,13 +160,13 @@ const toEvents = (
 
 const converse = (
   pool: Pool,
-  { session, workspace }: AgentSessionInput,
+  { session, workspace, suggests }: AgentSessionInput,
   start: (claude: Session) => Stream.Stream<SessionMessage, AgentTurnFailed>,
 ): Stream.Stream<AgentTurnEvent, AgentTurnFailed> =>
   Stream.unwrap(
     Effect.gen(function* () {
       const claude = yield* Effect.tryPromise({
-        try: (signal) => pool.acquire(Option.getOrUndefined(session), workspace, signal),
+        try: (signal) => pool.acquire(Option.getOrUndefined(session), workspace, suggests, signal),
         catch: AgentTurnFailed.from,
       });
       return start(claude).pipe(

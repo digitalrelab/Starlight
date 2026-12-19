@@ -707,6 +707,7 @@ export interface AgentSessionInput {
   readonly model: ModelChoice;
   readonly toolkit: AgentToolkit;
   readonly workspace: Option.Option<AgentWorkspace>;
+  readonly suggests: boolean;
 }
 
 export interface AgentTurnInput extends AgentSessionInput {
@@ -815,6 +816,7 @@ export interface AgentProviderDriver {
   readonly generate: (generation: AgentGeneration) => Effect.Effect<unknown, Error>;
   readonly respond: (input: AgentTurnInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
   readonly compact?: (input: AgentSessionInput) => Stream.Stream<AgentTurnEvent, AgentTurnFailed>;
+  readonly suggest?: (session: string) => Effect.Effect<Option.Option<string>, Error>;
 }
 
 export class AgentProviderDrivers extends Context.Service<
@@ -829,6 +831,11 @@ export class AgentAccessStore extends Context.Service<AgentAccessStore, SettingS
 export class ChatNamingStore extends Context.Service<ChatNamingStore, SettingStore<ChatNaming>>()(
   "@starlight/core/ChatNamingStore",
 ) {}
+
+export class MessageSuggestionsStore extends Context.Service<
+  MessageSuggestionsStore,
+  SettingStore<boolean>
+>()("@starlight/core/MessageSuggestionsStore") {}
 
 export type ReadyChat = Chat & { readonly workingProjectId: ProjectId };
 
