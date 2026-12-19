@@ -18,16 +18,17 @@ export const NOT_STARTED = "The command couldn't start. Check that its folder ex
 export const startError = (error: unknown) =>
   error instanceof UnsupportedPlatform ? error : new Error(NOT_STARTED);
 
-export const keepEnd = (stream: Readable) => {
+export const keepEnd = (...streams: ReadonlyArray<Readable>) => {
   let text = "";
   let startCut = false;
-  stream.setEncoding("utf8").on("data", (chunk: string) => {
+  const keep = (chunk: string) => {
     text += chunk;
     if (text.length <= OUTPUT_LIMIT) return;
     text = text.slice(-OUTPUT_LIMIT);
     startCut = true;
-  });
-  return () => ({ text, startCut, endCut: !stream.readableEnded });
+  };
+  for (const stream of streams) stream.setEncoding("utf8").on("data", keep);
+  return () => ({ text, startCut, endCut: streams.some((stream) => !stream.readableEnded) });
 };
 
 const failureOf = (code: number | null, signal: NodeJS.Signals | null) => {
@@ -62,6 +63,7 @@ export const startProgram = <Tree extends ProcessTree<Root>>(
       env: { ...process.env, ...env },
       stdio: ["ignore", "pipe", "pipe"],
       detached: invocation.detached,
+      windowsHide: true,
     }),
   );
   return { ...tree, ended: endOf(tree.root) };

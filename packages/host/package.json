@@ -27,6 +27,7 @@
     "@starlight/core": "workspace:*",
     "effect": "catalog:",
     "image-size": "catalog:",
+    "koffi": "catalog:",
     "music-metadata": "catalog:",
     "unpdf": "catalog:",
     "zod": "catalog:"

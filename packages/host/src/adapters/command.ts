@@ -23,10 +23,15 @@ const execute = (
   settle: (error: Error | null, stdout: string, stderr: string) => Effect.Effect<string, Error>,
 ) =>
   Effect.callback<string, Error>((resume) => {
-    const child = execFile(file, args, { ...limits, env: { ...process.env, ...env } }, (...result) => {
-      clearTimeout(timer);
-      resume(settle(...result));
-    });
+    const child = execFile(
+      file,
+      args,
+      { ...limits, env: { ...process.env, ...env }, windowsHide: true },
+      (...result) => {
+        clearTimeout(timer);
+        resume(settle(...result));
+      },
+    );
     const stopChild = makeStop(child);
     const stop = () =>
       void stopChild().then((stopped) => {
@@ -60,6 +65,7 @@ export const runCommand = ({ file, args, env, onStderr }: Command, signal: Abort
         env: { ...process.env, ...env },
         stdio: ["ignore", "ignore", "pipe"],
         detached: invocation.detached,
+        windowsHide: true,
       }),
     );
     let stopping: Promise<void> | undefined;

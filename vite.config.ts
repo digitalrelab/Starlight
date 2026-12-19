@@ -30,6 +30,7 @@ const platformFiles = [
   "apps/desktop/src/main/clipboard-formats.ts",
   "apps/desktop/src/main/last-window.ts",
   "apps/desktop/src/preload/file-manager.ts",
+  "packages/host/src/adapters/by-platform.ts",
   "packages/host/src/adapters/process-tree/index.ts",
   "packages/markdown/src/editor/mod-key.ts",
 ];

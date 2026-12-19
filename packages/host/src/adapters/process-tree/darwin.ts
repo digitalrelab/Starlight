@@ -1,12 +1,11 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
-import { setTimeout } from "node:timers/promises";
 import { promisify } from "node:util";
 import { EXIT_TIMEOUT_MS, KILL_TIMEOUT_MS } from "#adapters/stop-process.ts";
-import type { ProcessTrees } from "./process-trees.ts";
+import { endsWithin, POLL_INTERVAL_MS } from "./ends-within.ts";
+import { GuardFailed, type ProcessTrees } from "./process-trees.ts";
 
 const LIST_TIMEOUT_MS = 10_000;
 const CHECK_TIMEOUT_MS = 2000;
-const POLL_INTERVAL_MS = 100;
 
 const STOP_GROUP_AT_EOF = `
 cat > /dev/null
@@ -74,23 +73,16 @@ const isRunning = async (group: number) => {
   return result === "Refused" ? hasLiveMember(group) : result === "Sent";
 };
 
-const endsWithin = async (group: number, timeout: number) => {
-  const deadline = performance.now() + timeout;
-  while (await isRunning(group)) {
-    if (performance.now() >= deadline) return false;
-    await setTimeout(POLL_INTERVAL_MS);
-  }
-  return true;
-};
+const groupEndsWithin = (group: number, timeout: number) => endsWithin(() => isRunning(group), timeout);
 
 const forceStop = (group: number) => {
   signalGroup(group, "SIGKILL");
-  return endsWithin(group, KILL_TIMEOUT_MS);
+  return groupEndsWithin(group, KILL_TIMEOUT_MS);
 };
 
 const stopGroup = async ({ stdio }: ChildProcess, group: number) => {
   signalGroup(group, "SIGTERM");
-  const stopped = (await endsWithin(group, EXIT_TIMEOUT_MS)) || (await forceStop(group));
+  const stopped = (await groupEndsWithin(group, EXIT_TIMEOUT_MS)) || (await forceStop(group));
   for (const stream of stdio) stream?.destroy();
   return stopped;
 };
@@ -102,7 +94,7 @@ const startGuard = (group: number) => {
   }).on("error", () => {});
   if (watcher.pid === undefined) {
     signalGroup(group, "SIGKILL");
-    throw new Error("The process guard couldn't start.");
+    throw new GuardFailed();
   }
   watcher.stdin.on("error", () => {});
   const stopped = new Promise<boolean>((resolve) => watcher.once("exit", () => resolve(forceStop(group))));

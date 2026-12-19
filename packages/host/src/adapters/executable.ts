@@ -1,16 +1,24 @@
-import { access, constants } from "node:fs/promises";
+import { access, constants, stat } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { delimiter, isAbsolute, join } from "node:path";
 import { Effect, Option } from "effect";
+import { byPlatform } from "./by-platform.ts";
 import { HOME_BIN } from "./home-bin.ts";
-import { findInLoginShell } from "./shell.ts";
+import { loginPath } from "./shell.ts";
 
-const SHARED_BINS = ["/opt/homebrew/bin", "/usr/local/bin"];
+const SHARED_BINS = byPlatform({ darwin: ["/opt/homebrew/bin", "/usr/local/bin"], win32: [] });
+const EXTENSION = byPlatform({ darwin: "", win32: ".exe" });
 
 export const isExecutable = (path: string) =>
-  Effect.tryPromise(() => access(path, constants.X_OK)).pipe(
-    Effect.as(true),
-    Effect.orElseSucceed(() => false),
+  Effect.tryPromise(async () => {
+    await access(path, constants.X_OK);
+    return (await stat(path)).isFile();
+  }).pipe(Effect.orElseSucceed(() => false));
+
+const findIn = (directories: ReadonlyArray<string>, name: string) =>
+  Effect.findFirst(
+    directories.map((directory) => join(directory, `${name}${EXTENSION}`)),
+    isExecutable,
   );
 
 export const requireExecutable = (findExecutable: Effect.Effect<Option.Option<string>>) =>
@@ -25,14 +33,20 @@ export const requireExecutable = (findExecutable: Effect.Effect<Option.Option<st
 export const orFind = (next: Effect.Effect<Option.Option<string>>) =>
   Effect.flatMap((found: Option.Option<string>) => (Option.isSome(found) ? Effect.succeed(found) : next));
 
-export const findInSharedBins = (name: string) =>
-  Effect.findFirst(
-    SHARED_BINS.map((bin) => join(bin, name)),
-    isExecutable,
+export const findInSharedBins = (name: string) => findIn(SHARED_BINS, name);
+
+export const findInPath = (name: string) =>
+  Effect.flatMap(loginPath, (path) =>
+    findIn(
+      Option.getOrElse(path, () => "")
+        .split(delimiter)
+        .filter(isAbsolute),
+      name,
+    ),
   );
 
-export const findCommand = (name: string, ...homeLocations: ReadonlyArray<string>) =>
-  Effect.findFirst(
-    [join(HOME_BIN, name), ...homeLocations.map((location) => join(homedir(), location))],
-    isExecutable,
-  ).pipe(orFind(findInSharedBins(name)), orFind(findInLoginShell(name)));
+export const findCommand = (name: string, ...homeDirectories: ReadonlyArray<string>) =>
+  findIn([HOME_BIN, ...homeDirectories.map((directory) => join(homedir(), directory))], name).pipe(
+    orFind(findInSharedBins(name)),
+    orFind(findInPath(name)),
+  );

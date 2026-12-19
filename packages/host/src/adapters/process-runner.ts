@@ -10,8 +10,7 @@ const start = (program: Program) => {
   const { root, stop, stopped, ended } = startProgram(program, processTrees.startGuarded);
   const { pid } = root;
   if (pid === undefined) throw new Error(NOT_STARTED);
-  root.stderr.resume();
-  const readEnd = keepEnd(root.stdout);
+  const readEnd = keepEnd(root.stdout, root.stderr);
 
   const settle = async (): Promise<ProcessEnd> => {
     const confirmed = await Promise.race([ended.then(stop), stopped]);

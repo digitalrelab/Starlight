@@ -2,6 +2,7 @@ import type { Options } from "@anthropic-ai/claude-agent-sdk";
 import type { AgentCommand } from "@starlight/contracts";
 import type { AgentWorkspace } from "@starlight/core";
 import { Option } from "effect";
+import { byPlatform } from "#adapters/by-platform.ts";
 import type { sandboxedCommandOf } from "./actions.ts";
 import { openSandbox } from "./sandbox.ts";
 
@@ -13,7 +14,9 @@ interface CommandPolicy {
   readonly close: () => Promise<void>;
 }
 
-const UNRESTRICTED: Omit<CommandPolicy, "options"> = {
+const HAS_SANDBOX = byPlatform({ darwin: true, win32: false });
+
+const UNSANDBOXED: Omit<CommandPolicy, "options"> = {
   instructions: [],
   sandboxedCommandOf: () => Option.none(),
   onSandboxedCommand: () => {},
@@ -24,4 +27,4 @@ export const openCommandPolicy = async (
   workspace: AgentWorkspace,
   env: NodeJS.ProcessEnv,
 ): Promise<CommandPolicy> =>
-  workspace.unrestricted ? { ...UNRESTRICTED, options: { env } } : openSandbox(workspace, env);
+  workspace.unrestricted || !HAS_SANDBOX ? { ...UNSANDBOXED, options: { env } } : openSandbox(workspace, env);
