@@ -74,6 +74,7 @@ export const Approval = Schema.Struct({
   step: Schema.NullOr(StartedStep),
   action: RequestedAction,
   automatic: Schema.Boolean,
+  needsSecretApproval: Schema.Boolean,
   rememberedSecrets: Schema.Array(Schema.String),
 });
 export type Approval = typeof Approval.Type;

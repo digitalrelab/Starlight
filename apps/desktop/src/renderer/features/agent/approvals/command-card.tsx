@@ -3,16 +3,12 @@ import { Menu } from "@starlight/ui";
 import { AllowButtons } from "./allow-buttons.tsx";
 import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
+import { SecretRow } from "./secret-row.tsx";
 import { TrayCard } from "./tray-card.tsx";
 import { useAnswerApproval } from "./use-answer-approval.ts";
 
-interface Props extends CardProps<"Command"> {
-  readonly rememberedSecrets: ReadonlyArray<string>;
-}
-
-export const CommandCard = ({ chatId, id, action, request, rememberedSecrets }: Props) => {
+export const CommandCard = ({ chatId, id, action, request }: CardProps<"Command" | "SecretCommand">) => {
   const { answer, answerOnClick, isPending } = useAnswerApproval(chatId, id);
-  const variables = rememberedSecrets.length > 0 ? rememberedSecrets : undefined;
   return (
     <TrayCard.Root
       actions={
@@ -27,15 +23,15 @@ export const CommandCard = ({ chatId, id, action, request, rememberedSecrets }: 
         icon={TerminalIcon}
         tile="bg-neutral text-default"
         title="Run this command?"
-        {...(variables && { description: `Uses ${variables.join(", ")}` })}
         {...request}
       />
       <TrayCard.Body>
-        <CommandBlock
-          directory={action.directory}
-          command={action.command}
-          {...(variables && { highlightedVariables: variables })}
-        />
+        {action._tag === "SecretCommand"
+          ? action.secrets.map(({ name, label, detail }) => (
+              <SecretRow key={name} label={label} detail={detail ?? null} variable={name} />
+            ))
+          : null}
+        <CommandBlock action={action} />
       </TrayCard.Body>
     </TrayCard.Root>
   );

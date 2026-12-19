@@ -12,17 +12,17 @@ const highlight = (text: string, variables: ReadonlyArray<string>) =>
     ),
   );
 
-export interface CommandTextProps {
+interface Props {
   readonly command: string;
   readonly highlightedVariables?: ReadonlyArray<string>;
 }
 
-export const CommandText = ({ command, highlightedVariables }: CommandTextProps) => {
+export const CommandText = ({ command, highlightedVariables }: Props) => {
   const shown = revealLines(command);
   return (
     <div className="group/command flex items-start gap-2 py-2.5 pr-2 pl-3 text-base">
       <pre className="min-w-0 flex-1 font-mono wrap-anywhere whitespace-pre-wrap select-text">
-        {highlightedVariables ? highlight(shown, highlightedVariables) : shown}
+        {highlightedVariables?.length ? highlight(shown, highlightedVariables) : shown}
       </pre>
       <div className="flex h-lh items-center opacity-0 transition-opacity select-none group-has-focus-visible/command:opacity-100 group-hover/command:opacity-100 engaged:opacity-100">
         <CopyButton

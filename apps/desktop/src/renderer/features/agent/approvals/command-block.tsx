@@ -1,18 +1,20 @@
 import { FolderIcon } from "@starlight/icons";
-import { CommandText, type CommandTextProps } from "#renderer/features/agent/command-text.tsx";
+import { CommandText } from "#renderer/features/agent/command-text.tsx";
 import { well } from "#renderer/features/agent/well.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
+import type { CardProps } from "./card-props.ts";
 import { IconText } from "./icon-text.tsx";
 
-interface Props extends CommandTextProps {
-  readonly directory: string;
-}
+type Props = Pick<CardProps<"Command" | "SecretCommand">, "action">;
 
-export const CommandBlock = ({ directory, ...text }: Props) => (
+export const CommandBlock = ({ action }: Props) => (
   <div className={well}>
     <IconText icon={FolderIcon} className="border-b border-default px-3 py-1.5">
-      {reveal(directory)}
+      {reveal(action.directory)}
     </IconText>
-    <CommandText {...text} />
+    <CommandText
+      command={action.command}
+      highlightedVariables={action._tag === "SecretCommand" ? action.secrets.map(({ name }) => name) : []}
+    />
   </div>
 );

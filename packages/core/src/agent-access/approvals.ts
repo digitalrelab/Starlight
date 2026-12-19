@@ -52,7 +52,7 @@ interface RememberedSecret {
   readonly allowRepeats: boolean;
 }
 
-type Asked = Omit<Approval, "rememberedSecrets">;
+type Asked = Omit<Approval, "rememberedSecrets" | "needsSecretApproval">;
 
 interface Grant {
   readonly secrets: SecretValues;
@@ -68,20 +68,26 @@ interface Pending {
   asked: boolean;
 }
 
+const secretKey = ({ name, label, detail }: SecretCommand["secrets"][number]) =>
+  JSON.stringify([name, label, detail ?? null]);
+
 const repeatKeyOf = (action: RequestedAction) => {
   switch (action._tag) {
     case "SecretCommand":
+      return JSON.stringify([
+        action._tag,
+        action.directory,
+        action.command,
+        action.secrets.map(secretKey).sort(),
+      ]);
     case "Command":
-      return JSON.stringify(["Command", action.directory, action.command]);
+      return JSON.stringify([action._tag, action.directory, action.command]);
     case "McpToolCall":
-      return JSON.stringify(["McpToolCall", action.server, action.tool]);
+      return JSON.stringify([action._tag, action.server, action.tool]);
     default:
       return undefined;
   }
 };
-
-const secretKey = ({ name, label, detail }: SecretCommand["secrets"][number]) =>
-  JSON.stringify([name, label, detail ?? null]);
 
 const previewOf = (action: RequestedAction): RequestedAction => {
   switch (action._tag) {
@@ -290,22 +296,17 @@ export class Approvals extends Context.Service<
 
       const pendingApproval = ({ chatId, approval }: Pending): Approval => {
         const { action } = approval;
-        const known = remembered.get(chatId);
-        if (!known || action._tag !== "SecretCommand") return { ...approval, rememberedSecrets: [] };
         const rememberedSecrets: string[] = [];
-        let reusable = true;
-        for (const secret of action.secrets) {
-          const entry = known.get(secretKey(secret));
-          if (entry) rememberedSecrets.push(secret.name);
-          if (!entry?.allowRepeats) reusable = false;
+        let needsSecretApproval = false;
+        if (action._tag === "SecretCommand") {
+          const known = remembered.get(chatId);
+          for (const secret of action.secrets) {
+            const entry = known?.get(secretKey(secret));
+            if (entry) rememberedSecrets.push(secret.name);
+            if (!entry?.allowRepeats) needsSecretApproval = true;
+          }
         }
-        return {
-          ...approval,
-          action: reusable
-            ? { _tag: "Command", command: action.command, directory: action.directory }
-            : action,
-          rememberedSecrets,
-        };
+        return { ...approval, rememberedSecrets, needsSecretApproval };
       };
 
       const inChat = (chatId: ChatId) => [...waiting.values()].filter((pending) => pending.chatId === chatId);

@@ -21,7 +21,7 @@ interface Props extends CardProps<"SecretCommand"> {
 }
 
 export const SecretCard = ({ chatId, id, action, remembered, request }: Props) => {
-  const { command, directory, reason, secrets } = action;
+  const { reason, secrets } = action;
   const { mutations } = useStarlight();
   const provide = useMutation({
     ...mutations.provideSecrets(chatId),
@@ -85,26 +85,19 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
         <SmoothHeight trigger={showsCommand}>
           <TrayCard.Body className="gap-4">
             {secrets.map(({ name, label, detail, placeholder }, index) => {
-              const variable = showsCommand ? name : null;
-              const shownDetail = detail ? reveal(detail) : null;
+              const field = { label, detail: detail ?? null, variable: showsCommand ? name : null, disabled };
               return provided[index] === null ? (
                 <RememberedField
                   key={name}
-                  label={reveal(label)}
-                  detail={shownDetail}
-                  variable={variable}
-                  disabled={disabled}
+                  {...field}
                   onReplace={() => setReplacing((current) => new Set(current).add(name))}
                 />
               ) : (
                 <SecretField
                   key={name}
-                  label={reveal(label)}
-                  detail={shownDetail}
+                  {...field}
                   placeholder={placeholder ? reveal(placeholder) : null}
-                  variable={variable}
                   value={values[index] ?? ""}
-                  disabled={disabled}
                   autoFocus={replacing.has(name)}
                   onChange={(value) => setValues((current) => current.with(index, value))}
                 />
@@ -113,13 +106,7 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
             <IconText icon={LockIcon}>
               Starlight keeps what you enter out of the chat, never saves it, and forgets it when you quit.
             </IconText>
-            {showsCommand ? (
-              <CommandBlock
-                directory={directory}
-                command={command}
-                highlightedVariables={secrets.map(({ name }) => name)}
-              />
-            ) : null}
+            {showsCommand ? <CommandBlock action={action} /> : null}
           </TrayCard.Body>
         </SmoothHeight>
       </TrayCard.Root>
