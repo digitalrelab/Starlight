@@ -29,7 +29,7 @@ const EMPTY: Content = { approvals: [], asking: undefined, processes: [], offer:
 const isApproval = ({ action }: Approval) => action._tag !== "Questions";
 
 export const asksForSecrets = (approvals: ReadonlyArray<Approval>) =>
-  approvals.find(isApproval)?.action._tag === "SecretCommand";
+  approvals.find(isApproval)?.needsSecretApproval ?? false;
 
 interface Props extends Content {
   readonly chatId: string;

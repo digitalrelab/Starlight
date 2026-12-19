@@ -55,7 +55,7 @@ import {
   type UpdaterState,
   type ValueQuery,
 } from "@starlight/contracts";
-import type { ImportRequest, MergeChoice, StarlightClient } from "./client.ts";
+import type { ImportRequest, MergeChoice, SecretSubmission, StarlightClient } from "./client.ts";
 import { createEditSessions, type EditSessions } from "./edit-sessions.ts";
 import { type LinkBase, linkBaseKey, type LinkedEntry, type NoteOrigin } from "./refs.ts";
 
@@ -660,13 +660,7 @@ const createMutations = (
 
   provideSecrets: (chatId: string) =>
     mutationOptions({
-      mutationFn: ({
-        id,
-        secrets,
-      }: {
-        readonly id: string;
-        readonly secrets: ReadonlyArray<string | null>;
-      }) => client.chats.provideSecrets(chatId, id, secrets),
+      mutationFn: (input: SecretSubmission) => client.chats.provideSecrets(chatId, input),
       gcTime: 0,
     }),
 

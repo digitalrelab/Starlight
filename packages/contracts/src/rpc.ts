@@ -479,7 +479,12 @@ export class HostRpcs extends RpcGroup.make(
     payload: { chatId: ChatId, approvalId: Schema.String, answer: ApprovalAnswer },
   }),
   Rpc.make("ProvideSecrets", {
-    payload: { chatId: ChatId, approvalId: Schema.String, secrets: ProvidedSecrets },
+    payload: {
+      chatId: ChatId,
+      approvalId: Schema.String,
+      secrets: ProvidedSecrets,
+      allowRepeats: Schema.Boolean,
+    },
   }),
   Rpc.make("AnswerQuestions", {
     payload: { chatId: ChatId, approvalId: Schema.String, answers: QuestionAnswers },

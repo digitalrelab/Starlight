@@ -13,17 +13,20 @@ interface Props {
 
 export const ApprovalCard = ({ chatId, approval, others }: Props) => {
   const { id, action, automatic, rememberedSecrets, step } = approval;
-  const props = { chatId, request: { requesterId: step?.startedBy, others } };
+  const props = { chatId, id, request: { requesterId: step?.startedBy, others } };
   switch (action._tag) {
     case "Command":
-      return <CommandCard {...props} id={id} action={action} />;
-    case "Read":
-      return <ReadCard {...props} id={id} action={action} />;
-    case "Edit":
-      return <EditCard {...props} id={id} action={action} automatic={automatic} />;
-    case "McpToolCall":
-      return <McpToolCard {...props} id={id} action={action} />;
     case "SecretCommand":
-      return <SecretCard {...props} id={id} action={action} remembered={rememberedSecrets} />;
+      return action._tag === "SecretCommand" && approval.needsSecretApproval ? (
+        <SecretCard {...props} action={action} remembered={rememberedSecrets} />
+      ) : (
+        <CommandCard {...props} action={action} />
+      );
+    case "Read":
+      return <ReadCard {...props} action={action} />;
+    case "Edit":
+      return <EditCard {...props} action={action} automatic={automatic} />;
+    case "McpToolCall":
+      return <McpToolCard {...props} action={action} />;
   }
 };

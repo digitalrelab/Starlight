@@ -3,10 +3,11 @@ import { Menu } from "@starlight/ui";
 import { AllowButtons } from "./allow-buttons.tsx";
 import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
+import { SecretRow } from "./secret-row.tsx";
 import { TrayCard } from "./tray-card.tsx";
 import { useAnswerApproval } from "./use-answer-approval.ts";
 
-export const CommandCard = ({ chatId, id, action, request }: CardProps<"Command">) => {
+export const CommandCard = ({ chatId, id, action, request }: CardProps<"Command" | "SecretCommand">) => {
   const { answer, answerOnClick, isPending } = useAnswerApproval(chatId, id);
   return (
     <TrayCard.Root
@@ -25,7 +26,12 @@ export const CommandCard = ({ chatId, id, action, request }: CardProps<"Command"
         {...request}
       />
       <TrayCard.Body>
-        <CommandBlock directory={action.directory} command={action.command} />
+        {action._tag === "SecretCommand"
+          ? action.secrets.map(({ name, label, detail }) => (
+              <SecretRow key={name} label={label} detail={detail ?? null} variable={name} />
+            ))
+          : null}
+        <CommandBlock action={action} />
       </TrayCard.Body>
     </TrayCard.Root>
   );
