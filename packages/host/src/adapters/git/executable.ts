@@ -1,8 +1,10 @@
 import { join } from "node:path";
 import { Effect, Option } from "effect";
+import { byPlatform } from "#adapters/by-platform.ts";
 import { output } from "#adapters/command.ts";
-import { findInSharedBins, isExecutable, orFind } from "#adapters/executable.ts";
-import { findInLoginShell } from "#adapters/shell.ts";
+import { findInSharedBins, orFind } from "#adapters/executable.ts";
+import { isExecutable } from "#adapters/is-executable.ts";
+import { findInPath } from "#adapters/shell.ts";
 
 const APPLE_PLACEHOLDER = "/usr/bin/git";
 
@@ -13,8 +15,9 @@ const findAppleGit = output(XCODE_SELECT, ["-p"]).pipe(
   Effect.orElseSucceed(() => Option.none<string>()),
 );
 
-const findOtherGit = findInLoginShell("git").pipe(
-  Effect.map(Option.filter((path) => path !== APPLE_PLACEHOLDER)),
-);
+const findOtherGit = findInPath("git").pipe(Effect.map(Option.filter((path) => path !== APPLE_PLACEHOLDER)));
 
-export const findExecutable = findInSharedBins("git").pipe(orFind(findAppleGit), orFind(findOtherGit));
+export const findExecutable = byPlatform({
+  darwin: findInSharedBins("git").pipe(orFind(findAppleGit), orFind(findOtherGit)),
+  win32: findInPath("git"),
+});

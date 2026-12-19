@@ -17,7 +17,8 @@
     "package": "electron-vite build && electron-builder"
   },
   "dependencies": {
-    "@parcel/watcher": "catalog:"
+    "@parcel/watcher": "catalog:",
+    "koffi": "catalog:"
   },
   "devDependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "catalog:",

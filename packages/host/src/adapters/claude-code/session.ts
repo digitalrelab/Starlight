@@ -263,6 +263,7 @@ export const openSession = async (
           env: { ...sessionEnv, ...SESSION_ENV, ...SUBAGENT_LIMITS },
           signal,
           stdio: ["pipe", "pipe", "ignore"],
+          windowsHide: true,
         });
         stopChild = makeStop(spawned);
         kill = () => void spawned.kill("SIGKILL");

@@ -42,7 +42,11 @@ const subscribe =
   };
 
 export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
-  const child = spawn(executable, ["app-server"], { env, stdio: ["pipe", "pipe", "ignore"] });
+  const child = spawn(executable, ["app-server"], {
+    env,
+    stdio: ["pipe", "pipe", "ignore"],
+    windowsHide: true,
+  });
   const confirmStopped = makeEnsureStopped("Codex", makeStop(child));
   const pending = new Map<RequestId, PromiseWithResolvers<unknown>>();
   const openRequests = new Map<RequestId, OpenRequest>();
