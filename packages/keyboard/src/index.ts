@@ -15,23 +15,12 @@ const LABELS: Readonly<Record<string, string>> = IS_MAC
       Space: "space",
       Tab: "⇥",
     }
-  : {
-      ...ARROWS,
-      Alt: "Alt",
-      Backspace: "Backspace",
-      Control: "Ctrl",
-      Enter: "Enter",
-      Escape: "Esc",
-      Meta: "Win",
-      Shift: "Shift",
-      Space: "Space",
-      Tab: "Tab",
-    };
+  : { ...ARROWS, Control: "Ctrl", Escape: "Esc" };
 
 export const MOD_KEY = IS_MAC ? "Meta" : "Control";
 
 export const holdsMod = ({ metaKey, ctrlKey }: MouseEvent | KeyboardEvent) => (IS_MAC ? metaKey : ctrlKey);
 
-export const keyLabel = (key: string) => LABELS[key] ?? key.toUpperCase();
+export const keyLabel = (key: string) => LABELS[key] ?? (key.length === 1 ? key.toUpperCase() : key);
 
-export const withMod = (key: string) => `${keyLabel(MOD_KEY)}${IS_MAC ? "" : "+"}${key}`;
+export const withMod = (key: string) => (IS_MAC ? `⌘${key}` : `Ctrl+${key}`);

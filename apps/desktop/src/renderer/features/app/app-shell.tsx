@@ -13,7 +13,7 @@ import { HistoryControls } from "#renderer/features/history/history-controls.tsx
 import { PageHeaderHost } from "#renderer/features/shell/page-header.tsx";
 import { SidebarSlot } from "#renderer/features/shell/sidebar.tsx";
 import { WindowStrip } from "#renderer/features/shell/window-strip.tsx";
-import { windowControls } from "#renderer/lib/bridge.ts";
+import { windowControlsSide } from "#renderer/lib/bridge.ts";
 import { TargetMenu } from "#renderer/lib/target-menu.tsx";
 import { MENU_TARGETS } from "./menu-targets.tsx";
 import { useSidebarWidth } from "./sidebar-width.ts";
@@ -31,7 +31,7 @@ export const AppShell = ({ children }: { readonly children: ReactNode }) => {
         style={{ width: width.size, maxWidth: width.max }}
       >
         <div className="flex h-titlebar shrink-0 items-center px-2 app-drag">
-          {windowControls === "right" ? <img src={logo} alt="" className="ml-1 size-6" /> : null}
+          {windowControlsSide === "right" ? <img src={logo} alt="" className="ml-1 size-6" /> : null}
           <div className="ml-auto flex items-center app-no-drag">
             <IconButton
               label={COMMAND_PALETTE.label}

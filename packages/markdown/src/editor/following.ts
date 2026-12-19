@@ -1,8 +1,8 @@
 import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { type EditorView, ViewPlugin } from "@codemirror/view";
-import { holdsMod } from "@starlight/keyboard";
 import type { SyntaxNode } from "@lezer/common";
+import { holdsMod } from "@starlight/keyboard";
 import { autolinkUrl, destinationOf, linkPartsOf } from "@starlight/markdown-syntax";
 import { codeUrlOf } from "./code-urls.ts";
 import { definedDestination } from "./definitions.ts";

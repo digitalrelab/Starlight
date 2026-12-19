@@ -4,7 +4,7 @@ import { Channel } from "#shared/channels.ts";
 import { isolateContents, ISOLATED_PREFERENCES } from "./isolation.ts";
 import { watchMenu } from "./menu.ts";
 import { guardUnload } from "./unload-guard.ts";
-import { followTheme, windowControlOptions } from "./window-controls.ts";
+import { windowControls } from "./window-controls.ts";
 import { followZoom, MIN_WINDOW_SIZE } from "./zoom.ts";
 
 const EXTERNAL_URL = /^(?:https?|mailto):/i;
@@ -26,7 +26,7 @@ export const createWindow = () => {
     minWidth: MIN_WINDOW_SIZE.width,
     minHeight: MIN_WINDOW_SIZE.height,
     show: false,
-    ...windowControlOptions(),
+    ...windowControls.options(),
     backgroundColor: backgroundColor(),
     webPreferences: {
       preload: join(import.meta.dirname, "../preload/index.cjs"),
@@ -46,7 +46,7 @@ export const createWindow = () => {
   const fallback = setTimeout(show, READY_TIMEOUT_MS);
   const recolor = () => {
     window.setBackgroundColor(backgroundColor());
-    followTheme(window);
+    windowControls.recolor(window);
   };
   nativeTheme.on("updated", recolor);
   window.once("closed", () => {

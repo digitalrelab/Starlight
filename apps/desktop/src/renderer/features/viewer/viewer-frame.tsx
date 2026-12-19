@@ -43,7 +43,7 @@ export const ViewerFrame = ({
       <PagerShortcuts onPrevious={pager?.onPrevious} onNext={pager?.onNext} />
       <WindowStrip />
       <Theater.Header className="h-titlebar app-drag">
-        <Theater.Start className="ml-before-header app-no-drag">
+        <Theater.Start className="ml-header-start app-no-drag">
           <Button onClick={onClose} className="max-w-48">
             <Icon icon={ChevronLeftIcon} />
             <span className="truncate">{backTo}</span>
