@@ -49,7 +49,7 @@ export const ChatRepository = ({ chat, workingProjectId, repository }: Props) =>
         {copyId === null ? null : <ShowCopyButton copyId={copyId} />}
       </div>
       {head ? <ChatBranches chat={chat} head={head} /> : null}
-      {found?.status._tag === "Checked" ? (
+      {found && problem === null ? (
         <ChangesRow workingProjectId={workingProjectId} directory={folder} />
       ) : null}
       {!head && loading ? <div className={rowStyle()} /> : null}

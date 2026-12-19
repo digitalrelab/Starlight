@@ -2,6 +2,7 @@ import {
   type DataTag,
   experimental_streamedQuery as streamedQuery,
   focusManager,
+  hashKey,
   infiniteQueryOptions,
   mutationOptions,
   queryOptions,
@@ -360,10 +361,10 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
       structuralSharing: false,
     }),
 
-  repositories: (projectId: string) =>
+  repositories: (projectId: string | null) =>
     queryOptions({
       queryKey: [...repositoriesKey, projectId],
-      queryFn: () => client.repositories.list(projectId),
+      queryFn: projectId === null ? skipToken : () => client.repositories.list(projectId),
       refetchOnWindowFocus: "always",
     }),
 
@@ -1121,6 +1122,33 @@ const updatedMedia = (media: ReadonlyArray<Media>, updates: ReadonlyMap<string, 
   return next;
 };
 
+const shareDirectoryWatch = <Value>(
+  queryClient: QueryClient,
+  query: (projectId: string, directory: EntryRef) => { readonly queryKey: DataTag<QueryKey, Value, Error> },
+  watch: (projectId: string, directory: EntryRef, publish: (value: Value) => void) => () => void,
+) => {
+  const active = new Map<string, { users: Set<() => void>; stop: () => void }>();
+  return (projectId: string, directory: EntryRef) => {
+    const { queryKey } = query(projectId, directory);
+    const key = hashKey(queryKey);
+    let subscription = active.get(key);
+    if (!subscription) {
+      const stop = watch(projectId, directory, (value) =>
+        queryClient.setQueryData<Value>(queryKey, () => value),
+      );
+      subscription = { users: new Set(), stop };
+      active.set(key, subscription);
+    }
+    const release = () => {
+      if (!subscription.users.delete(release) || subscription.users.size > 0) return;
+      active.delete(key);
+      subscription.stop();
+    };
+    subscription.users.add(release);
+    return release;
+  };
+};
+
 const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   linkUpdates: client.links.watch,
   agentUsage: () =>
@@ -1199,18 +1227,9 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
       stop();
     };
   },
-  repository: (projectId: string, directory: EntryRef) =>
-    client.repositories.watch(projectId, directory, (repository) =>
-      queryClient.setQueryData(queries.repository(projectId, directory).queryKey, repository),
-    ),
-  committed: (projectId: string, directory: EntryRef) =>
-    client.repositories.watchCommitted(projectId, directory, (committed) =>
-      queryClient.setQueryData(queries.committed(projectId, directory).queryKey, committed),
-    ),
-  comparison: (projectId: string, directory: EntryRef) =>
-    client.comparisons.watch(projectId, directory, (comparison) =>
-      queryClient.setQueryData(queries.comparison(projectId, directory).queryKey, comparison),
-    ),
+  repository: shareDirectoryWatch(queryClient, queries.repository, client.repositories.watch),
+  committed: shareDirectoryWatch(queryClient, queries.committed, client.repositories.watchCommitted),
+  comparison: shareDirectoryWatch(queryClient, queries.comparison, client.comparisons.watch),
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {
       const byFileId = new Map<string, MediaUpdate>();

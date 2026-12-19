@@ -5,21 +5,15 @@ import {
   type FileDiff,
   type ProjectId,
 } from "@starlight/contracts";
-import { Context, Duration, Effect, Layer, Option, PubSub, RcMap, Stream } from "effect";
+import { Context, Duration, Effect, Layer, Option, RcMap, Stream } from "effect";
 import { CopyPullRequests } from "./copy-pull-requests.ts";
-import { keepRunning } from "./keep-running.ts";
 import { type CopyHistory, type GitError, ProjectStore } from "./ports.ts";
-import { refreshed } from "./refreshed.ts";
-import { type ReadableRepository, Repositories } from "./repositories.ts";
+import { refreshed, shareLatest } from "./refreshed.ts";
+import { type ReadableRepository, Repositories, type RepositoryTarget } from "./repositories.ts";
 
 const MAX_LISTED_FILES = 500;
 const MIN_REST = Duration.seconds(2);
 const IDLE: Duration.Input = "5 seconds";
-
-interface Target {
-  readonly projectId: ProjectId;
-  readonly directory: EntryRef;
-}
 
 const reasonOf = (error: GitError) =>
   error._tag === "SettingsBlocked"
@@ -61,7 +55,7 @@ export class Comparisons extends Context.Service<
         return { base, start, pullRequests: yield* copyPullRequests.list(projectId) };
       });
 
-      const observe = ({ projectId, directory }: Target) =>
+      const observe = ({ projectId, directory }: RepositoryTarget) =>
         repositories.follow(projectId, directory).pipe(
           Stream.switchMap(
             Option.match({
@@ -74,25 +68,16 @@ export class Comparisons extends Context.Service<
                 ),
             }),
           ),
-          Stream.changes,
         );
 
       const feeds = yield* RcMap.make({
         idleTimeToLive: IDLE,
-        lookup: Effect.fnUntraced(function* (target: Target) {
-          const feed = yield* PubSub.sliding<Comparison | null>({ capacity: 1, replay: 1 });
-          yield* observe(target).pipe(
-            Stream.runForEach((comparison) => PubSub.publish(feed, comparison)),
-            keepRunning(`Comparing ${target.directory.id}`),
-            Effect.forkScoped,
-          );
-          return feed;
-        }),
+        lookup: (target: RepositoryTarget) =>
+          shareLatest(`Comparing ${target.directory.id}`, observe(target)),
       });
 
       return Comparisons.of({
-        watch: (projectId, directory) =>
-          Stream.unwrap(Effect.map(RcMap.get(feeds, { projectId, directory }), Stream.fromPubSub)),
+        watch: (projectId, directory) => Stream.unwrap(RcMap.get(feeds, { projectId, directory })),
         diff: Effect.fn("Comparisons.diff")(function* (projectId, directory, file, from) {
           const found = yield* repositories.find(projectId, directory);
           if (Option.isNone(found) || !found.value.contains(file))
