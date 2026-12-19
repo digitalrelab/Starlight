@@ -137,9 +137,12 @@ export const startAppServer = (executable: string, env: NodeJS.ProcessEnv) => {
     respond(id, readServerRequest({ method, params }));
   });
 
-  const request = async <M extends Method>(method: M, params: unknown): Promise<Reply<M>> => {
+  const request = async <M extends Method>(
+    method: M,
+    params: unknown,
+    id: RequestId = next++,
+  ): Promise<Reply<M>> => {
     if (!alive) throw new Error(STOPPED);
-    const id = next++;
     const waiter = Promise.withResolvers<unknown>();
     pending.set(id, waiter);
     settle();

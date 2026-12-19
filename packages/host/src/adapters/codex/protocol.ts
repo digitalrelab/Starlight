@@ -93,6 +93,8 @@ const replies = {
   "thread/delete": Schema.Unknown,
   "thread/turns/list": TurnPage,
   "thread/revert": Schema.Unknown,
+  "thread/sample": Schema.Struct({ text: nullable(Schema.String) }),
+  "thread/sample/cancel": Schema.Unknown,
   "turn/start": Schema.Struct({ turn: Identified }),
   "turn/steer": Schema.Unknown,
   "turn/interrupt": Schema.Unknown,
