@@ -1,4 +1,5 @@
 import { ChevronDownIcon, ChevronUpIcon, Icon, SearchIcon, XIcon } from "@starlight/icons";
+import { MOD_KEY } from "@starlight/keyboard";
 import { type KeyboardEvent, type MouseEvent, type RefObject, useEffect, useRef } from "react";
 import { useEscape } from "./escape.ts";
 import { useFullscreenElement } from "./fullscreen.ts";
@@ -22,9 +23,9 @@ export interface Finding {
   readonly close: () => void;
 }
 
-const SHOW_SHORTCUT = ["Meta", "F"];
-const NEXT_SHORTCUT = ["Meta", "G"];
-const PREVIOUS_SHORTCUT = ["Shift", "Meta", "G"];
+const SHOW_SHORTCUT = [MOD_KEY, "F"];
+const NEXT_SHORTCUT = [MOD_KEY, "G"];
+const PREVIOUS_SHORTCUT = ["Shift", MOD_KEY, "G"];
 
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 

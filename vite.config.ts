@@ -30,9 +30,10 @@ const platformFiles = [
   "apps/desktop/src/main/clipboard-formats.ts",
   "apps/desktop/src/main/last-window.ts",
   "apps/desktop/src/preload/file-manager.ts",
+  "apps/desktop/src/shared/window-controls.ts",
   "packages/host/src/adapters/by-platform.ts",
   "packages/host/src/adapters/process-tree/index.ts",
-  "packages/markdown/src/editor/mod-key.ts",
+  "packages/keyboard/src/index.ts",
 ];
 
 const reactRules: OxlintOverride["rules"] = {
@@ -145,7 +146,7 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: ["packages/color/**"],
+        files: ["packages/color/**", "packages/keyboard/**"],
         rules: forbid("@starlight/*", ...nonUi, "react"),
       },
       {
@@ -213,7 +214,13 @@ export default defineConfig({
       },
       {
         files: ["packages/ui/**"],
-        rules: forbid("@starlight/*", "!@starlight/icons", "!@starlight/store", ...nonUi),
+        rules: forbid(
+          "@starlight/*",
+          "!@starlight/icons",
+          "!@starlight/keyboard",
+          "!@starlight/store",
+          ...nonUi,
+        ),
       },
       {
         files: ["packages/editor/**", "packages/store/**"],
@@ -225,6 +232,7 @@ export default defineConfig({
           "@starlight/*",
           "!@starlight/editor",
           "!@starlight/editor/*",
+          "!@starlight/keyboard",
           "!@starlight/markdown-syntax",
           "!@starlight/store",
           ...nonUi,

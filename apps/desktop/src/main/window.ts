@@ -4,7 +4,8 @@ import { Channel } from "#shared/channels.ts";
 import { isolateContents, ISOLATED_PREFERENCES } from "./isolation.ts";
 import { watchMenu } from "./menu.ts";
 import { guardUnload } from "./unload-guard.ts";
-import { followZoom, MIN_WINDOW_SIZE, TRAFFIC_LIGHT_POSITION } from "./zoom.ts";
+import { followTheme, windowControlOptions } from "./window-controls.ts";
+import { followZoom, MIN_WINDOW_SIZE } from "./zoom.ts";
 
 const EXTERNAL_URL = /^(?:https?|mailto):/i;
 const READY_TIMEOUT_MS = 5000;
@@ -25,8 +26,7 @@ export const createWindow = () => {
     minWidth: MIN_WINDOW_SIZE.width,
     minHeight: MIN_WINDOW_SIZE.height,
     show: false,
-    titleBarStyle: "hiddenInset",
-    trafficLightPosition: TRAFFIC_LIGHT_POSITION,
+    ...windowControlOptions(),
     backgroundColor: backgroundColor(),
     webPreferences: {
       preload: join(import.meta.dirname, "../preload/index.cjs"),
@@ -44,12 +44,15 @@ export const createWindow = () => {
     firstShow.resolve();
   };
   const fallback = setTimeout(show, READY_TIMEOUT_MS);
-  const followTheme = () => window.setBackgroundColor(backgroundColor());
-  nativeTheme.on("updated", followTheme);
+  const recolor = () => {
+    window.setBackgroundColor(backgroundColor());
+    followTheme(window);
+  };
+  nativeTheme.on("updated", recolor);
   window.once("closed", () => {
     appWindows.delete(window);
     clearTimeout(fallback);
-    nativeTheme.off("updated", followTheme);
+    nativeTheme.off("updated", recolor);
   });
   window.webContents.ipc.once(Channel.ready, show);
   window.webContents.setWindowOpenHandler(({ url }) => {

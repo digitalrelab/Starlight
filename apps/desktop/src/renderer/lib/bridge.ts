@@ -6,4 +6,4 @@ declare global {
   }
 }
 
-export const { fileManagerName, pathOf } = window.starlight;
+export const { fileManagerName, pathOf, windowControls } = window.starlight;

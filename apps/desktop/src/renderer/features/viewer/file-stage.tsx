@@ -1,5 +1,6 @@
 import { type Entry, type EntryRef, type FileDocument, type FileSource } from "@starlight/client";
 import type { EditorProps } from "@starlight/editor";
+import { MOD_KEY } from "@starlight/keyboard";
 import { ScrollArea, useShortcuts } from "@starlight/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
@@ -17,7 +18,7 @@ import { Pdf } from "./pdf.tsx";
 import { coverUrl, pictureUrl, presentationOf } from "./presentation.ts";
 import { StatusSlot } from "./status-slot.ts";
 
-const SAVE_SHORTCUT = ["Meta", "S"];
+const SAVE_SHORTCUT = [MOD_KEY, "S"];
 
 type Editing = ReturnType<typeof useFileSession>;
 

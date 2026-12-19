@@ -1,17 +1,10 @@
 import { type BrowserWindow, type Rectangle, type Size, screen } from "electron";
 import { Channel } from "#shared/channels.ts";
 import { MAIN_AREA_MIN_WIDTH, SIDEBAR_MIN_WIDTH } from "#shared/layout.ts";
-import { TITLEBAR_HEIGHT, titlebarHeight } from "#shared/zoom.ts";
+import { fitTitlebar } from "./window-controls.ts";
 
 export const MIN_WINDOW_SIZE = { width: 720, height: 480 };
 const MIN_PAGE_SIZE = { width: SIDEBAR_MIN_WIDTH + MAIN_AREA_MIN_WIDTH, height: 400 };
-
-export const TRAFFIC_LIGHT_POSITION = { x: 14, y: 13 };
-
-const trafficLightPosition = (factor: number) => ({
-  x: TRAFFIC_LIGHT_POSITION.x,
-  y: TRAFFIC_LIGHT_POSITION.y + Math.round((titlebarHeight(factor) - TITLEBAR_HEIGHT) / 2),
-});
 
 const minimumSize = (factor: number, workArea: Size): Size => {
   const minimum = (side: keyof Size) =>
@@ -52,7 +45,7 @@ export const followZoom = (window: BrowserWindow) => {
       window.setBounds(growWithin(workArea, bounds, minimum));
     }
     limitSize();
-    window.setWindowButtonPosition(trafficLightPosition(factor));
+    fitTitlebar(window, factor);
   };
 
   window.webContents.ipc.on(Channel.zoom, (_event, next: number) => {
