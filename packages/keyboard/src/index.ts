@@ -23,4 +23,4 @@ export const holdsMod = ({ metaKey, ctrlKey }: MouseEvent | KeyboardEvent) => (I
 
 export const keyLabel = (key: string) => LABELS[key] ?? (key.length === 1 ? key.toUpperCase() : key);
 
-export const withMod = (key: string) => (IS_MAC ? `⌘${key}` : `Ctrl+${key}`);
+export const withMod = (key: string) => [keyLabel(MOD_KEY), key].join(IS_MAC ? "" : "+");
