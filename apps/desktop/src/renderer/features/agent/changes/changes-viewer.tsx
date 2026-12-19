@@ -31,7 +31,7 @@ interface Props {
 export const ChangesViewer = ({ chat, item, onShow, onClose }: Props) => {
   const { projectId, workingProjectId, title } = chat;
   const comparedProjectId = workingProjectId ?? projectId;
-  const { data: repository } = useOnlyRepository(comparedProjectId);
+  const { data: repository } = useOnlyRepository(workingProjectId);
   const missing = workingProjectId === null || repository === null;
   const directory = missing ? null : (repository?.folder ?? null);
   const latest = useComparison(comparedProjectId, directory);

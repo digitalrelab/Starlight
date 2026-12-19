@@ -16,9 +16,9 @@ export const useChatPanel = (
   processes: ReadonlyArray<AgentProcess>,
   shownSubagents: ShownSubagents,
 ) => {
-  const { id, projectId, workingProjectId } = chat;
+  const { id, workingProjectId } = chat;
   const repositoryCard = usePanel(repositoryPanel);
-  const { data: repository, isFetched, isFetching } = useOnlyRepository(workingProjectId ?? projectId);
+  const { data: repository, isFetched, isFetching } = useOnlyRepository(workingProjectId);
   const hasCards = repository || processes.some(isShownServer) || shownSubagents.subagents.length > 0;
 
   const panel =

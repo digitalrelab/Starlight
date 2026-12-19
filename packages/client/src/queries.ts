@@ -360,10 +360,10 @@ const createQueries = (client: StarlightClient, deletedProjects: ReadonlySet<str
       structuralSharing: false,
     }),
 
-  repositories: (projectId: string) =>
+  repositories: (projectId: string | null) =>
     queryOptions({
       queryKey: [...repositoriesKey, projectId],
-      queryFn: () => client.repositories.list(projectId),
+      queryFn: projectId === null ? skipToken : () => client.repositories.list(projectId),
       refetchOnWindowFocus: "always",
     }),
 
