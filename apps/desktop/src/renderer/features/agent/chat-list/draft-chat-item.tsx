@@ -22,7 +22,7 @@ export const DraftChatItem = ({ draft, rowSelection }: Props) => {
   return (
     <NavItem
       trailing={<DraftGlyph />}
-      detail={DRAFT_LABEL}
+      detail={<span aria-hidden>{DRAFT_LABEL}</span>}
       render={<Link {...link} />}
       menu={{
         label: "Draft actions",
