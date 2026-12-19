@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { type StartPick, toStartPick } from "#renderer/features/worktrees/start-pick.ts";
 import { defineFamily } from "#renderer/lib/define-family.ts";
 import { anyString, defineStored, defineStoredFamily, json } from "#renderer/lib/storage.ts";
+import { useStableItems } from "#renderer/lib/use-stable-items.ts";
 import { deleteDraftImages, draftImageIds, type DraftImageList } from "./draft-images.ts";
 import { toSentText } from "./image-references.ts";
 
@@ -163,7 +164,10 @@ const draftTimes = (chatIds: ReadonlyArray<string>): ReadableStore<ReadonlyMap<s
   };
 };
 
-export const useDraftEditTimes = (chatIds: ReadonlyArray<string>) => useStore(draftTimes(chatIds));
+export const useDraftEditTimes = (chatIds: ReadonlyArray<string>) => {
+  const ids = useStableItems(chatIds);
+  return useStore(draftTimes(ids));
+};
 
 export const useDraftedIds = (chatIds: ReadonlyArray<string>) => [...useDraftEditTimes(chatIds).keys()];
 

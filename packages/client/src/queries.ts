@@ -40,6 +40,7 @@ import {
   type DeviceCode,
   type Crumb,
   type Listing,
+  type Media,
   type MediaUpdate,
   type ModelChoice,
   type PageRequest,
@@ -1097,6 +1098,18 @@ const withMessage = (detail: ChatDetail, message: ChatMessage): ChatDetail => ({
   },
 });
 
+const updatedMedia = (media: ReadonlyArray<Media>, updates: ReadonlyMap<string, MediaUpdate>) => {
+  let next: Array<Media> | undefined;
+  media.forEach((item, index) => {
+    const update = updates.get(item.fileId);
+    if (!update || (item.placeholder === update.placeholder && item.transparent === update.transparent))
+      return;
+    next ??= media.slice();
+    next[index] = { ...item, ...update };
+  });
+  return next;
+};
+
 const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, queries: Queries) => ({
   linkUpdates: client.links.watch,
   agentUsage: () =>
@@ -1180,17 +1193,19 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     ),
   media: (projectId: string, directory: EntryRef) =>
     client.media.process(projectId, directory, (updates) => {
-      const byFileId = new Map<unknown, MediaUpdate>(updates.map((update) => [update.fileId, update]));
-      queryClient.setQueryData(queries.media(projectId, directory).queryKey, (media) =>
-        media?.map((item) => {
-          const update = byFileId.get(item.fileId);
-          return update ? { ...item, ...update } : item;
-        }),
+      const byFileId = new Map<string, MediaUpdate>();
+      for (const update of updates) byFileId.set(update.fileId, update);
+      queryClient.setQueryData(
+        queries.media(projectId, directory).queryKey,
+        (media) => media && updatedMedia(media, byFileId),
       );
       const prefix = detailsKey(projectId, directory);
       const affected: QueryFilters = {
         queryKey: prefix,
-        predicate: ({ queryKey }) => byFileId.has(queryKey[prefix.length]),
+        predicate: ({ queryKey }) => {
+          const fileId = queryKey[prefix.length];
+          return typeof fileId === "string" && byFileId.has(fileId);
+        },
       };
       void queryClient.cancelQueries(affected).then(() => queryClient.invalidateQueries(affected));
     }),
