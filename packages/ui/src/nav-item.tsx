@@ -61,17 +61,12 @@ const NavItemControl = ({
         children: (
           <>
             {icon ? (
-              <span
-                className={cn(
-                  "flex text-subtle group-highlighted:text-inherit group-aria-[current=page]:text-inherit",
-                  detail && "h-9 pt-0.5",
-                )}
-              >
+              <span className="flex text-subtle group-highlighted:text-inherit group-aria-[current=page]:text-inherit">
                 {renderGlyph(icon)}
               </span>
             ) : null}
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="flex items-center gap-2">
+              <span className={cn("flex items-center gap-2", !trailing && "nav-active:pr-6")}>
                 <span className="min-w-0 flex-1 truncate text-left nav-active:mask-r-from-[calc(100%-1.5rem)] nav-active:text-clip">
                   {children}
                 </span>
@@ -86,19 +81,15 @@ const NavItemControl = ({
     ),
   });
 
-export const NavItem = ({ menu, className, ...props }: NavItemProps) =>
+export const NavItem = ({ menu, ...props }: NavItemProps) =>
   menu ? (
     <ContextMenu.Root>
       <div className="group/nav relative">
-        <ContextMenu.Trigger
-          render={
-            <NavItemControl className={cn(!props.trailing && "nav-active:pr-8", className)} {...props} />
-          }
-        />
+        <ContextMenu.Trigger render={<NavItemControl {...props} />} />
         <NavMenuButton menu={menu} className="absolute top-0 right-1 h-8" />
       </div>
       <ContextMenu.Popup>{menu.items}</ContextMenu.Popup>
     </ContextMenu.Root>
   ) : (
-    <NavItemControl className={className} {...props} />
+    <NavItemControl {...props} />
   );

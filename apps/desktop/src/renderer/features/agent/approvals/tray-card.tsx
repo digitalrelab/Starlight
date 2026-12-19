@@ -1,6 +1,7 @@
 import { Icon, type IconProps } from "@starlight/icons";
 import { cn, ScrollArea } from "@starlight/ui";
 import type { ReactNode } from "react";
+import { STATUS_LABELS } from "#renderer/features/agent/status-looks.ts";
 import { formatNumber } from "#renderer/lib/format.ts";
 import { AskedBy } from "./asked-by.tsx";
 import type { RequestProps } from "./card-props.ts";
@@ -14,7 +15,7 @@ interface RootProps {
 }
 
 const Root = ({ aside, actions, children }: RootProps) => (
-  <section aria-label="Needs OK" className="flex min-h-0 flex-col gap-4 p-4">
+  <section aria-label={STATUS_LABELS.waiting} className="flex min-h-0 flex-col gap-4 p-4">
     {children}
     <footer className="flex shrink-0 items-center gap-4">
       <div className="min-w-0 flex-1">{aside}</div>

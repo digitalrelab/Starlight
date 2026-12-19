@@ -22,13 +22,13 @@
 }
 
 @custom-variant nav-active {
-  :is(
-      .group\/nav:hover,
-      .group\/nav:has(:focus-visible),
-      .group\/nav:has(> [data-popup-open]),
-      .group\/nav:has([aria-expanded="true"])
-    )
-    & {
+  @variant group-hover/nav {
+    @slot;
+  }
+  @variant group-has-focus-visible/nav {
+    @slot;
+  }
+  @variant group-engaged/nav {
     @slot;
   }
 }

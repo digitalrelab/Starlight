@@ -32,7 +32,6 @@ export const STATUS_LABELS: Record<ActiveStatus, string> = {
 
 export interface StatusNotice extends Look {
   readonly tone: "warning" | "danger";
-  readonly color: string;
   readonly label: string;
 }
 

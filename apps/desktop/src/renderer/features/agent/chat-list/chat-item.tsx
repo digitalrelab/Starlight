@@ -43,7 +43,7 @@ export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
   const glyph = <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />;
   const layout = {
     icon: idleIcon ? glyph : undefined,
-    detail: age === undefined ? undefined : <ChatDetail chat={chat} age={age} status={notice} />,
+    detail: age === undefined ? undefined : <ChatDetail chat={chat} age={age} notice={notice} />,
   };
 
   if (renaming) {
