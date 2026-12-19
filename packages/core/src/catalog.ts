@@ -44,14 +44,16 @@ type Extractions<A> = RcMap.RcMap<Extraction<A>, Option.Option<A>>;
 const makeExtractions = <A>() =>
   RcMap.make({ lookup: ({ extractor, file }: Extraction<A>) => extractor.extract(file) });
 
-const snapshotOf = ({ fileId, id, key, kind, size, modifiedAt }: IdentifiedFile): IdentifiedFile => ({
-  fileId,
-  id,
-  key,
-  kind,
-  size,
-  modifiedAt,
-});
+const snapshots = new WeakMap<IdentifiedFile, IdentifiedFile>();
+
+const snapshotOf = (entry: IdentifiedFile): IdentifiedFile => {
+  const known = snapshots.get(entry);
+  if (known) return known;
+  const { fileId, id, key, kind, size, modifiedAt } = entry;
+  const snapshot = { fileId, id, key, kind, size, modifiedAt };
+  snapshots.set(entry, snapshot);
+  return snapshot;
+};
 
 const isFresh = (
   stored: StoredFact | undefined,
@@ -103,11 +105,11 @@ const newFact = <A>(
 export class Catalog extends Context.Service<
   Catalog,
   {
-    readonly directory: <F extends keyof ProbedFacts>(
+    readonly probe: <F extends keyof ProbedFacts>(
       fact: F,
       driver: SourceDriver,
-      directory: EntryRef,
       entries: ReadonlyArray<IdentifiedEntry>,
+      directory?: EntryRef,
     ) => Effect.Effect<ReadonlyMap<EntryId, ProbedFacts[F]>>;
     readonly entry: <F extends keyof ProbedFacts>(
       fact: F,
@@ -210,35 +212,26 @@ export class Catalog extends Context.Service<
         }),
       });
 
+      const probe = <F extends keyof ProbedFacts>(
+        fact: F,
+        driver: SourceDriver,
+        entries: ReadonlyArray<IdentifiedEntry>,
+        directory?: EntryRef,
+      ) =>
+        Effect.gen(function* () {
+          const extractor = driver.extractors[fact];
+          const accepted = entries.filter(extractor.accepts);
+          if (accepted.length === 0) return new Map<EntryId, ProbedFacts[F]>();
+          const stored = yield* directory
+            ? store.inDirectory({ source: directory.source, fact }, directory.id)
+            : store.ofFiles(fact, fileIdsOf(accepted));
+          return yield* resolve(fact, probedFormat(fact), extractor, extractions[fact], accepted, stored);
+        });
+
       return Catalog.of({
-        directory: (fact, driver, directory, entries) =>
-          Effect.gen(function* () {
-            const extractor = driver.extractors[fact];
-            const stored = yield* store.inDirectory({ source: directory.source, fact }, directory.id);
-            return yield* resolve(
-              fact,
-              probedFormat(fact),
-              extractor,
-              extractions[fact],
-              entries.filter(extractor.accepts),
-              stored,
-            );
-          }),
+        probe,
         entry: (fact, driver, entry) =>
-          Effect.gen(function* () {
-            const extractor = driver.extractors[fact];
-            if (!extractor.accepts(entry)) return Option.none();
-            const stored = yield* store.ofFiles(fact, [entry.fileId]);
-            const values = yield* resolve(
-              fact,
-              probedFormat(fact),
-              extractor,
-              extractions[fact],
-              [entry],
-              stored,
-            );
-            return Option.fromNullishOr(values.get(entry.id));
-          }),
+          Effect.map(probe(fact, driver, [entry]), (values) => Option.fromNullishOr(values.get(entry.id))),
         probed: (fact, driver, entries) =>
           Effect.map(
             store.ofFiles(fact, fileIdsOf(entries)),

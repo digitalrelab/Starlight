@@ -28,9 +28,21 @@ const reader =
       Effect.map(Option.fromNullishOr),
     );
 
-const imageDimensions = reader(({ id, size }) => readImageDimensions(id, size));
+const perSnapshot = <A>(load: (file: FileSnapshot) => Promise<A>) => {
+  const reads = new WeakMap<FileSnapshot, Promise<A>>();
+  return (file: FileSnapshot) => {
+    const known = reads.get(file);
+    if (known) return known;
+    const reading = load(file);
+    reads.set(file, reading);
+    void reading.catch(() => reads.delete(file));
+    return reading;
+  };
+};
 
-const videoDimensions = reader(async ({ id, size }) => (await readVideoHeader(id, size))?.dimensions ?? null);
+const imageDimensions = reader(perSnapshot(({ id, size }) => readImageDimensions(id, size)));
+const videoHeader = perSnapshot(({ id, size }) => readVideoHeader(id, size));
+const videoDimensions = reader(async (file) => (await videoHeader(file))?.dimensions ?? null);
 
 const FORMATS: ReadonlyArray<Format> = [
   { extensions: IMAGE_EXTENSIONS, thumbnail: imageDimensions, dimensions: imageDimensions },
@@ -38,12 +50,12 @@ const FORMATS: ReadonlyArray<Format> = [
     extensions: VIDEO_EXTENSIONS,
     thumbnail: videoDimensions,
     dimensions: videoDimensions,
-    duration: reader(async ({ id, size }) => (await readVideoHeader(id, size))?.duration ?? null),
+    duration: reader(async (file) => (await videoHeader(file))?.duration ?? null),
   },
   {
     extensions: AUDIO_EXTENSIONS,
-    thumbnail: reader(({ id }) => readAudioCover(id)),
-    duration: reader(({ id }) => readAudioDuration(id)),
+    thumbnail: reader(readAudioCover),
+    duration: reader(readAudioDuration),
   },
   { extensions: PAGE_FILE_EXTENSIONS, thumbnail: () => Effect.succeed(Option.some(PAGE_VIEWPORT)) },
 ];
