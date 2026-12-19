@@ -194,6 +194,18 @@ const Row = memo(
   },
 );
 
+const useRowKeys = (
+  messages: ReadonlyArray<ChatMessage>,
+  draftId: string | undefined,
+  queued: ChatQueue["messages"],
+) => {
+  "use memo";
+  const keys = messages.map(({ id }) => id);
+  if (draftId !== undefined) keys.push(draftId);
+  for (const { id } of queued) keys.push(id);
+  return { keys, getItemKey: (index: number) => keys[index] ?? index };
+};
+
 const useHold = (lastId: string | null, idle: boolean) => {
   const [heldAt, setHeldAt] = useState<string | null>();
   const hold = () => {
@@ -260,20 +272,22 @@ export const Transcript = ({
   const recordScrollTop = () => {
     scrollTop.current = viewport.current?.scrollTop ?? 0;
   };
-  const sent: ReadonlyArray<TranscriptMessage> = [
-    ...messages,
-    ...(draft ? [{ id: draft.id, role: "assistant" as const, parts: draft.parts }] : []),
-  ];
-  const rows = [...sent, ...queue.messages];
+  const { keys, getItemKey } = useRowKeys(messages, draft?.id, queue.messages);
+  const sentCount = keys.length - queue.messages.length;
+  const messageAt = (index: number): TranscriptMessage | undefined => {
+    if (index < messages.length) return messages[index];
+    if (draft && index === messages.length) return { id: draft.id, role: "assistant", parts: draft.parts };
+    return queue.messages[index - sentCount];
+  };
   const canSteer = isSteerable(draft);
-  const steeringEnd = sent.length + queue.messages.filter(({ steering }) => steering).length;
-  const lastId = sent.at(-1)?.id ?? null;
+  const steeringEnd = sentCount + queue.messages.filter(({ steering }) => steering).length;
+  const lastId = keys[sentCount - 1] ?? null;
   const needsSetup = chat.workingProjectId === null && draft === null;
   const { held, hold } = useHold(lastId, draft === null);
   const [lastPlayedId, setLastPlayedId] = useState<string | null>(null);
-  const selectedRows = useSelectedRows(list, rows);
+  const selectedRows = useSelectedRows(list, keys);
   const virtualizer = useVirtualizer({
-    count: rows.length,
+    count: keys.length,
     getScrollElement: () => viewport.current,
     observeElementRect: (instance, onChange) =>
       observeElementRect(instance, (rect) => {
@@ -286,15 +300,12 @@ export const Transcript = ({
       elementScroll(offset, options, instance);
       recordScrollTop();
     },
-    getItemKey: (index) => rows[index]?.id ?? index,
+    getItemKey,
     estimateSize: () => ESTIMATED_MESSAGE_HEIGHT,
     paddingStart: START_SPACE,
     paddingEnd: END_SPACE,
     overscan: 4,
-    rangeExtractor: keepMounted(
-      rows.findIndex(({ id }) => id === lastPlayedId),
-      ...selectedRows,
-    ),
+    rangeExtractor: keepMounted(lastPlayedId === null ? -1 : keys.indexOf(lastPlayedId), ...selectedRows),
     anchorTo: held ? "start" : "end",
     followOnAppend: true,
     scrollEndThreshold: AT_END_WITHIN_PX,
@@ -336,10 +347,10 @@ export const Transcript = ({
           >
             <ScrollAreaContentObserver />
             {virtualizer.getVirtualItems().map((row) => {
-              const message = rows[row.index];
+              const message = messageAt(row.index);
               if (!message) return null;
               const pending = message.id === draft?.id;
-              const queued = row.index >= sent.length;
+              const queued = row.index >= sentCount;
               const saved = messages[row.index];
               const startedAt = saved ? startOf(saved) : pending ? draft?.startedAt : undefined;
               const followsBreak =
@@ -355,7 +366,7 @@ export const Transcript = ({
                   className={cn(
                     "absolute inset-x-0 top-0 flex flex-col gap-chat-block transition-opacity",
                     dimmed && "opacity-50",
-                    spaceAbove(message, rows[row.index - 1], followsBreak),
+                    spaceAbove(message, messageAt(row.index - 1), followsBreak),
                   )}
                   style={{ transform: `translateY(${row.start}px)` }}
                 >

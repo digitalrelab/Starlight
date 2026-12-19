@@ -412,7 +412,7 @@ export class Chats extends Context.Service<
     readonly edits: (id: ChatId, messageId: string, file: EntryRef) => Effect.Effect<ReadonlyArray<Hunk>>;
     readonly markRead: (ids: ReadonlyArray<ChatId>) => Effect.Effect<void>;
     readonly listChanges: Stream.Stream<void>;
-    readonly watch: (id: ChatId) => Stream.Stream<ChatEvent, ChatNotFound>;
+    readonly watch: (id: ChatId, historyRevision: number | null) => Stream.Stream<ChatEvent, ChatNotFound>;
     readonly reportMerge: (id: ChatId, merge: PullRequestMerged) => Effect.Effect<boolean>;
     readonly settledTurns: Stream.Stream<AgentProviderId>;
     readonly activity: Stream.Stream<Activity>;
@@ -1177,26 +1177,37 @@ export class Chats extends Context.Service<
         yield* Effect.ignoreCause(advanceQueue(id), { log: true });
       });
 
-      const unsavedAfter = (chatId: ChatId, messages: ReadonlyArray<ChatMessage>) => {
-        const reply = unsaved.get(chatId);
-        return reply && !messages.some(({ id }) => id === reply.id) ? [reply] : [];
-      };
+      const historyOf = Effect.fnUntraced(function* (id: ChatId) {
+        const messages = yield* store.messages(id);
+        const reply = unsaved.get(id);
+        return {
+          messages,
+          unsavedReply: reply && !messages.some((each) => each.id === reply.id) ? reply : null,
+        };
+      });
 
-      const get = (id: ChatId) =>
-        Effect.gen(function* () {
-          const { chat, context } = yield* find(id);
-          const messages = yield* store.messages(id);
-          const detail: ChatDetail = {
-            chat,
-            context,
-            messages: [...messages, ...unsavedAfter(id, messages).map(withUnsavedNotice)],
-            draft: drafts.get(id) ?? null,
-            queue: yield* queueOf(id),
-            approvals: approvals.pending(id),
-            processes: processes.overview(id),
-          };
-          return detail;
-        });
+      const chatState = Effect.fnUntraced(function* ({ chat, context }: StoredChat) {
+        const { id } = chat;
+        return {
+          chat,
+          context,
+          draft: drafts.get(id) ?? null,
+          queue: yield* queueOf(id),
+          approvals: approvals.pending(id),
+          processes: processes.overview(id),
+        };
+      });
+
+      const detailOf = Effect.fnUntraced(function* (stored: StoredChat) {
+        const { messages, unsavedReply } = yield* historyOf(stored.chat.id);
+        return {
+          ...(yield* chatState(stored)),
+          historyRevision: unsavedReply ? null : stored.historyRevision,
+          messages: unsavedReply ? [...messages, withUnsavedNotice(unsavedReply)] : messages,
+        };
+      });
+
+      const get = (id: ChatId) => Effect.flatMap(find(id), detailOf);
 
       const publishSnapshot = (id: ChatId) =>
         withTitleHeld(
@@ -1297,8 +1308,9 @@ export class Chats extends Context.Service<
         );
         return Effect.gen(function* () {
           yield* FiberMap.remove(retries, id);
-          const saved = yield* store.messages(id);
-          const found = planRewind([...saved, ...unsavedAfter(id, saved)], yield* store.turns(id), messageId);
+          const { messages, unsavedReply } = yield* historyOf(id);
+          const history = unsavedReply ? [...messages, unsavedReply] : messages;
+          const found = planRewind(history, yield* store.turns(id), messageId);
           if (Option.isNone(found)) return yield* cancel;
           const { since, removed, keptUpdates, turns: turnIds } = found.value;
           const cut = yield* cutSession(stored, turnIds).pipe(
@@ -1621,7 +1633,7 @@ export class Chats extends Context.Service<
                 Effect.fnUntraced(function* () {
                   const messages = yield* store.messages(id);
                   const last = messages.at(-1);
-                  if (last?.role === "assistant") yield* store.removeMessage(last.id);
+                  if (last?.role === "assistant") yield* store.removeMessage(id, last.id);
                   yield* audit.record({ actor: yield* CurrentActor, action: "RetrySetup", target: id });
                   yield* publishSnapshot(id);
                   return promptsForNewSession(messages);
@@ -1780,13 +1792,17 @@ export class Chats extends Context.Service<
         edits: store.edits,
         markRead: (ids) => Effect.andThen(store.markRead(ids), listChanged),
         listChanges,
-        watch: (id) =>
+        watch: (id, historyRevision) =>
           Stream.unwrap(
             Effect.gen(function* () {
               const subscription = yield* PubSub.subscribe(events);
-              const detail = yield* get(id);
+              const stored = yield* find(id);
+              const initial: ChatEvent =
+                historyRevision === stored.historyRevision && !unsaved.has(id)
+                  ? { _tag: "HistoryUnchanged", state: yield* chatState(stored) }
+                  : { _tag: "Snapshot", detail: yield* detailOf(stored) };
               return Stream.concat(
-                Stream.make({ _tag: "Snapshot", detail } as const),
+                Stream.make(initial),
                 Stream.fromSubscription(subscription).pipe(
                   Stream.filter((published) => published.chatId === id),
                   Stream.map((published) => published.event),

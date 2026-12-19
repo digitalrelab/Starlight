@@ -843,4 +843,8 @@ export const migrations = Migrator.fromRecord({
       ) WITHOUT ROWID
     `;
   }),
+  "0063_chat_history_revision": Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`ALTER TABLE chats ADD COLUMN history_revision INTEGER NOT NULL DEFAULT 0`;
+  }),
 });

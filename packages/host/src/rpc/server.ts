@@ -188,7 +188,7 @@ const HandlersLive = HostRpcs.toLayer(
       GetChatEdits: ({ chatId, messageId, file }) => chats.edits(chatId, messageId, file),
       MarkChatsRead: ({ chatIds }) => chats.markRead(chatIds),
       WatchChats: () => chats.listChanges,
-      WatchChat: ({ chatId }) => chats.watch(chatId),
+      WatchChat: ({ chatId, historyRevision }) => chats.watch(chatId, historyRevision),
     });
   }),
 );

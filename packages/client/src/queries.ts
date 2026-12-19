@@ -1084,19 +1084,22 @@ const createMutations = (
     }),
 });
 
-const hasMessage = ({ messages }: ChatDetail, id: string) => messages.some((message) => message.id === id);
+const messageIndex = ({ messages }: ChatDetail, id: string) =>
+  messages.findLastIndex((each) => each.id === id);
 
-const withMessage = (detail: ChatDetail, message: ChatMessage): ChatDetail => ({
-  ...detail,
-  messages: hasMessage(detail, message.id)
-    ? detail.messages.map((each) => (each.id === message.id ? message : each))
-    : [...detail.messages, message],
-  draft: detail.draft?.id === message.id ? null : detail.draft,
-  queue: {
-    ...detail.queue,
-    messages: detail.queue.messages.filter(({ id }) => id !== message.id),
-  },
-});
+const withMessage = (detail: ChatDetail, message: ChatMessage): ChatDetail => {
+  const index = messageIndex(detail, message.id);
+  return {
+    ...detail,
+    historyRevision: null,
+    messages: index < 0 ? [...detail.messages, message] : detail.messages.with(index, message),
+    draft: detail.draft?.id === message.id ? null : detail.draft,
+    queue: {
+      ...detail.queue,
+      messages: detail.queue.messages.filter(({ id }) => id !== message.id),
+    },
+  };
+};
 
 const updatedMedia = (media: ReadonlyArray<Media>, updates: ReadonlyMap<string, MediaUpdate>) => {
   let next: Array<Media> | undefined;
@@ -1133,10 +1136,13 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
     const update = (change: (detail: ChatDetail) => ChatDetail) =>
       queryClient.setQueryData(queryKey, (detail) => detail && change(detail));
 
-    return client.chats.watch(id, (event) => {
+    const historyRevision = queryClient.getQueryData(queryKey)?.historyRevision ?? null;
+    return client.chats.watch(id, historyRevision, (event) => {
       switch (event._tag) {
         case "Snapshot":
           return queryClient.setQueryData(queryKey, event.detail);
+        case "HistoryUnchanged":
+          return update((detail) => ({ ...detail, ...event.state }));
         case "TitleChanged":
           return update((detail) => ({ ...detail, chat: { ...detail.chat, title: event.title } }));
         case "ContextChanged":
@@ -1144,7 +1150,11 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
         case "DraftStarted":
           return update((current) => {
             const detail = event.messages.reduce(withMessage, current);
-            return hasMessage(detail, event.draft.id) ? detail : { ...detail, draft: event.draft };
+            const { draft } = event;
+            if (detail.draft?.id === draft.id) {
+              if (detail.draft.revision > draft.revision) return detail;
+            } else if (messageIndex(detail, draft.id) >= 0) return detail;
+            return { ...detail, draft };
           });
         case "DraftChanged":
           return update((detail) =>
