@@ -13,12 +13,7 @@ interface Props {
 }
 
 export const NavMenuButton = ({ menu, className }: Props) => (
-  <div
-    className={cn(
-      "flex items-center opacity-0 group-has-focus-visible/nav:opacity-100 group-hover/nav:opacity-100 group-engaged/nav:opacity-100",
-      className,
-    )}
-  >
+  <div className={cn("flex items-center opacity-0 nav-active:opacity-100", className)}>
     <ActionsMenu label={menu.label} size="sm">
       {menu.items}
     </ActionsMenu>

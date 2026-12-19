@@ -8,7 +8,7 @@ import { useHasDraft } from "#renderer/features/agent/chat-drafts.ts";
 import { ChatMenuItems } from "#renderer/features/agent/chat-menu-items.tsx";
 import { ChatNameField } from "#renderer/features/agent/chat-name-field.tsx";
 import { activeStatus, needsAttention } from "#renderer/features/agent/chat-status.ts";
-import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
+import { STATUS_LABELS, STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { OpenMenuItems } from "#renderer/features/navigation/open-menu-items.tsx";
 import { useModelName } from "#renderer/features/providers/use-model-name.ts";
@@ -22,11 +22,10 @@ interface Props {
   readonly chat: ChatSummary;
   readonly age?: string;
   readonly idleIcon?: IconProps["icon"];
-  readonly detailed?: boolean;
   readonly rowSelection?: RowSelection;
 }
 
-export const ChatItem = ({ chat, age, idleIcon, detailed = false, rowSelection }: Props) => {
+export const ChatItem = ({ chat, age, idleIcon, rowSelection }: Props) => {
   const { id, title, head } = chat;
   const [renaming, setRenaming] = useState(false);
   const row = useRef<HTMLAnchorElement>(null);
@@ -40,11 +39,11 @@ export const ChatItem = ({ chat, age, idleIcon, detailed = false, rowSelection }
   const details = [head && headName(head), modelName].filter(Boolean);
   const card = useListTooltipCard(<ChatCard chat={chat} status={status} />);
 
-  const replying = status === "replying";
   const notice = status && STATUS_NOTICES[status];
+  const glyph = <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />;
   const layout = {
-    icon: <ChatGlyph status={status} drafted={drafted} idleIcon={idleIcon} />,
-    detail: detailed ? <ChatDetail chat={chat} notice={notice} /> : undefined,
+    icon: idleIcon ? glyph : undefined,
+    detail: age === undefined ? undefined : <ChatDetail chat={chat} age={age} />,
   };
 
   if (renaming) {
@@ -75,17 +74,14 @@ export const ChatItem = ({ chat, age, idleIcon, detailed = false, rowSelection }
       onClick={rowSelection?.onClick}
       {...layout}
       tone={emphasized ? notice?.tone : undefined}
-      trailing={replying ? null : age}
+      trailing={!idleIcon && (status || drafted) ? glyph : undefined}
+      trailingLabel={
+        status === "waiting" ? <span className={notice?.color}>{STATUS_LABELS.waiting}</span> : undefined
+      }
       aria-description={details.join(", ")}
       {...card}
     >
-      {emphasized ? (
-        <strong className="font-semibold">{title}</strong>
-      ) : (
-        <span className={replying ? "text-subtle group-aria-[current=page]:text-inherit" : undefined}>
-          {title}
-        </span>
-      )}
+      {emphasized ? <strong className="font-semibold">{title}</strong> : title}
     </NavItem>
   );
 };

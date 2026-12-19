@@ -21,6 +21,18 @@
   }
 }
 
+@custom-variant nav-active {
+  :is(
+      .group\/nav:hover,
+      .group\/nav:has(:focus-visible),
+      .group\/nav:has(> [data-popup-open]),
+      .group\/nav:has([aria-expanded="true"])
+    )
+    & {
+    @slot;
+  }
+}
+
 @utility scroll-fade-y {
   --scroll-fade: 2rem;
   mask-image: linear-gradient(

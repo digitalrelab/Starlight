@@ -80,9 +80,9 @@ const AGE_UNITS = [
   { suffix: "m", size: MINUTE_MS },
 ] as const;
 
-export const formatAge = (ms: number) => {
+export const formatAgo = (ms: number) => {
   const unit = AGE_UNITS.find(({ size }) => ms >= size);
-  return unit ? `${Math.floor(ms / unit.size)}${unit.suffix}` : "now";
+  return unit ? `${Math.floor(ms / unit.size)}${unit.suffix} ago` : "just now";
 };
 
 const SPAN_UNITS = [

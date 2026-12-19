@@ -13,7 +13,7 @@ interface StatusLook extends Look {
 
 export const STATUS_LOOKS: Readonly<Record<SubagentStatus, StatusLook>> = {
   running: { ...WORKING, label: "Working" },
-  waiting: { ...WAITING, label: "Needs your OK" },
+  waiting: { ...WAITING, label: "Needs OK" },
   background: { ...WORKING, label: "In background" },
   done: { icon: CheckIcon, label: "Finished" },
   failed: { ...FAILED_STEP, label: "Failed" },

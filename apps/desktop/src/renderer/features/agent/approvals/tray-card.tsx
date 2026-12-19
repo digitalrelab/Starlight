@@ -14,7 +14,7 @@ interface RootProps {
 }
 
 const Root = ({ aside, actions, children }: RootProps) => (
-  <section aria-label="Needs your OK" className="flex min-h-0 flex-col gap-4 p-4">
+  <section aria-label="Needs OK" className="flex min-h-0 flex-col gap-4 p-4">
     {children}
     <footer className="flex shrink-0 items-center gap-4">
       <div className="min-w-0 flex-1">{aside}</div>

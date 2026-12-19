@@ -18,6 +18,7 @@ export interface NavItemProps extends useRender.ComponentProps<"button"> {
   readonly selected?: boolean | undefined;
   readonly tone?: keyof typeof TONES | undefined;
   readonly trailing?: ReactNode;
+  readonly trailingLabel?: ReactNode;
   readonly detail?: ReactNode;
 }
 
@@ -37,6 +38,7 @@ const NavItemControl = ({
   icon,
   tone = "neutral",
   trailing,
+  trailingLabel,
   detail,
   selected,
   render,
@@ -72,10 +74,27 @@ const NavItemControl = ({
             ) : null}
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 truncate text-left">{children}</span>
+                <span className="min-w-0 flex-1 truncate text-left nav-active:mask-r-from-[calc(100%-1.5rem)] nav-active:text-clip">
+                  {children}
+                </span>
                 {trailing ? (
-                  <span className="min-w-6 shrink-0 text-right text-xs text-subtlest tabular-nums group-has-focus-visible/nav:opacity-0 group-hover/nav:opacity-0 group-engaged/nav:opacity-0">
+                  <span
+                    className={cn(
+                      "flex shrink-0 items-center",
+                      trailingLabel
+                        ? "transition-[padding] duration-150 nav-active:pr-6 motion-reduce:transition-none"
+                        : "nav-active:opacity-0",
+                    )}
+                  >
                     {trailing}
+                    {trailingLabel ? (
+                      <span
+                        aria-hidden
+                        className="max-w-0 overflow-hidden text-xs font-medium whitespace-nowrap opacity-0 transition-[max-width,opacity] duration-150 nav-active:max-w-28 nav-active:opacity-100 motion-reduce:transition-none"
+                      >
+                        <span className="pl-1">{trailingLabel}</span>
+                      </span>
+                    ) : null}
                   </span>
                 ) : null}
               </span>
@@ -93,7 +112,9 @@ export const NavItem = ({ menu, className, ...props }: NavItemProps) =>
     <ContextMenu.Root>
       <div className="group/nav relative">
         <ContextMenu.Trigger
-          render={<NavItemControl className={cn(!props.trailing && "pr-8", className)} {...props} />}
+          render={
+            <NavItemControl className={cn(!props.trailing && "nav-active:pr-8", className)} {...props} />
+          }
         />
         <NavMenuButton menu={menu} className="absolute top-0 right-1 h-8" />
       </div>

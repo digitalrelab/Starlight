@@ -9,7 +9,7 @@ import { NEEDS_YOU } from "#renderer/features/agent/chat-status.ts";
 import { useConfirmDeleteChats } from "#renderer/features/agent/delete-chats.tsx";
 import { useOpenChatOrDraftId } from "#renderer/features/agent/use-open-chat-or-draft-id.ts";
 import { useStarlight } from "#renderer/lib/context.ts";
-import { formatAge, MINUTE_MS } from "#renderer/lib/format.ts";
+import { formatAgo, MINUTE_MS } from "#renderer/lib/format.ts";
 import { isDeleteKey } from "#renderer/lib/list-keys.ts";
 import { createSelection, onSelectionKey } from "#renderer/lib/selection.ts";
 import { useLatest } from "#renderer/lib/use-latest.ts";
@@ -24,28 +24,25 @@ import { useHeldOrder } from "./use-held-order.ts";
 import { useKeptInNeedsYou } from "./use-kept-in-needs-you.ts";
 import { VisibleRows } from "./visible-rows.tsx";
 
-const ROW_HEIGHT = 32;
-const DETAILED_ROW_HEIGHT = 48;
+const ROW_HEIGHT = 48;
 const HEADING_HEIGHT = 28;
 const GROUP_GAP = 8;
 
 interface ChatRowProps extends RowSelectionOptions {
   readonly chat: ChatSummary;
   readonly age: string;
-  readonly detailed: boolean;
 }
 
-const ChatRow = memo(({ chat, age, detailed, ...options }: ChatRowProps) => (
-  <ChatItem chat={chat} age={age} detailed={detailed} rowSelection={useRowSelection(chat.id, options)} />
+const ChatRow = memo(({ chat, age, ...options }: ChatRowProps) => (
+  <ChatItem chat={chat} age={age} rowSelection={useRowSelection(chat.id, options)} />
 ));
 
 interface DraftRowProps extends RowSelectionOptions {
   readonly draft: DraftChat;
-  readonly detailed: boolean;
 }
 
-const DraftRow = memo(({ draft, detailed, ...options }: DraftRowProps) => (
-  <DraftChatItem draft={draft} detailed={detailed} rowSelection={useRowSelection(draft.id, options)} />
+const DraftRow = memo(({ draft, ...options }: DraftRowProps) => (
+  <DraftChatItem draft={draft} rowSelection={useRowSelection(draft.id, options)} />
 ));
 
 const isUnreadChat = (item: ChatListItem) => item.kind === "chat" && item.chat.unread;
@@ -53,11 +50,10 @@ const isUnreadChat = (item: ChatListItem) => item.kind === "chat" && item.chat.u
 interface Props {
   readonly viewport: HTMLElement | null;
   readonly items: ReadonlyArray<ChatListItem>;
-  readonly detailed: boolean;
   readonly belowFavorites: boolean;
 }
 
-export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: Props) => {
+export const ChatList = ({ viewport, items: latest, belowFavorites }: Props) => {
   const [selection] = useState(createSelection);
   const now = useNow(MINUTE_MS);
   const confirmDeleteChats = useConfirmDeleteChats();
@@ -166,17 +162,12 @@ export const ChatList = ({ viewport, items: latest, detailed, belowFavorites }: 
       const options = { selection, actions, open: item.id === openId };
       return {
         key: item.id,
-        height: detailed ? DETAILED_ROW_HEIGHT : ROW_HEIGHT,
+        height: ROW_HEIGHT,
         content:
           item.kind === "chat" ? (
-            <ChatRow
-              chat={item.chat}
-              age={formatAge(now - item.chat.updatedAt)}
-              detailed={detailed}
-              {...options}
-            />
+            <ChatRow chat={item.chat} age={formatAgo(now - item.chat.updatedAt)} {...options} />
           ) : (
-            <DraftRow draft={item.draft} detailed={detailed} {...options} />
+            <DraftRow draft={item.draft} {...options} />
           ),
       };
     }),

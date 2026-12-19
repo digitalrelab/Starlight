@@ -11,11 +11,11 @@ export const DraftGlyph = () => (
 interface Props {
   readonly status: ActiveStatus | undefined;
   readonly drafted: boolean;
-  readonly idleIcon: IconProps["icon"] | undefined;
+  readonly idleIcon?: IconProps["icon"] | undefined;
 }
 
 export const ChatGlyph = ({ status, drafted, idleIcon }: Props) => {
   if (status) return <StatusMark status={status} />;
   if (drafted) return <DraftGlyph />;
-  return idleIcon ? <Icon icon={idleIcon} /> : <span className="size-4" />;
+  return idleIcon ? <Icon icon={idleIcon} /> : null;
 };

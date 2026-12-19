@@ -22,7 +22,7 @@ export const FAILED = { icon: AlertTriangleIcon, color: "text-danger" };
 export const FAILED_STEP = { ...FAILED, icon: XIcon };
 
 export const STATUS_LABELS: Record<ActiveStatus, string> = {
-  waiting: "Needs your OK",
+  waiting: "Needs OK",
   asking: "Has a question",
   replying: "Working",
   failed: "Reply failed",
