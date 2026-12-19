@@ -51,15 +51,16 @@ export const ChatCard = ({ chat, status }: Props) => {
   const modelName = useModelName(chat);
   const effortName = useEffortName(chat);
   const now = useNow(MINUTE_MS);
+  const look = status && CHAT_STATUS_LOOKS[status];
   const place = workingProjectId === projectId ? PLACES.project : PLACES.copy;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col items-start gap-2">
         <p className="line-clamp-3 font-medium wrap-anywhere">{title}</p>
-        {status ? (
-          <StatusPill tone={CHAT_STATUS_LOOKS[status].tone} pulse={status === "replying"}>
-            {CHAT_STATUS_LOOKS[status].label}
+        {look ? (
+          <StatusPill tone={look.tone} pulse={status === "replying"}>
+            {look.label}
           </StatusPill>
         ) : null}
       </div>

@@ -10,8 +10,6 @@ const SPINNER: Look["icon"] = [
   ["circle", { ...RING, key: "arc", pathLength: 4, strokeDasharray: "1 3" }],
 ];
 
-export const WORKING = { icon: SPINNER, color: "text-subtle", spins: true };
-
 export const WAITING = { icon: HandIcon, color: "text-warning" };
 
 export const ASKING = { ...WAITING, icon: ChatQuestionIcon };
@@ -28,7 +26,7 @@ interface StatusLook extends Partial<Look> {
 export const CHAT_STATUS_LOOKS = {
   waiting: { ...WAITING, label: "Needs OK", tone: "warning" },
   asking: { ...ASKING, label: "Has a question", tone: "warning" },
-  replying: { ...WORKING, label: "Working", tone: "neutral" },
+  replying: { icon: SPINNER, color: "text-subtle", spins: true, label: "Working", tone: "neutral" },
   failed: { ...FAILED, label: "Reply failed", tone: "danger" },
   interrupted: { icon: PauseCircleIcon, color: "text-warning", label: "Interrupted", tone: "warning" },
   unread: { label: "Unread", tone: "brand" },

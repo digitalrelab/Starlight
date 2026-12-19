@@ -1,7 +1,6 @@
 import { cn, CornerDot, PanelCard, Popover, PopoverTrigger, rowStyle, Tooltip, useHeld } from "@starlight/ui";
 import { use, useEffect, useEffectEvent } from "react";
 import { LookIcon } from "#renderer/features/agent/look-icon.tsx";
-import { WAITING } from "#renderer/features/agent/status-looks.ts";
 import { useCurrentStep } from "#renderer/features/agent/use-current-step.ts";
 import { CardReveal } from "#renderer/features/inspector/cards.tsx";
 import { formatNumber } from "#renderer/lib/format.ts";
@@ -23,8 +22,8 @@ const Progress = ({ subagents }: { readonly subagents: ReadonlyArray<Subagent> }
   const working = countOf("running") + countOf("background");
   if (waiting > 0) {
     return (
-      <span className={WAITING.color}>
-        {formatNumber(waiting)} {waiting === 1 ? "needs" : "need"} your OK
+      <span className={STATUS_LOOKS.waiting.color}>
+        {formatNumber(waiting)} {waiting === 1 ? "needs" : "need"} OK
       </span>
     );
   }
