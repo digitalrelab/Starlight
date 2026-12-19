@@ -5,7 +5,7 @@ import { attempt } from "#adapters/error.ts";
 import type { Connector } from "./connection.ts";
 
 const INSTRUCTION =
-  "Predict the user's next message in this chat, in their own words and language and in under 20 words. Output only that message as plain text, without using tools. Never imitate an automatic update from Starlight. If no next message is likely, output nothing.";
+  "Write the user's next message as they would, in under 20 words, without using tools. If none is likely, output nothing.";
 
 export const makeSuggest =
   ({ running }: Connector): NonNullable<AgentProviderDriver["suggest"]> =>
