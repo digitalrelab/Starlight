@@ -162,7 +162,8 @@ const HandlersLive = HostRpcs.toLayer(
       GetMessageSuggestionsEnabled: () => messageSuggestions.enabled,
       SetMessageSuggestionsEnabled: ({ enabled }) => messageSuggestions.setEnabled(enabled),
       AnswerApproval: ({ chatId, approvalId, answer }) => chats.answerApproval(chatId, approvalId, answer),
-      ProvideSecrets: ({ chatId, approvalId, secrets }) => chats.provideSecrets(chatId, approvalId, secrets),
+      ProvideSecrets: ({ chatId, approvalId, secrets, allowRepeats }) =>
+        chats.provideSecrets(chatId, approvalId, secrets, allowRepeats),
       AnswerQuestions: ({ chatId, approvalId, answers }) =>
         chats.answerQuestions(chatId, approvalId, answers),
       StopProcess: ({ chatId, processId }) => chats.stopProcess(chatId, processId),

@@ -6,8 +6,13 @@ import { CommandBlock } from "./command-block.tsx";
 import { TrayCard } from "./tray-card.tsx";
 import { useAnswerApproval } from "./use-answer-approval.ts";
 
-export const CommandCard = ({ chatId, id, action, request }: CardProps<"Command">) => {
+interface Props extends CardProps<"Command"> {
+  readonly rememberedSecrets: ReadonlyArray<string>;
+}
+
+export const CommandCard = ({ chatId, id, action, request, rememberedSecrets }: Props) => {
   const { answer, answerOnClick, isPending } = useAnswerApproval(chatId, id);
+  const variables = rememberedSecrets.length > 0 ? rememberedSecrets : undefined;
   return (
     <TrayCard.Root
       actions={
@@ -22,10 +27,15 @@ export const CommandCard = ({ chatId, id, action, request }: CardProps<"Command"
         icon={TerminalIcon}
         tile="bg-neutral text-default"
         title="Run this command?"
+        {...(variables && { description: `Uses ${variables.join(", ")}` })}
         {...request}
       />
       <TrayCard.Body>
-        <CommandBlock directory={action.directory} command={action.command} />
+        <CommandBlock
+          directory={action.directory}
+          command={action.command}
+          {...(variables && { highlightedVariables: variables })}
+        />
       </TrayCard.Body>
     </TrayCard.Root>
   );

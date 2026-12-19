@@ -663,10 +663,12 @@ const createMutations = (
       mutationFn: ({
         id,
         secrets,
+        allowRepeats,
       }: {
         readonly id: string;
         readonly secrets: ReadonlyArray<string | null>;
-      }) => client.chats.provideSecrets(chatId, id, secrets),
+        readonly allowRepeats: boolean;
+      }) => client.chats.provideSecrets(chatId, id, secrets, allowRepeats),
       gcTime: 0,
     }),
 

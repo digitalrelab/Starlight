@@ -47,7 +47,10 @@ const CHANGES_LIMIT = 100_000;
 
 type UnpromptedKind = "SandboxedCommand" | "ProcessRequest";
 
-type Verdict = "allow" | "deny" | "ask";
+interface RememberedSecret {
+  readonly value: Redacted.Redacted<string>;
+  readonly allowRepeats: boolean;
+}
 
 type Asked = Omit<Approval, "rememberedSecrets">;
 
@@ -67,6 +70,7 @@ interface Pending {
 
 const repeatKeyOf = (action: RequestedAction) => {
   switch (action._tag) {
+    case "SecretCommand":
     case "Command":
       return JSON.stringify(["Command", action.directory, action.command]);
     case "McpToolCall":
@@ -78,19 +82,6 @@ const repeatKeyOf = (action: RequestedAction) => {
 
 const secretKey = ({ name, label, detail }: SecretCommand["secrets"][number]) =>
   JSON.stringify([name, label, detail ?? null]);
-
-const verdictOn = (
-  access: AgentAccess,
-  repeats: ReadonlySet<string> | undefined,
-  { action, automatic }: Asked,
-): Verdict => {
-  if (action._tag === "Questions") return "ask";
-  if (access === "read") return "deny";
-  if (action._tag === "SecretCommand") return "ask";
-  if (access === "full" || (access === "edit" && automatic)) return "allow";
-  const key = repeatKeyOf(action);
-  return key !== undefined && repeats?.has(key) ? "allow" : "ask";
-};
 
 const previewOf = (action: RequestedAction): RequestedAction => {
   switch (action._tag) {
@@ -113,8 +104,6 @@ const summaryOf = (action: RequestedAction) => {
       return action;
   }
 };
-
-const grantOf = (allowed: boolean): Option.Option<Grant> => (allowed ? Option.some(ALLOWED) : Option.none());
 
 const answersFit = ({ questions }: AgentQuestions, answers: QuestionAnswers) =>
   answers.length === questions.length &&
@@ -157,6 +146,7 @@ export class Approvals extends Context.Service<
       chatId: ChatId,
       approvalId: string,
       secrets: ProvidedSecrets,
+      allowRepeats: boolean,
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly answerQuestions: (
       chatId: ChatId,
@@ -180,7 +170,7 @@ export class Approvals extends Context.Service<
       const changes = yield* PubSub.unbounded<ChatId>();
       const waiting = new Map<string, Pending>();
       const repeats = new Map<ChatId, ReadonlySet<string>>();
-      const remembered = new Map<ChatId, Map<string, Redacted.Redacted<string>>>();
+      const remembered = new Map<ChatId, Map<string, RememberedSecret>>();
       const access = yield* SynchronizedRef.make(
         Option.getOrElse(yield* store.load, (): AgentAccess => "ask"),
       );
@@ -203,10 +193,31 @@ export class Approvals extends Context.Service<
             )
           : Effect.succeed(false);
 
-      const settle = ({ chatId, approval, granted }: Pending) =>
+      const grantFor = (chatId: ChatId, action: RequestedAction): Option.Option<Grant> => {
+        if (action._tag === "Questions") return Option.none();
+        if (action._tag !== "SecretCommand") return Option.some(ALLOWED);
+        const known = remembered.get(chatId);
+        const values = Option.all(
+          action.secrets.map((secret) => {
+            const entry = known?.get(secretKey(secret));
+            return entry?.allowRepeats ? Option.some(entry.value) : Option.none();
+          }),
+        );
+        return Option.map(values, (secrets) => ({ ...ALLOWED, secrets }));
+      };
+
+      const settle = ({ chatId, approval: { action, automatic }, granted }: Pending) =>
         Effect.flatMap(SynchronizedRef.get(access), (current) => {
-          const verdict = verdictOn(current, repeats.get(chatId), approval);
-          return verdict === "ask" ? Effect.void : Deferred.succeed(granted, grantOf(verdict === "allow"));
+          if (action._tag === "Questions") return Effect.void;
+          if (current === "read") return Deferred.succeed(granted, Option.none());
+          const key = repeatKeyOf(action);
+          const allowed =
+            current === "full" ||
+            (current === "edit" && automatic) ||
+            (key !== undefined && repeats.get(chatId)?.has(key));
+          if (!allowed) return Effect.void;
+          const grant = grantFor(chatId, action);
+          return Option.isSome(grant) ? Deferred.succeed(granted, grant) : Effect.void;
         });
 
       const reconsider = Effect.suspend(() =>
@@ -294,7 +305,9 @@ export class Approvals extends Context.Service<
       const respond = Effect.fnUntraced(function* (pending: Pending, answer: ApprovalAnswer) {
         const { chatId, approval } = pending;
         const { action } = approval;
-        if (!(yield* decide(pending, grantOf(answer !== "deny")))) return false;
+        const grant = answer === "deny" ? Option.none() : grantFor(chatId, action);
+        if (answer !== "deny" && Option.isNone(grant)) return false;
+        if (!(yield* decide(pending, grant))) return false;
         const repeatKey = answer === "allowRepeats" ? repeatKeyOf(action) : undefined;
         if (repeatKey !== undefined)
           repeats.set(chatId, new Set([...(repeats.get(chatId) ?? []), repeatKey]));
@@ -338,8 +351,6 @@ export class Approvals extends Context.Service<
         answer: Effect.fn("Approvals.answer")(function* (chatId, approvalId, answer) {
           const pending = find(chatId, approvalId);
           if (!pending) return;
-          const { _tag } = pending.approval.action;
-          if ((_tag === "SecretCommand" || _tag === "Questions") && answer !== "deny") return;
           yield* respond(pending, answer);
         }),
         declineMainAgent: Effect.fn("Approvals.declineMainAgent")(function* (chatId) {
@@ -349,29 +360,33 @@ export class Approvals extends Context.Service<
           const answered = yield* Effect.forEach(fromMainAgent, (pending) => respond(pending, "deny"));
           return answered.some(Boolean);
         }),
-        provideSecrets: Effect.fn("Approvals.provideSecrets")(function* (chatId, approvalId, secrets) {
-          const pending = find(chatId, approvalId);
-          if (!pending) return;
-          const { action } = pending.approval;
-          if (action._tag !== "SecretCommand" || action.secrets.length !== secrets.length) return;
-          const known = remembered.get(chatId) ?? new Map<string, Redacted.Redacted<string>>();
-          const values = Option.all(
-            action.secrets.map((secret, index) =>
-              Option.fromNullishOr(secrets[index] ?? known.get(secretKey(secret))),
-            ),
-          );
-          if (Option.isNone(values)) return;
-          for (const [secret, value] of Arr.zip(action.secrets, values.value)) {
-            known.set(secretKey(secret), value);
-          }
-          remembered.set(chatId, known);
-          if (!(yield* decide(pending, Option.some({ ...ALLOWED, secrets: values.value })))) return;
-          yield* audit.record({
-            actor: yield* CurrentActor,
-            action: "ProvideSecrets",
-            target: JSON.stringify({ chatId, ...summaryOf(action) }),
-          });
-        }),
+        provideSecrets: Effect.fn("Approvals.provideSecrets")(
+          function* (chatId, approvalId, secrets, allowRepeats) {
+            const pending = find(chatId, approvalId);
+            if (!pending) return;
+            const { action } = pending.approval;
+            if (action._tag !== "SecretCommand" || action.secrets.length !== secrets.length) return;
+            const known = remembered.get(chatId) ?? new Map<string, RememberedSecret>();
+            const values = Option.all(
+              action.secrets.map((secret, index) =>
+                Option.fromNullishOr(secrets[index] ?? known.get(secretKey(secret))?.value),
+              ),
+            );
+            if (Option.isNone(values)) return;
+            if (!(yield* decide(pending, Option.some({ ...ALLOWED, secrets: values.value })))) return;
+            for (const [index, [secret, value]] of Arr.zip(action.secrets, values.value).entries()) {
+              if (allowRepeats || secrets[index] !== null)
+                known.set(secretKey(secret), { value, allowRepeats });
+            }
+            remembered.set(chatId, known);
+            yield* audit.record({
+              actor: yield* CurrentActor,
+              action: "ProvideSecrets",
+              target: JSON.stringify({ chatId, allowRepeats, ...summaryOf(action) }),
+            });
+            if (allowRepeats) yield* reconsider;
+          },
+        ),
         answerQuestions: Effect.fn("Approvals.answerQuestions")(function* (chatId, approvalId, answers) {
           const pending = find(chatId, approvalId);
           if (!pending) return;
@@ -387,10 +402,19 @@ export class Approvals extends Context.Service<
         pending: (chatId) =>
           inChat(chatId)
             .filter(isAsked)
-            .map(({ approval }) => ({
-              ...approval,
-              rememberedSecrets: rememberedIn(chatId, approval.action),
-            })),
+            .map(({ approval }) => {
+              const { action } = approval;
+              const rememberedSecrets = rememberedIn(chatId, action);
+              if (action._tag === "SecretCommand" && Option.isSome(grantFor(chatId, action))) {
+                const { command, directory } = action;
+                return {
+                  ...approval,
+                  action: { _tag: "Command" as const, command, directory },
+                  rememberedSecrets,
+                };
+              }
+              return { ...approval, rememberedSecrets };
+            }),
         forget: (chatId) =>
           Effect.sync(() => {
             repeats.delete(chatId);

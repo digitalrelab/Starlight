@@ -16,7 +16,7 @@ export const ApprovalCard = ({ chatId, approval, others }: Props) => {
   const props = { chatId, request: { requesterId: step?.startedBy, others } };
   switch (action._tag) {
     case "Command":
-      return <CommandCard {...props} id={id} action={action} />;
+      return <CommandCard {...props} id={id} action={action} rememberedSecrets={rememberedSecrets} />;
     case "Read":
       return <ReadCard {...props} id={id} action={action} />;
     case "Edit":

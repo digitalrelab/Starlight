@@ -345,11 +345,17 @@ export const createClient = (ports: PortSources) => {
         watch("Chat naming", (c) => c.WatchChatNamingFailure(), onChange),
       answerApproval: (chatId: string, approvalId: string, answer: ApprovalAnswer) =>
         host((c) => c.AnswerApproval({ chatId: chat(chatId), approvalId, answer })),
-      provideSecrets: (chatId: string, approvalId: string, secrets: ReadonlyArray<string | null>) =>
+      provideSecrets: (
+        chatId: string,
+        approvalId: string,
+        secrets: ReadonlyArray<string | null>,
+        allowRepeats: boolean,
+      ) =>
         host((c) =>
           c.ProvideSecrets({
             chatId: chat(chatId),
             approvalId,
+            allowRepeats,
             secrets: secrets.map((secret) => (secret === null ? null : Redacted.make(secret))),
           }),
         ),

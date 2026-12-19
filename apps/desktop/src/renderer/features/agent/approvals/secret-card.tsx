@@ -1,11 +1,12 @@
-import { KeyIcon, LockIcon, TerminalIcon } from "@starlight/icons";
-import { Button } from "@starlight/ui";
+import { DoubleCheckIcon, KeyIcon, LockIcon, TerminalIcon } from "@starlight/icons";
+import { Button, Menu } from "@starlight/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useStarlight } from "#renderer/lib/context.ts";
 import { formatCount } from "#renderer/lib/format.ts";
 import { reveal } from "#renderer/lib/hidden-characters.ts";
 import { SmoothHeight } from "#renderer/lib/smooth-height.tsx";
+import { ApprovalButton } from "./allow-buttons.tsx";
 import type { CardProps } from "./card-props.ts";
 import { CommandBlock } from "./command-block.tsx";
 import { DetailsToggle } from "./details-toggle.tsx";
@@ -35,6 +36,9 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
   const provided = secrets.map(({ name }, index) => (reuses(name, index) ? null : (values[index] ?? "")));
   const disabled = provide.isPending || isPending;
   const ready = !disabled && !provided.includes("");
+  const run = (allowRepeats: boolean) => {
+    if (ready) provide.mutate({ id, secrets: provided, allowRepeats });
+  };
   const fresh = secrets.filter(({ name }, index) => !reuses(name, index)).length;
   const noun = secrets.length === 1 ? "a secret" : formatCount(secrets.length, "secret");
   const title =
@@ -49,7 +53,7 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
       className="contents"
       onSubmit={(event) => {
         event.preventDefault();
-        if (ready) provide.mutate({ id, secrets: provided });
+        run(false);
       }}
     >
       <TrayCard.Root
@@ -67,9 +71,13 @@ export const SecretCard = ({ chatId, id, action, remembered, request }: Props) =
             <Button disabled={disabled} onClick={answerOnClick("deny")}>
               Decline
             </Button>
-            <Button type="submit" intent="primary" disabled={!ready}>
-              Run command
-            </Button>
+            <ApprovalButton type="submit" disabled={!ready}>
+              <Menu.Item icon={DoubleCheckIcon} onClick={() => run(true)}>
+                {secrets.length === 1
+                  ? "Don’t ask again for this secret"
+                  : "Don’t ask again for these secrets"}
+              </Menu.Item>
+            </ApprovalButton>
           </>
         }
       >

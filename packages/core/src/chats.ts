@@ -366,6 +366,7 @@ export class Chats extends Context.Service<
       chatId: ChatId,
       approvalId: string,
       secrets: ProvidedSecrets,
+      allowRepeats: boolean,
     ) => Effect.Effect<void, never, CurrentActor>;
     readonly answerQuestions: (
       chatId: ChatId,
