@@ -1187,9 +1187,10 @@ const createSubscriptions = (client: StarlightClient, queryClient: QueryClient, 
           return update ? { ...item, ...update } : item;
         }),
       );
+      const prefix = detailsKey(projectId, directory);
       const affected: QueryFilters = {
-        queryKey: detailsKey(projectId, directory),
-        predicate: ({ queryKey }) => byFileId.has(queryKey[4]),
+        queryKey: prefix,
+        predicate: ({ queryKey }) => byFileId.has(queryKey[prefix.length]),
       };
       void queryClient.cancelQueries(affected).then(() => queryClient.invalidateQueries(affected));
     }),

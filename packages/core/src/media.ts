@@ -97,9 +97,10 @@ export class MediaLibrary extends Context.Service<
         Effect.gen(function* () {
           const { source } = Arr.headNonEmpty(entries);
           const driver = yield* projects.driverFor(source);
-          const thumbnails = yield* catalog.probed("thumbnail", driver, entries);
+          const thumbnails = yield* catalog.cachedProbe("thumbnail", driver, entries);
           const media = entries.filter((entry) => thumbnails.has(entry.id));
-          return yield* describe(source, media, thumbnails, yield* catalog.probed("duration", driver, media));
+          const durations = yield* catalog.cachedProbe("duration", driver, media);
+          return yield* describe(source, media, thumbnails, durations);
         }).pipe(Effect.orElseSucceed((): ReadonlyArray<Media> => []));
 
       const processDirectory = (projectId: ProjectId, requested: EntryRef) =>

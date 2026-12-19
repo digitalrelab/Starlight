@@ -68,36 +68,31 @@ const gridLayout = (width: number, folderCount: number, aspects: Float64Array, d
 };
 
 const createGridLayout = () => {
-  let previous:
-    | {
-        width: number;
-        drafting: boolean;
-        entries: ReadonlyArray<Entry>;
-        media: MediaByFile;
-        aspects: Float64Array;
-        layout: ReturnType<typeof gridLayout>;
-      }
-    | undefined;
+  let previousEntries: ReadonlyArray<Entry> | undefined;
+  let previousMedia: MediaByFile | undefined;
+  let aspects = new Float64Array();
+  let folderCount = 0;
+  let cached: { width: number; drafting: boolean; layout: ReturnType<typeof gridLayout> } | undefined;
+
   return (width: number, entries: ReadonlyArray<Entry>, media: MediaByFile, drafting: boolean) => {
-    const last = previous;
-    const sameFrame = last && last.width === width && last.drafting === drafting;
-    if (sameFrame && last.entries === entries && last.media === media) return last.layout;
-    const folderCount = leadingFolders(entries);
-    const aspect = (entry: Entry) => aspectOf(media.get(entry.fileId));
-    if (
-      sameFrame &&
-      last.layout.folderCount === folderCount &&
-      last.aspects.length === entries.length &&
-      entries.every((entry, index) => Object.is(aspect(entry), last.aspects[index]))
-    ) {
-      last.entries = entries;
-      last.media = media;
-      return last.layout;
+    if (previousEntries !== entries || previousMedia !== media) {
+      const folders = leadingFolders(entries);
+      const aspect = (entry: Entry) => aspectOf(media.get(entry.fileId));
+      if (
+        folders !== folderCount ||
+        aspects.length !== entries.length ||
+        entries.some((entry, index) => !Object.is(aspect(entry), aspects[index]))
+      ) {
+        folderCount = folders;
+        aspects = Float64Array.from(entries, aspect);
+        cached = undefined;
+      }
+      previousEntries = entries;
+      previousMedia = media;
     }
-    const aspects = Float64Array.from(entries, aspect);
-    const layout = gridLayout(width, folderCount, aspects, drafting);
-    previous = { width, entries, media, drafting, aspects, layout };
-    return layout;
+    if (!cached || cached.width !== width || cached.drafting !== drafting)
+      cached = { width, drafting, layout: gridLayout(width, folderCount, aspects, drafting) };
+    return cached.layout;
   };
 };
 

@@ -3,6 +3,7 @@ import { type Dimensions, PAGE_EXTENSIONS, PAGE_VIEWPORT } from "@starlight/cont
 import type { Extractor, Extractors, FileSnapshot } from "@starlight/core";
 import { Effect, Option } from "effect";
 import type { Desktop } from "#adapters/desktop.ts";
+import { memoizeAsync } from "#adapters/memoize-async.ts";
 import { AUDIO_EXTENSIONS, readAudioCover, readAudioDuration } from "./audio/index.ts";
 import { IMAGE_EXTENSIONS, readImageDimensions } from "./images/index.ts";
 import { readVideoHeader, VIDEO_EXTENSIONS } from "./videos/index.ts";
@@ -28,20 +29,8 @@ const reader =
       Effect.map(Option.fromNullishOr),
     );
 
-const perSnapshot = <A>(load: (file: FileSnapshot) => Promise<A>) => {
-  const reads = new WeakMap<FileSnapshot, Promise<A>>();
-  return (file: FileSnapshot) => {
-    const known = reads.get(file);
-    if (known) return known;
-    const reading = load(file);
-    reads.set(file, reading);
-    void reading.catch(() => reads.delete(file));
-    return reading;
-  };
-};
-
-const imageDimensions = reader(perSnapshot(({ id, size }) => readImageDimensions(id, size)));
-const videoHeader = perSnapshot(({ id, size }) => readVideoHeader(id, size));
+const imageDimensions = reader(memoizeAsync(({ id, size }: FileSnapshot) => readImageDimensions(id, size)));
+const videoHeader = memoizeAsync(({ id, size }: FileSnapshot) => readVideoHeader(id, size));
 const videoDimensions = reader(async (file) => (await videoHeader(file))?.dimensions ?? null);
 
 const FORMATS: ReadonlyArray<Format> = [
