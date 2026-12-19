@@ -1,4 +1,5 @@
 import { AlertTriangleIcon, ChatQuestionIcon, HandIcon, PauseCircleIcon, XIcon } from "@starlight/icons";
+import type { StatusTone } from "@starlight/ui";
 import type { ActiveStatus } from "./chat-status.ts";
 import type { Look } from "./look-icon.tsx";
 
@@ -9,35 +10,34 @@ const SPINNER: Look["icon"] = [
   ["circle", { ...RING, key: "arc", pathLength: 4, strokeDasharray: "1 3" }],
 ];
 
-export const WORKING = { icon: SPINNER, color: "text-subtle", spins: true };
-
 export const WAITING = { icon: HandIcon, color: "text-warning" };
 
 export const ASKING = { ...WAITING, icon: ChatQuestionIcon };
-
-export const INTERRUPTED = { icon: PauseCircleIcon, color: "text-warning" };
 
 export const FAILED = { icon: AlertTriangleIcon, color: "text-danger" };
 
 export const FAILED_STEP = { ...FAILED, icon: XIcon };
 
-export const STATUS_LABELS: Record<ActiveStatus, string> = {
-  waiting: "Needs OK",
-  asking: "Has a question",
-  replying: "Working",
-  failed: "Reply failed",
-  interrupted: "Interrupted",
-  unread: "Unread",
-};
-
-export interface StatusNotice extends Look {
-  readonly tone: "warning" | "danger";
+interface StatusLook extends Partial<Look> {
   readonly label: string;
+  readonly tone: StatusTone;
 }
 
-export const STATUS_NOTICES: Partial<Record<ActiveStatus, StatusNotice>> = {
-  waiting: { ...WAITING, tone: "warning", label: STATUS_LABELS.waiting },
-  asking: { ...ASKING, tone: "warning", label: STATUS_LABELS.asking },
-  failed: { ...FAILED, tone: "danger", label: STATUS_LABELS.failed },
-  interrupted: { ...INTERRUPTED, tone: "warning", label: STATUS_LABELS.interrupted },
+export const CHAT_STATUS_LOOKS = {
+  waiting: { ...WAITING, label: "Needs OK", tone: "warning" },
+  asking: { ...ASKING, label: "Has a question", tone: "warning" },
+  replying: { icon: SPINNER, color: "text-subtle", spins: true, label: "Working", tone: "neutral" },
+  failed: { ...FAILED, label: "Reply failed", tone: "danger" },
+  interrupted: { icon: PauseCircleIcon, color: "text-warning", label: "Interrupted", tone: "warning" },
+  unread: { label: "Unread", tone: "brand" },
+} as const satisfies Record<ActiveStatus, StatusLook>;
+
+export type StatusNotice = Extract<
+  (typeof CHAT_STATUS_LOOKS)[ActiveStatus],
+  { readonly tone: "warning" | "danger" }
+>;
+
+export const noticeOf = (status: ActiveStatus | undefined): StatusNotice | undefined => {
+  const look = status && CHAT_STATUS_LOOKS[status];
+  return look?.tone === "warning" || look?.tone === "danger" ? look : undefined;
 };

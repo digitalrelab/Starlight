@@ -10,7 +10,7 @@ import {
   waitingFirst,
 } from "#renderer/features/agent/chat-status.ts";
 import { byRecentlyOpened } from "#renderer/features/agent/recent-chats.ts";
-import { STATUS_NOTICES } from "#renderer/features/agent/status-looks.ts";
+import { noticeOf } from "#renderer/features/agent/status-looks.ts";
 import type { HeldChats } from "#renderer/features/agent/use-held-chats.ts";
 import { chatLink } from "#renderer/features/navigation/chat-links.ts";
 import { useCollapsed } from "./use-collapsed.tsx";
@@ -35,7 +35,7 @@ export const useChatItems = (
   const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
   const itemOf = (chat: ChatSummary): CommandItem => {
     const status = activeStatus(chat);
-    const notice = status && STATUS_NOTICES[status];
+    const notice = noticeOf(status);
     return {
       key: chat.id,
       label: chat.title,
