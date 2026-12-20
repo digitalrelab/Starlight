@@ -7,6 +7,7 @@ import {
   SearchIcon,
   StarSolidIcon,
 } from "@starlight/icons";
+import { MOD_KEY } from "@starlight/keyboard";
 import {
   cn,
   Kbd,
@@ -26,7 +27,7 @@ import { ProviderIcon } from "./provider-icon.tsx";
 const FAVORITES = "favorites";
 const SHORTCUT_SLOTS = 9;
 
-const slotShortcut = (slot: number) => ["Meta", String(slot)];
+const slotShortcut = (slot: number) => [MOD_KEY, String(slot)];
 
 interface Props {
   readonly providers: ReadonlyArray<AgentProvider>;

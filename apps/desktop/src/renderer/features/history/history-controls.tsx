@@ -1,4 +1,5 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "@starlight/icons";
+import { MOD_KEY } from "@starlight/keyboard";
 import { IconButton } from "@starlight/ui";
 import { useRouter } from "@tanstack/react-router";
 import { HISTORY_STEPS, historyDirections } from "#shared/history.ts";
@@ -18,7 +19,7 @@ export const HistoryControls = () => {
             key={direction}
             label={label}
             icon={ICONS[direction]}
-            shortcut={["Meta", key]}
+            shortcut={[MOD_KEY, key]}
             disabled={!availability[direction]}
             onClick={() => history.go(offset)}
           />

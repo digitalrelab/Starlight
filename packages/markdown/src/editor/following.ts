@@ -2,13 +2,13 @@ import { syntaxTree } from "@codemirror/language";
 import type { EditorState } from "@codemirror/state";
 import { type EditorView, ViewPlugin } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
+import { holdsMod } from "@starlight/keyboard";
 import { autolinkUrl, destinationOf, linkPartsOf } from "@starlight/markdown-syntax";
 import { codeUrlOf } from "./code-urls.ts";
 import { definedDestination } from "./definitions.ts";
 import { isOnEmbedControls } from "./embeds/index.ts";
 import { hostedLinkAt, linkFollowers, selectedLinkOf } from "./hosted-links.ts";
 import { isOnMentionGroup } from "./mentions.ts";
-import { holdsMod } from "./mod-key.ts";
 
 const FOLLOWING = "data-following-links";
 

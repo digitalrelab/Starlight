@@ -28,6 +28,7 @@
     "@starlight/editor": "workspace:*",
     "@starlight/host": "workspace:*",
     "@starlight/icons": "workspace:*",
+    "@starlight/keyboard": "workspace:*",
     "@starlight/markdown": "workspace:*",
     "@starlight/media-player": "workspace:*",
     "@starlight/pdf-viewer": "workspace:*",

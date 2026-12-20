@@ -8,7 +8,8 @@
 
 @theme {
   --spacing-titlebar: var(--titlebar-height);
-  --spacing-traffic-lights: calc(5rem / var(--interface-zoom));
+  --spacing-header-start: calc(5rem / var(--interface-zoom));
+  --spacing-window-strip: 0rem;
   --spacing-step-icon: 0.875rem;
   --spacing-step-indent: 1.5rem;
   --spacing-chat-gutter: calc(1.25rem + 1px);
@@ -25,6 +26,11 @@
   --spacing-chat-panel: 18rem;
   --spacing-chat-inset: calc(var(--spacing-chat-panel) + --spacing(2));
   --spacing-chat-with-panel: calc(var(--spacing-chat-column) + var(--spacing-chat-inset));
+}
+
+:root[data-window-controls-side="right"] {
+  --spacing-header-start: 0.5rem;
+  --spacing-window-strip: calc(var(--titlebar-height) - 0.5rem);
 }
 
 @utility chat-text {

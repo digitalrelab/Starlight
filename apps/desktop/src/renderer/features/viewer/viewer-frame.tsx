@@ -3,6 +3,7 @@ import { pausePlayback } from "@starlight/media-player";
 import { Button, Theater } from "@starlight/ui";
 import { type ReactNode, useEffect, useState } from "react";
 import { InspectorToggle, inspectorPanel } from "#renderer/features/inspector/inspector-toggle.tsx";
+import { WindowStrip } from "#renderer/features/shell/window-strip.tsx";
 import { usePanel } from "#renderer/lib/panel.ts";
 import { Pager, type PagerActions, PagerShortcuts } from "./pager.tsx";
 import { StatusSlot } from "./status-slot.ts";
@@ -40,8 +41,9 @@ export const ViewerFrame = ({
   return (
     <Theater.Root onClose={onClose}>
       <PagerShortcuts onPrevious={pager?.onPrevious} onNext={pager?.onNext} />
+      <WindowStrip />
       <Theater.Header className="h-titlebar app-drag">
-        <Theater.Start className="ml-traffic-lights app-no-drag">
+        <Theater.Start className="ml-header-start app-no-drag">
           <Button onClick={onClose} className="max-w-48">
             <Icon icon={ChevronLeftIcon} />
             <span className="truncate">{backTo}</span>
