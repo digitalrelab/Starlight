@@ -42,9 +42,10 @@ const statusOf = (tally: Tally | undefined) => {
 
 export interface FindBarProps {
   readonly finding: Finding;
+  readonly label?: string;
 }
 
-export const FindBar = ({ finding }: FindBarProps) => {
+export const FindBar = ({ finding, label = "Find in document" }: FindBarProps) => {
   const input = useRef<HTMLInputElement>(null);
   const { open } = finding;
   const empty = finding.tally?.total === 0;
@@ -65,14 +66,21 @@ export const FindBar = ({ finding }: FindBarProps) => {
         ],
   );
 
-  useEscape(open ? finding.close : undefined);
+  useEscape(open && !isCovered ? finding.close : undefined);
 
   useEffect(() => {
     if (open) focus(input);
   }, [open]);
 
-  const stepOnEnter = (event: KeyboardEvent) => {
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      finding.close();
+      return;
+    }
+    if (event.key !== "Enter") return;
     if (event.shiftKey) finding.previous();
     else finding.next();
   };
@@ -82,20 +90,20 @@ export const FindBar = ({ finding }: FindBarProps) => {
       <div
         inert={!open}
         data-closed={open ? undefined : ""}
-        className="pointer-events-auto absolute top-3 right-4 flex h-9 items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+4rem)]"
+        className="pointer-events-auto absolute top-3 right-4 flex h-9 max-w-[calc(100%-2rem)] items-center gap-1 rounded-lg bg-surface-overlay pr-1 pl-2.5 shadow-overlay transition-transform duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] data-closed:-translate-y-[calc(100%+4rem)]"
       >
         <Icon icon={SearchIcon} className="text-subtlest" />
         <input
           ref={input}
           value={finding.text}
           placeholder="Find"
-          aria-label="Find in document"
+          aria-label={label}
           spellCheck={false}
           onChange={(event) => finding.find(event.currentTarget.value)}
-          onKeyDown={stepOnEnter}
-          className="w-44 bg-transparent pl-1 text-sm outline-none placeholder:text-subtlest"
+          onKeyDown={onKeyDown}
+          className="w-44 min-w-0 bg-transparent pl-1 text-sm outline-none placeholder:text-subtlest"
         />
-        <span aria-live="polite" className="min-w-16 text-right text-xs text-subtlest tabular-nums">
+        <span aria-live="polite" className="min-w-16 shrink-0 text-right text-xs text-subtlest tabular-nums">
           {statusOf(finding.tally)}
         </span>
         <IconButton

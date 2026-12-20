@@ -53,7 +53,7 @@ interface Count {
   readonly capped: boolean;
 }
 
-const patternOf = (text: string) => new RegExp(text.replace(SPECIAL, "\\$&"), "giu");
+export const findPattern = (text: string) => new RegExp(text.replace(SPECIAL, "\\$&"), "giu");
 
 const matchIn = (source: string, pattern: RegExp, from: number, offset = 0): Match | undefined => {
   pattern.lastIndex = from;
@@ -84,7 +84,7 @@ const matchBefore = (doc: Text, pattern: RegExp, pos: number) => {
 };
 
 const countIn = (doc: Text, source: string, text: string): Count => {
-  const pattern = patternOf(text);
+  const pattern = findPattern(text);
   const starts: Array<number> = [];
   const ends: Array<number> = [];
   for (let match = matchIn(source, pattern, 0); match; match = matchIn(source, pattern, match.to)) {
@@ -125,7 +125,7 @@ const currentMark = Decoration.mark({ class: "find-match find-match-current" });
 
 const highlightsOf = (view: EditorView, query: string | null) => {
   if (!query) return Decoration.none;
-  const pattern = patternOf(query);
+  const pattern = findPattern(query);
   const { doc, selection } = view.state;
   const builder = new RangeSetBuilder<Decoration>();
   let covered = 0;
@@ -198,7 +198,7 @@ export const finding = () => {
   const find = (view: EditorView, text: string) => {
     remembered = text;
     const { doc, selection } = view.state;
-    const match = text === "" ? undefined : matchFrom(sourceOf(doc), patternOf(text), selection.main.from);
+    const match = text === "" ? undefined : matchFrom(sourceOf(doc), findPattern(text), selection.main.from);
     view.dispatch({ effects: setQuery.of(text) }, ...(match ? [reveal(match)] : []));
     recount(view, COUNT_DELAY);
   };
@@ -208,7 +208,7 @@ export const finding = () => {
     if (!query) return;
     const { doc, selection } = view.state;
     if (count?.doc === doc && count.text === query && count.starts.length === 0) return;
-    const pattern = patternOf(query);
+    const pattern = findPattern(query);
     const { from, to } = selection.main;
     const match =
       direction === 1

@@ -170,3 +170,12 @@
     opacity: 0;
   }
 }
+
+::highlight(chat-match) {
+  @apply bg-warning-bold/20;
+}
+
+::highlight(chat-match-current) {
+  @apply bg-warning-bold;
+  color: var(--neutral-900);
+}
