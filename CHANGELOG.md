@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.42.0](https://github.com/digitalrelab/Starlight/compare/v0.41.0...v0.42.0) (2026-12-20)
+
+
+### Features
+
+* **approvals:** allow secret reuse within a chat ([#707](https://github.com/digitalrelab/Starlight/issues/707)) ([fbfdd79](https://github.com/digitalrelab/Starlight/commit/fbfdd79e32802ff994164b3a7b6a1bc840a2b5f2))
+* **chat:** find text in the current conversation ([#710](https://github.com/digitalrelab/Starlight/issues/710)) ([4d6bab2](https://github.com/digitalrelab/Starlight/commit/4d6bab2f1a8ac504ba058ec0655ada68c4d94e26))
+* **host:** run commands on Windows ([#705](https://github.com/digitalrelab/Starlight/issues/705)) ([64c1ff0](https://github.com/digitalrelab/Starlight/commit/64c1ff033e9d40cf25a6c29bb6160c5b61a307b9))
+
+
+### Bug Fixes
+
+* **agent:** keep message suggestions visible across chat updates ([#708](https://github.com/digitalrelab/Starlight/issues/708)) ([016cde9](https://github.com/digitalrelab/Starlight/commit/016cde95fe32089776ed638d3368a1161b0509c3))
+
 ## [0.41.0](https://github.com/digitalrelab/Starlight/compare/v0.40.0...v0.41.0) (2026-12-19)
 
 
